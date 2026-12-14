@@ -1,23 +1,20 @@
-# The sidebar of the website, and for each page its heading, one line under the heading, and the icon tile.
+# The sidebar of the website: each page with its icon tile (the texts, the heading and the line under it are in _data/i18n/<language>.json, under "nav" and the id).
+# `page` is a page of the site (home, features, install: its address in each language comes from _includes/page-url.html), `url` an address elsewhere.
 # Icons are named in _includes/icon.html; colours in assets/site.css (c-blue, c-indigo, ...).
-- url: /
-  title: Idea
+- id: home
+  page: home
   icon: sparkles
   color: pink
-- url: /features.html
-  title: Features
-  heading: Features
-  about: What it can hide.
+- id: features
+  page: features
   icon: list-checks
   color: green
-- url: /install.html
-  title: Install
-  heading: Install
-  about: For Chrome, Edge and Brave on desktop.
+- id: install
+  page: install
   icon: download
   color: blue
-- url: https://github.com/drugi-obieg/vianney
-  title: Source
+- id: source
+  url: https://github.com/drugi-obieg/vianney
   icon: code-xml
   color: grey
   external: true

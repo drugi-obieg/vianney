@@ -1,0 +1,165 @@
+{
+ "site": {
+  "description": "A local, rule-based content filter for YouTube, in the spirit of the Curé d'Ars on guarding the eyes and ears."
+ },
+ "layout": {
+  "skip": "Skip to content",
+  "search": "Search",
+  "search_label": "Find a page or a section",
+  "pages": "Pages",
+  "back": "Back",
+  "forward": "Forward",
+  "download": "Download",
+  "language": "Language",
+  "credits": "Background: <a href=\"https://de.wikipedia.org/wiki/Tr%C3%A8s_Riches_Heures\">Très Riches Heures du duc de Berry</a> (public domain). Icons: <a href=\"https://lucide.dev\">Lucide</a> (ISC)."
+ },
+ "nav": {
+  "home": {
+   "title": "Idea"
+  },
+  "features": {
+   "title": "Features",
+   "heading": "Features",
+   "about": "What it can hide."
+  },
+  "install": {
+   "title": "Install",
+   "heading": "Install",
+   "about": "For Chrome, Edge and Brave on desktop."
+  },
+  "source": {
+   "title": "Source"
+  }
+ },
+ "pages": {
+  "home": {
+   "description": "A free browser extension for YouTube that hides non-Catholic content with word lists and a local AI model (Kev-0.6B), and lets you control what YouTube recommends."
+  },
+  "features": {
+   "description": "What Vianney can hide."
+  },
+  "install": {
+   "description": "Install Vianney Content Blocker in Chrome, Edge, Brave or Firefox on a computer, in Brave or Firefox on Android, or in Safari on an iPhone."
+  }
+ },
+ "home": {
+  "intro": "Vianney Content Blocker is a free browser extension for YouTube. It hides non-Catholic content with word lists and a <em>local</em> AI model (Kev-0.6B), and lets you control what YouTube recommends.",
+  "quote": "We must mortify our eyes: look at nothing out of curiosity,<br>nor at the various things that could lead us to evil thoughts.",
+  "quote_by": "St. Jean-Marie Vianney, on penance",
+  "what": "What it does"
+ },
+ "features": {
+  "hide": {
+   "title": "Hide",
+   "sub": "Flagged videos, comments and recommendations, before you see them",
+   "home": "Hides flagged videos and comments"
+  },
+  "rules": {
+   "title": "Rules",
+   "sub": "{n} rules, in plain text",
+   "home": "Applies text-based configurable rules"
+  },
+  "sensitivity": {
+   "title": "Sensitivity",
+   "sub": "Every rule has its own sensitivity",
+   "home": "Lets you set each rule's sensitivity"
+  },
+  "subtitles": {
+   "title": "Subtitles",
+   "sub": "Mute or skip flagged words",
+   "home": "Mutes flagged words"
+  },
+  "clean-up": {
+   "title": "Clean up",
+   "sub": "Shorts, Games, Movies & TV and more",
+   "home": "Removes Shorts, Games, Movies & TV"
+  },
+  "break-reminder": {
+   "title": "Break reminder",
+   "sub": "A video or comment that tells you to rest",
+   "home": "Reminds you to take a break"
+  },
+  "images": {
+   "title": "Images",
+   "sub": "Thumbnails, judged on this computer",
+   "home": "Checks thumbnails"
+  },
+  "on-device-ai": {
+   "title": "On-device AI",
+   "sub": "Nothing leaves your computer",
+   "home": "Judges with a local AI model"
+  }
+ },
+ "features_page": {
+  "experimental": "Experimental",
+  "rule_heading": "One rule, as written"
+ },
+ "shots": {
+  "break-card": {
+   "alt": "The list of recommended videos next to a video. The second one is the break reminder, drawn as a video: the portrait of Saint Jean-Marie Vianney as picture and channel picture, the channel \"Vianney Content Blocker\", a plain title that invites you to take a break, and \"Watching for 1 hour 7 minutes\" where the views would be."
+  },
+  "break-comment": {
+   "alt": "Under a video, between two comments, a comment from \"Vianney Content Blocker\" with the portrait of Saint Jean-Marie Vianney as the picture: how long you have been watching, and that this is a good moment to take a break."
+  },
+  "cleanup-sidebar": {
+   "alt": "The sidebar of YouTube with Clean up on: Home, Subscriptions, You and History. Shorts, the Explore section and More from YouTube are gone."
+  },
+  "comment-blur": {
+   "alt": "Three comments under a video. The second, which takes the name of God as an exclamation, is blurred, with the reason and a Show button over it."
+  },
+  "media-tiles": {
+   "alt": "Recommended videos in which the picture was judged. One is a black tile and one is blurred, each with the rule that flagged it and a Show button. The titles stay."
+  },
+  "related-dim": {
+   "alt": "The list of recommended videos next to a video. Two are dimmed and labelled with the rule that flagged them: \"Occult and New Age\" and \"Fortune telling\"."
+  },
+  "subtitles-mask": {
+   "alt": "The bottom of a video with its caption. The words that a rule flagged are masked with blocks."
+  }
+ },
+ "js": {
+  "nothing_matches": "Nothing matches.",
+  "copied": "Copied",
+  "copy_failed": "Chrome does not let a website open its own pages. Open a new tab, enter {address} and press Enter."
+ },
+ "install": {
+  "chrome_store": "Chrome Web Store",
+  "open": "Open",
+  "version": "Version {version}",
+  "kb": "{kb} KB",
+  "download": "Download",
+  "checksum": "Checksum",
+  "copy_sha": "Copy SHA-256",
+  "steps": "Steps",
+  "step1": "Open <a href=\"chrome://extensions\" data-copy=\"chrome://extensions\" data-hint=\"{hint}\">chrome://extensions</a>",
+  "hint_chrome": "Chrome does not let a website open its own pages, so the address is copied. Open a new tab, press {key}, paste it and press Enter.",
+  "step2": "Switch on Developer mode",
+  "step3": "Drop the zip onto the page",
+  "step4": "Check <a href=\"{activity_url}\">Activity</a> after a day or so",
+  "step5": "<a href=\"{settings_url}\">Tweak settings</a> and <a href=\"https://github.com/drugi-obieg/vianney/issues\">report issues</a>",
+  "update_note": "To update, remove the old version first.",
+  "firefox": "Firefox",
+  "signed": "Signed by Mozilla",
+  "add_firefox": "Add to Firefox",
+  "brave_desktop": "You use Brave, which blocks ads and trackers by itself: Settings, Shields. This extension does not remove ads; it hides what you decided against.",
+  "brave_android": "Brave for Android",
+  "brave_only": "Brave Beta or Nightly only",
+  "a1": "Get Brave Beta or Nightly from Google Play",
+  "a2": "Open <a href=\"brave://flags/#brave-android-extensions\" data-copy=\"brave://flags/#brave-android-extensions\" data-hint=\"{hint}\">brave://flags/#brave-android-extensions</a>, enable it and restart",
+  "hint_brave": "A website cannot open Brave's own pages, so the address is copied. Paste it into the address bar.",
+  "a3": "Unzip the download, open brave://extensions and turn on Developer mode",
+  "a4": "Choose Load unpacked and pick the unzipped folder",
+  "android_note": "The normal Brave has no extensions on Android yet. We have not tried these steps on a phone.",
+  "brave_note": "Brave blocks ads and trackers by itself: Settings, Brave Shields &amp; privacy, Trackers &amp; ads blocking. This extension does not remove ads; it hides what you decided against.",
+  "firefox_android": "Firefox for Android",
+  "not_published": "Not published yet",
+  "mozilla_signs": "Mozilla has to sign it first",
+  "chrome_android": "Chrome for Android has no extensions.",
+  "ios_title": "iPhone and iPad",
+  "safari": "Safari",
+  "get_app": "Get the app",
+  "no_app": "The app is not in the App Store yet",
+  "ios_note": "It filters by words: titles, channels and subtitles. The picture check is not in the iPhone version yet.",
+  "other": "Another device? <a href=\"?platform=desktop\">Computer</a> · <a href=\"?platform=android\">Android</a> · <a href=\"?platform=ios\">iPhone</a>"
+ }
+}

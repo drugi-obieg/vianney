@@ -2,6 +2,8 @@
 // Pictures (experimental) have their own state, data-vianney-thumb, so a verdict from the title and a verdict
 // from the thumbnail never overwrite each other. A muting helper lets several checks share one <video>.
 
+import { t } from '../shared/i18n.js';
+
 const STYLE_ID = 'vianney-style';
 
 // Video pictures come from i.ytimg.com/vi/, /vi_webp/ and /vi_lc/ (the localised variant); moving ones from /an_webp/.
@@ -16,7 +18,7 @@ const CSS = `
 [data-vianney-state="dim"], [data-vianney-state="label"] { position: relative !important; }
 [data-vianney-state="dim"] > :not(.vianney-badge) { opacity: .22 !important; filter: grayscale(1) !important; }
 .vianney-badge {
-  position: absolute; top: 6px; left: 6px; z-index: 5; max-width: 90%;
+  position: absolute; top: 6px; inset-inline-start: 6px; z-index: 5; max-width: 90%;
   background: #7a1f2b; color: #fff; font: 600 11px/1.25 system-ui, sans-serif;
   padding: 3px 7px; border-radius: 4px; pointer-events: none; letter-spacing: .02em;
 }
@@ -27,9 +29,9 @@ const CSS = `
 [data-vianney-kind="comment"][data-vianney-state="blur"] > :not(.vianney-badge) { filter: blur(7px) saturate(.5) !important; opacity: .8; pointer-events: none !important; user-select: none !important; }
 [data-vianney-kind="comment"] > .vianney-badge { display: flex; gap: 8px; align-items: center; pointer-events: auto; }
 [data-vianney-kind="comment"][data-vianney-state="blur"] > .vianney-badge, [data-vianney-kind="comment"][data-vianney-state="dim"] > .vianney-badge {
-  top: 50%; left: 56px; transform: translateY(-50%); max-width: calc(100% - 64px); font-size: 12px; padding: 5px 6px 5px 10px; border-radius: 6px;
+  top: 50%; inset-inline-start: 56px; transform: translateY(-50%); max-width: calc(100% - 64px); font-size: 12px; padding: 5px 6px 5px 10px; border-radius: 6px;
 }
-[data-vianney-kind="comment"][data-vianney-state="label"] > .vianney-badge, [data-vianney-kind="comment"][data-vianney-state="revealed"] > .vianney-badge { top: 0; right: 0; left: auto; transform: none; }
+[data-vianney-kind="comment"][data-vianney-state="label"] > .vianney-badge, [data-vianney-kind="comment"][data-vianney-state="revealed"] > .vianney-badge { top: 0; inset-inline-end: 0; inset-inline-start: auto; transform: none; }
 .vianney-badge button {
   all: unset; cursor: pointer; font: 600 11px/1.25 system-ui, sans-serif; padding: 2px 7px; border-radius: 3px; background: rgba(255,255,255,.18); color: #fff;
 }
@@ -50,11 +52,12 @@ ytd-video-preview[data-vianney-preview="black"] { filter: brightness(0) !importa
 ytd-video-preview[data-vianney-preview="blur"] { filter: blur(28px) saturate(.5) !important; }
 ytd-video-preview[data-vianney-preview="dim"] { opacity: .12 !important; filter: grayscale(1) !important; }
 .vianney-thumb-badge {
-  position: absolute; top: 6px; left: 6px; z-index: 6; max-width: 92%; display: flex; gap: 6px; align-items: center;
+  position: absolute; top: 6px; inset-inline-start: 6px; z-index: 6; max-width: 92%; box-sizing: border-box; display: flex; gap: 6px; align-items: center;
   background: #7a1f2b; color: #fff; font: 600 11px/1.25 system-ui, sans-serif; padding: 3px 4px 3px 7px; border-radius: 4px;
 }
+.vianney-thumb-badge > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vianney-thumb-badge button {
-  all: unset; cursor: pointer; font: 600 11px/1.25 system-ui, sans-serif; padding: 1px 6px; border-radius: 3px;
+  all: unset; flex: none; cursor: pointer; font: 600 11px/1.25 system-ui, sans-serif; padding: 1px 6px; border-radius: 3px;
   background: rgba(255,255,255,.18); color: #fff;
 }
 .vianney-thumb-badge button:hover { background: rgba(255,255,255,.32); }
@@ -108,7 +111,7 @@ export function applyCardAction(el, action, reason) {
   if (action === 'dim' || action === 'label') {
     const badge = document.createElement('div');
     badge.className = 'vianney-badge';
-    badge.textContent = reason;
+    badge.textContent = t(reason); // i18n-dynamic: the name of a rule (rules/*.rules), or a reason that feed.js marks with N_()
     el.appendChild(badge);
   }
 }
@@ -130,18 +133,18 @@ export function applyCommentAction(el, action, reason, { revealed = false, onTog
   badge.className = 'vianney-badge';
   badge.dataset.vianneyUi = 'badge';
   const text = document.createElement('span');
-  text.textContent = reason;
+  text.textContent = t(reason); // i18n-dynamic: the name of a rule (rules/*.rules)
   badge.append(text);
   if (canReveal) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = revealed ? 'Hide' : 'Show';
+    button.textContent = revealed ? t('Hide') : t('Show');
     button.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
       const shown = el.dataset.vianneyState === 'revealed';
       el.dataset.vianneyState = shown ? action : 'revealed';
-      button.textContent = shown ? 'Show' : 'Hide';
+      button.textContent = shown ? t('Show') : t('Hide');
       if (onToggle) onToggle(!shown);
     });
     badge.append(button);
@@ -169,8 +172,9 @@ export function clearThumb(el) {
  * @param {'blur'|'blackout'|'hide'|'blank'|'dim'|'label'} action
  * Blurred, blacked-out and dimmed pictures get a small badge with a "Show" button, so a false alarm costs one click.
  * "blackout" replaces the picture by pure black (brightness 0), so nothing of it can be made out; the card stays.
+ * `reason` is the English reason, kept in data-vianney-thumb-reason; `label` is what the badge shows (the reason in the language that is set; the reason itself when there is none).
  */
-export function applyThumbAction(el, action, reason, { revealed = false, onToggle } = {}) {
+export function applyThumbAction(el, action, reason, { revealed = false, onToggle, label } = {}) {
   clearThumb(el);
   markThumbsSeen(el);
   const canReveal = action === 'blur' || action === 'dim' || action === 'blackout';
@@ -181,23 +185,28 @@ export function applyThumbAction(el, action, reason, { revealed = false, onToggl
   badge.className = 'vianney-thumb-badge';
   badge.dataset.vianneyUi = 'badge';
   const text = document.createElement('span');
-  text.textContent = reason;
+  text.textContent = label || reason;
+  badge.title = text.textContent;                       // a long rule name is cut short on a small thumbnail: the whole of it is in the tooltip
   badge.append(text);
   if (canReveal) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = revealed ? 'Hide' : 'Show';
+    button.textContent = revealed ? t('Hide') : t('Show');
     button.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
       const shown = el.dataset.vianneyThumb === 'revealed';
       el.dataset.vianneyThumb = shown ? action : 'revealed';
-      button.textContent = shown ? 'Show' : 'Hide';
+      button.textContent = shown ? t('Show') : t('Hide');
       if (onToggle) onToggle(!shown); // the guard remembers it: every feed scan applies the verdict again
     });
     badge.append(button);
   }
   el.appendChild(badge);
+  // the badge belongs on the picture, not on the whole card: a rule name is long in some languages, and a card is wider than its thumbnail
+  const img = el.querySelector(THUMB_IMG);
+  const room = img ? img.getBoundingClientRect().width : 0;
+  if (room > 80) badge.style.maxWidth = `${Math.round(room - 12)}px`;
 }
 
 // ------------------------------------------------------------------ one <video>, several reasons to mute it

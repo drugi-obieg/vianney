@@ -102,6 +102,14 @@ test('add-lines writes the stored form when asked, and skips a title that is alr
   assert.deepEqual(plain.added, [], 'a plain title that is stored in the other form is the same title');
 });
 
+// ---------------------------------------------------------------- every language
+test('every rule file and word list of the extension is checked, whatever its language or folder (a pack for another language is covered without a change)', async () => {
+  const { readdirSync } = await import('node:fs');
+  const all = (dir, ext) => readdirSync(new URL(dir, ROOT), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? all(`${dir}${e.name}/`, ext) : e.name.endsWith(ext) ? [`${dir}${e.name}`] : []));
+  assert.deepEqual([...RULE_FILES].sort(), all('extension/rules/', '.rules').sort());
+  assert.deepEqual([...LEXICON_FILES].sort(), all('extension/lexicon/', '.txt').sort());
+});
+
 // ---------------------------------------------------------------- the word lists
 test('the shipped word lists hold no entry in plain text, and the files are all there', () => {
   assert.ok(LEXICON_FILES.length >= 50, `${LEXICON_FILES.length} word lists`);

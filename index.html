@@ -1,18 +1,7 @@
 ---
 layout: default
-title: Vianney Content Blocker
-description: A free browser extension for YouTube that hides non-Catholic content with word lists and a local AI model (Kev-0.6B), and lets you control what YouTube recommends.
+lang: en
+page_id: home
 credits: true
 ---
-<p class="intro">Vianney Content Blocker is a free browser extension for YouTube. It hides non-Catholic content with word lists and a <em>local</em> AI model (Kev-0.6B), and lets you control what YouTube recommends.</p>
-<figure class="quote">
-  <blockquote>We must mortify our eyes: look at nothing out of curiosity,<br>nor at the various things that could lead us to evil thoughts.</blockquote>
-  <figcaption>St. Jean-Marie Vianney, on penance</figcaption>
-</figure>
-
-<div class="group-title">What it does</div>
-<div class="group">
-  {%- for f in site.data.features %}
-  <a class="row" href="{{ '/features.html' | relative_url }}#{{ f.id }}"><span class="tile c-{{ f.color }}">{% include icon.html name=f.icon size=16 %}</span><div class="label"><span class="title">{{ f.home | replace: '%n', site.data.rules.count }}{% if f.experimental %} <span class="pill exp">Experimental</span>{% endif %}</span></div><span class="chev">{% include icon.html name="chevron-right" size=16 %}</span></a>
-  {%- endfor %}
-</div>
+{% include pages/home.html %}

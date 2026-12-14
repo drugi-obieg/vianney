@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { firefoxEntry, release, signedFiles, updatesJson, xpiName } from '../tools/firefox-release.mjs';
+import { englishPage } from './site-english.js';
 import { GECKO_ID, UPDATE_URL, SITE, FIREFOX_MIN, transformManifest } from '../tools/build.mjs';
 
 // A Firefox add-on that is not in Mozilla's store is signed by Mozilla and then served from the site; it updates itself from a list on the site (update_url).
@@ -84,7 +85,7 @@ test('the site serves the add-on as an add-on, and the install page offers it on
   assert.match(headers, /\/downloads\/\*\.xpi\n  Content-Type: application\/x-xpinstall/);
   assert.match(headers, /\/downloads\/firefox-updates\.json\n  Content-Type: application\/json/);
   assert.match(read('_config.yml'), /\ninclude:\n  - _headers\n/, 'Jekyll leaves out files that start with an underscore unless told');
-  const install = read('install.html');
+  const install = englishPage('install');
   const block = install.slice(install.indexOf('{%- if site.data.release.firefox %}'), install.indexOf('{%- endif %}', install.indexOf('{%- if site.data.release.firefox %}')));
   assert.ok(block.includes('Add to Firefox') && block.includes("site.data.release.firefox.file"));
   const desktop = install.slice(install.indexOf('data-for="desktop"'), install.indexOf('data-for="android"'));

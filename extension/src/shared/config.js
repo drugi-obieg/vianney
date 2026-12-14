@@ -13,6 +13,7 @@ export const DEFAULT_PACKS = ['rules/vianney.en.rules', 'rules/vianney.media.en.
 
 export const DEFAULT_SETTINGS = {
   enabled: true,
+  language: 'auto',                // the language of the interface: 'auto' (the browser's), or a code of shared/i18n.js (de en fr pl br es it ru tr el ar tl zh ko ja ro pt)
   rulesText: null,                 // null = the shipped pack
   sensitivity: {},                 // ruleId -> number (0..1) or level name
   actions: {},                     // ruleId -> {surface: action}: what to do instead of what the rule says

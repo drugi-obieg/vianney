@@ -120,7 +120,8 @@ function fakeDoc(elements) {
       innerHTML: e.html ?? '', textContent: e.html ?? '',
       getAttribute: (n) => (n in attrs ? attrs[n] : null), setAttribute: (n, v) => { attrs[n] = String(v); }, hasAttribute: (n) => n in attrs, attrs,
     };
-    Object.defineProperty(el, 'textContent', { get() { return this.innerHTML; }, set(v) { this.innerHTML = v; } });
+    // the stand-in is not a parser: a text set as text is escaped, as in a browser, so that a test can tell the two ways apart
+    Object.defineProperty(el, 'textContent', { get() { return this.innerHTML.replace(/&amp;/g, '&'); }, set(v) { this.innerHTML = String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;'); } });
     return el;
   };
   const els = elements.map(make);
@@ -154,6 +155,18 @@ test('applyDocument translates the marked elements and attributes, keeps the Eng
   assert.equal(els[1].innerHTML, 'See <a href="/x">the list</a>.');
   assert.equal(els[3].getAttribute('title'), 'Search');
   assert.equal(doc.documentElement.lang, 'en');
+});
+
+test('a translation with an entity or a tag is HTML, the way the key is: "Movies &amp; TV" shows one ampersand', async () => {
+  const { root, els } = fakeDoc([
+    { html: 'Movies &amp; TV', attrs: { 'data-i18n': '' } },
+    { html: 'Plain', attrs: { 'data-i18n': '' } },
+  ]);
+  await setLanguage('de', async () => ({ 'Movies &amp; TV': 'Filme &amp; TV', Plain: 'Einfach' }));
+  applyDocument(root);
+  assert.equal(els[0].innerHTML, 'Filme &amp; TV');
+  assert.equal(els[1].innerHTML, 'Einfach');
+  await setLanguage('en');
 });
 
 test('the key of an HTML element: its inner HTML with the white space collapsed', () => {

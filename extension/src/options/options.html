@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vianney Content Blocker: settings</title>
+<title data-i18n>Vianney Content Blocker: settings</title>
 <link rel="icon" type="image/png" href="../../icons/icon32.png">
 <link rel="stylesheet" href="options.css">
 </head>
@@ -11,41 +11,44 @@
 <div class="app">
 
   <aside class="sidebar"><div class="sidebar-inner">
-    <div class="search"><span data-icon="search" data-size="14"></span><input id="search" type="search" placeholder="Search" autocomplete="off" aria-label="Search settings"></div>
+    <div class="search"><span data-icon="search" data-size="14"></span><input id="search" type="search" placeholder="Search" autocomplete="off" aria-label="Search settings" data-i18n-attr="placeholder aria-label"></div>
     <div class="status-card">
       <img class="app-icon" src="../../icons/icon128.png" alt="" width="36" height="36">
       <div class="status-text"><strong>Vianney</strong><span id="status-sub"></span></div>
-      <label class="switch" title="Turn Vianney on or off"><input type="checkbox" id="enabled" aria-label="Enable Vianney"><span class="knob"></span></label>
+      <label class="switch" title="Turn Vianney on or off" data-i18n-attr="title"><input type="checkbox" id="enabled" aria-label="Enable Vianney" data-i18n-attr="aria-label"><span class="knob"></span></label>
     </div>
-    <nav id="nav" aria-label="Sections"></nav>
+    <nav id="nav" aria-label="Sections" data-i18n-attr="aria-label"></nav>
   </div></aside>
 
   <main class="content">
     <div class="toolbar">
-      <button class="nav-btn" id="back" aria-label="Back" disabled><span data-icon="chevron-left" data-size="18"></span></button>
-      <button class="nav-btn" id="forward" aria-label="Forward" disabled><span data-icon="chevron-right" data-size="18"></span></button>
+      <button class="nav-btn" id="back" aria-label="Back" data-i18n-attr="aria-label" disabled><span data-icon="chevron-left" data-size="18"></span></button>
+      <button class="nav-btn" id="forward" aria-label="Forward" data-i18n-attr="aria-label" disabled><span data-icon="chevron-right" data-size="18"></span></button>
       <span id="toolbar-title" class="toolbar-title"></span>
       <span id="toolbar-note" class="toolbar-note" role="status" aria-live="polite"></span>
     </div>
 
     <!-- ===================================================== Rules -->
-    <section class="pane" id="rules" data-title="Rules" data-icon="shield-check" data-color="indigo">
+    <section class="pane" id="rules" data-title="Rules" data-icon="shield-check" data-color="indigo" data-i18n-attr="data-title">
+      <div class="group">
+        <div class="row"><div class="label"><span data-i18n>Language</span> <span data-help="The language of the settings, the pop-up and the messages on YouTube." data-i18n-attr="data-help"></span></div><div class="control"><select id="language"></select></div></div>
+      </div>
       <div class="row-bar">
-        <div class="seg" id="rule-view" role="tablist" aria-label="View">
-          <button role="tab" data-view="compact" aria-selected="true">List</button>
-          <button role="tab" data-view="examples" aria-selected="false">Examples</button>
+        <div class="seg" id="rule-view" role="tablist" aria-label="View" data-i18n-attr="aria-label">
+          <button role="tab" data-view="compact" aria-selected="true" data-i18n>List</button>
+          <button role="tab" data-view="examples" aria-selected="false" data-i18n>Examples</button>
         </div>
         <span class="muted" id="rules-summary"></span>
       </div>
       <div id="problems" class="problems" hidden></div>
       <div id="rule-list"></div>
       <details class="advanced">
-        <summary>Rule text <span data-help="Edit the rules as plain text. Word lists are separate files in the extension's lexicon folder."></span></summary>
+        <summary><span data-i18n>Rule text</span> <span data-help="Edit the rules as plain text. Word lists are separate files in the extension's lexicon folder." data-i18n-attr="data-help"></span></summary>
         <textarea id="rules-text" spellcheck="false" rows="18"></textarea>
         <div class="btn-row">
-          <button id="rules-validate">Validate</button>
-          <button id="rules-save" class="primary">Save</button>
-          <button id="rules-reset">Reset to defaults</button>
+          <button id="rules-validate" data-i18n>Validate</button>
+          <button id="rules-save" class="primary" data-i18n>Save</button>
+          <button id="rules-reset" data-i18n>Reset to defaults</button>
         </div>
         <div id="rules-messages" class="messages" aria-live="polite"></div>
         <div id="lexicons" class="muted"></div>
@@ -57,142 +60,142 @@
 
     <!-- ===================================================== Break reminder -->
     <section class="pane" id="break" data-title="Break reminder" data-icon="coffee" data-color="orange"
-             data-about="After a set watch time, a video among the videos, or a comment under a video, quietly suggests a break.">
+             data-about="After a set watch time, a video among the videos, or a comment under a video, quietly suggests a break." data-i18n-attr="data-title data-about">
       <div class="group">
-        <div class="row"><div class="label">Reminders <span data-help="Counts playing time across all YouTube tabs. Stays on this computer."></span></div><div class="control"><label class="switch"><input type="checkbox" id="brk-enabled"><span class="knob"></span></label></div></div>
-        <div class="row"><div class="label">Remind after</div><div class="control"><input type="number" id="brk-after" min="1" step="1"> <span class="unit">minutes</span></div></div>
-        <div class="row"><div class="label">Snooze duration</div><div class="control"><input type="number" id="brk-snooze" min="1" step="1"> <span class="unit">minutes</span></div></div>
-        <div class="row"><div class="label">Count watch time</div><div class="control"><select id="brk-period"><option value="session">Per session</option><option value="day">Per day</option></select></div></div>
-        <div class="row"><div class="label">Session timeout <span data-help="A longer pause starts a new session and resets the count."></span></div><div class="control"><input type="number" id="brk-gap" min="1" step="1"> <span class="unit">minutes</span></div></div>
+        <div class="row"><div class="label"><span data-i18n>Reminders</span> <span data-help="Counts playing time across all YouTube tabs. Stays on this computer." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="brk-enabled"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label" data-i18n>Remind after</div><div class="control"><input type="number" id="brk-after" min="1" step="1"> <span class="unit" data-i18n>minutes</span></div></div>
+        <div class="row"><div class="label" data-i18n>Snooze duration</div><div class="control"><input type="number" id="brk-snooze" min="1" step="1"> <span class="unit" data-i18n>minutes</span></div></div>
+        <div class="row"><div class="label" data-i18n>Count watch time</div><div class="control"><select id="brk-period"><option value="session" data-i18n>Per session</option><option value="day" data-i18n>Per day</option></select></div></div>
+        <div class="row"><div class="label"><span data-i18n>Session timeout</span> <span data-help="A longer pause starts a new session and resets the count." data-i18n-attr="data-help"></span></div><div class="control"><input type="number" id="brk-gap" min="1" step="1"> <span class="unit" data-i18n>minutes</span></div></div>
       </div>
       <div class="group">
-        <div class="row"><div class="label">In video lists <span data-help="The reminder appears as one video among the videos of a list, of a search, or of the recommendations next to a video. It looks like the others; only the picture of St. Jean-Marie Vianney gives it away."></span></div><div class="control"><label class="switch"><input type="checkbox" id="brk-card"><span class="knob"></span></label></div></div>
-        <div class="row"><div class="label">In comments <span data-help="Under a video, the reminder appears as one comment among the comments, once they have loaded."></span></div><div class="control"><label class="switch"><input type="checkbox" id="brk-comment"><span class="knob"></span></label></div></div>
-        <div class="row stack"><div class="label">Message in the comment <span data-help="The sentence that follows “You’ve been watching for …” in the comment. Left empty, it says “This is a good moment to take a break.”"></span></div><input type="text" id="brk-message" placeholder="This is a good moment to take a break."></div>
+        <div class="row"><div class="label"><span data-i18n>In video lists</span> <span data-help="The reminder appears as one video among the videos of a list, of a search, or of the recommendations next to a video. It looks like the others; only the picture of St. Jean-Marie Vianney gives it away." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="brk-card"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>In comments</span> <span data-help="Under a video, the reminder appears as one comment among the comments, once they have loaded." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="brk-comment"><span class="knob"></span></label></div></div>
+        <div class="row stack"><div class="label"><span data-i18n>Message in the comment</span> <span data-help="The sentence that follows “You’ve been watching for …” in the comment. Left empty, it says “This is a good moment to take a break.”" data-i18n-attr="data-help"></span></div><input type="text" id="brk-message" placeholder="This is a good moment to take a break." data-i18n-attr="placeholder"></div>
       </div>
       <p id="brk-status" class="muted"></p>
-      <div class="btn-row"><button id="brk-test">Test reminder</button><button id="brk-reset">Reset watch time</button></div>
+      <div class="btn-row"><button id="brk-test" data-i18n>Test reminder</button><button id="brk-reset" data-i18n>Reset watch time</button></div>
     </section>
 
     <!-- ===================================================== Scope -->
-    <section class="pane" id="subtitles" data-title="Scope" data-icon="captions" data-color="teal" data-about="Choose what gets checked.">
+    <section class="pane" id="subtitles" data-title="Scope" data-icon="captions" data-color="teal" data-about="Choose what gets checked." data-i18n-attr="data-title data-about">
       <div class="group">
-        <div class="row"><div class="label">Lists and search results <span data-help="Flagged videos are hidden or dimmed before you see them."></span></div><div class="control"><label class="switch"><input type="checkbox" id="sub-feed"><span class="knob"></span></label></div></div>
-        <div class="row"><div class="label">Recommended videos <span data-help="Flagged videos are hidden or dimmed in the list next to the video you watch."></span></div><div class="control"><label class="switch"><input type="checkbox" id="sub-related"><span class="knob"></span></label></div></div>
-        <div class="row"><div class="label">Video page <span data-help="Checks the title and description of the video you open. A warning can pause it before it starts."></span></div><div class="control"><label class="switch"><input type="checkbox" id="sub-meta"><span class="knob"></span></label></div></div>
-        <div class="row"><div class="label">Comments <span data-help="Flagged comments are blurred. A Show button brings one back."></span></div><div class="control"><label class="switch"><input type="checkbox" id="sub-comments"><span class="knob"></span></label></div></div>
-        <div class="row"><div class="label">Subtitles <span data-help="Flagged words are muted and flagged passages can be skipped. Needs captions to be on and loaded."></span></div><div class="control"><label class="switch"><input type="checkbox" id="sub-subs"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>Lists and search results</span> <span data-help="Flagged videos are hidden or dimmed before you see them." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="sub-feed"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>Recommended videos</span> <span data-help="Flagged videos are hidden or dimmed in the list next to the video you watch." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="sub-related"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>Video page</span> <span data-help="Checks the title and description of the video you open. A warning can pause it before it starts." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="sub-meta"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>Comments</span> <span data-help="Flagged comments are blurred. A Show button brings one back." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="sub-comments"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>Subtitles</span> <span data-help="Flagged words are muted and flagged passages can be skipped. Needs captions to be on and loaded." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="sub-subs"><span class="knob"></span></label></div></div>
       </div>
-      <div class="group-title">Subtitle options</div>
+      <div class="group-title" data-i18n>Subtitle options</div>
       <div class="group">
-        <div class="row"><div class="label">Auto-enable captions <span data-help="Turns captions on so their text can be checked."></span></div><div class="control"><label class="switch"><input type="checkbox" id="sub-auto"><span class="knob"></span></label></div></div>
-        <div class="row"><div class="label">Mask visible captions <span data-help="Replaces flagged words in the captions on screen."></span></div><div class="control"><label class="switch"><input type="checkbox" id="sub-mask"><span class="knob"></span></label></div></div>
-        <div class="row"><div class="label">Mute before match <span data-help="Starts the mute this long before the flagged word."></span></div><div class="control"><input type="number" class="narrow" id="sub-pre" min="0" max="1" step="0.01"> <span class="unit">seconds</span></div></div>
-        <div class="row"><div class="label">Mute after match <span data-help="Keeps the mute going this long after the flagged word."></span></div><div class="control"><input type="number" class="narrow" id="sub-post" min="0" max="1" step="0.01"> <span class="unit">seconds</span></div></div>
+        <div class="row"><div class="label"><span data-i18n>Auto-enable captions</span> <span data-help="Turns captions on so their text can be checked." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="sub-auto"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>Mask visible captions</span> <span data-help="Replaces flagged words in the captions on screen." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="sub-mask"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>Mute before match</span> <span data-help="Starts the mute this long before the flagged word." data-i18n-attr="data-help"></span></div><div class="control"><input type="number" class="narrow" id="sub-pre" min="0" max="1" step="0.01"> <span class="unit" data-i18n>seconds</span></div></div>
+        <div class="row"><div class="label"><span data-i18n>Mute after match</span> <span data-help="Keeps the mute going this long after the flagged word." data-i18n-attr="data-help"></span></div><div class="control"><input type="number" class="narrow" id="sub-post" min="0" max="1" step="0.01"> <span class="unit" data-i18n>seconds</span></div></div>
       </div>
       <p id="sub-diag" class="muted"></p>
     </section>
 
     <!-- ===================================================== Clean up -->
-    <section class="pane" id="cleanup" data-title="Clean up" data-icon="eraser" data-color="red" data-about="Hide the extras around videos.">
+    <section class="pane" id="cleanup" data-title="Clean up" data-icon="eraser" data-color="red" data-about="Hide the extras around videos." data-i18n-attr="data-title data-about">
       <div class="group">
-        <div class="row"><div class="label">Shorts <span data-help="Hides Shorts shelves, Shorts in results and the Shorts button."></span></div><div class="control"><label class="switch"><input type="checkbox" id="cl-shorts"><span class="knob"></span></label></div></div>
-        <div class="row"><div class="label">Open Shorts as videos <span data-help="Opens a Shorts link in the normal player."></span></div><div class="control"><label class="switch"><input type="checkbox" id="cl-shortsAsVideos"><span class="knob"></span></label></div></div>
-        <div class="row"><div class="label">Games <span data-help="Hides Gaming and Playables."></span></div><div class="control"><label class="switch"><input type="checkbox" id="cl-games"><span class="knob"></span></label></div></div>
-        <div class="row"><div class="label">Movies &amp; TV <span data-help="Hides Movies &amp; TV, its shelves and movie results."></span></div><div class="control"><label class="switch"><input type="checkbox" id="cl-movies"><span class="knob"></span></label></div></div>
-        <div class="row"><div class="label">Explore section <span data-help="Hides Music, Live, Podcasts and the other entries under Explore in the sidebar."></span></div><div class="control"><label class="switch"><input type="checkbox" id="cl-explore"><span class="knob"></span></label></div></div>
-        <div class="row"><div class="label">More from YouTube <span data-help="Hides Premium, YouTube Music, Kids and Labs in the sidebar."></span></div><div class="control"><label class="switch"><input type="checkbox" id="cl-more"><span class="knob"></span></label></div></div>
-        <div class="row"><div class="label">Music videos <span data-help="Hides videos that YouTube marks as music: the note in front of the length on the thumbnail, and the badge of an official artist channel. Off until you switch it on. Chant and hymns are music too."></span></div><div class="control"><label class="switch"><input type="checkbox" id="cl-music"><span class="knob"></span></label></div></div>
-        <div class="row"><div class="label">Suggestions &amp; banners <span data-help="Hides prompts such as “Recommendations not quite right?” and the topic chips above the feed."></span></div><div class="control"><label class="switch"><input type="checkbox" id="cl-banners"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>Shorts</span> <span data-help="Hides Shorts shelves, Shorts in results and the Shorts button." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="cl-shorts"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>Open Shorts as videos</span> <span data-help="Opens a Shorts link in the normal player." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="cl-shortsAsVideos"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>Games</span> <span data-help="Hides Gaming and Playables." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="cl-games"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>Movies &amp; TV</span> <span data-help="Hides Movies &amp; TV, its shelves and movie results." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="cl-movies"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>Explore section</span> <span data-help="Hides Music, Live, Podcasts and the other entries under Explore in the sidebar." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="cl-explore"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>More from YouTube</span> <span data-help="Hides Premium, YouTube Music, Kids and Labs in the sidebar." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="cl-more"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>Music videos</span> <span data-help="Hides videos that YouTube marks as music: the note in front of the length on the thumbnail, and the badge of an official artist channel. Off until you switch it on. Chant and hymns are music too." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="cl-music"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>Suggestions &amp; banners</span> <span data-help="Hides prompts such as “Recommendations not quite right?” and the topic chips above the feed." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="cl-banners"><span class="knob"></span></label></div></div>
       </div>
-      <div class="group-title">Hide shelves titled <span data-help="One title per line. A shelf whose title contains a line is hidden. Capitals do not matter."></span></div>
-      <div class="group"><div class="row stack"><textarea id="cl-titles" rows="3" spellcheck="false" placeholder="Shelf title"></textarea></div></div>
+      <div class="group-title"><span data-i18n>Hide shelves titled</span> <span data-help="One title per line. A shelf whose title contains a line is hidden. Capitals do not matter." data-i18n-attr="data-help"></span></div>
+      <div class="group"><div class="row stack"><textarea id="cl-titles" rows="3" spellcheck="false" placeholder="Shelf title" data-i18n-attr="placeholder"></textarea></div></div>
     </section>
 
     <!-- ===================================================== On-device AI -->
-    <section class="pane" id="ai" data-title="On-device AI" data-icon="cpu" data-color="purple" data-about="Resolves cases the word lists cannot decide.">
+    <section class="pane" id="ai" data-title="On-device AI" data-icon="cpu" data-color="purple" data-about="Resolves cases the word lists cannot decide." data-i18n-attr="data-title data-about">
       <div class="group">
-        <div class="row"><div class="label">Use on-device AI</div><div class="control"><label class="switch"><input type="checkbox" id="ai-enabled"><span class="knob"></span></label></div></div>
-        <div class="row"><div class="label">Model availability <span data-help="Looks at Kev-0.6B (downloaded by this extension) and at this computer."></span><div class="sub" id="ai-status"></div></div><div class="control"><button id="ai-check" class="primary">Check</button></div></div>
+        <div class="row"><div class="label" data-i18n>Use on-device AI</div><div class="control"><label class="switch"><input type="checkbox" id="ai-enabled"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>Model availability</span> <span data-help="Looks at Kev-0.6B (downloaded by this extension) and at this computer." data-i18n-attr="data-help"></span><div class="sub" id="ai-status"></div></div><div class="control"><button id="ai-check" class="primary" data-i18n>Check</button></div></div>
       </div>
       <div id="ai-models" class="models"></div>
       <div id="ai-advice" class="advice" aria-live="polite"></div>
       <details class="examples">
-        <summary>Check on the rule examples <span data-help="Runs the example and spared titles of every rule that has a question through the real rules: once with the word lists alone, once with the on-device models behind them. It counts how many examples are flagged and how many spared titles are flagged by mistake. The lines are the rule author's illustrations, not a measurement of accuracy. A question takes about 0.1 s on a graphics chip and about 2 s on the processor (measured on one computer), and only some lines are asked, so a run takes from under a minute to a few minutes."></span></summary>
-        <div class="btn-row"><button id="ai-examples-run">Run the check</button><button id="ai-examples-stop" hidden>Stop</button><progress id="ai-examples-progress" max="1" value="0" hidden></progress><span id="ai-examples-count" class="muted"></span></div>
+        <summary><span data-i18n>Check on the rule examples</span> <span data-help="Runs the example and spared titles of every rule that has a question through the real rules: once with the word lists alone, once with the on-device models behind them. It counts how many examples are flagged and how many spared titles are flagged by mistake. The lines are the rule author's illustrations, not a measurement of accuracy. A question takes about 0.1 s on a graphics chip and about 2 s on the processor (measured on one computer), and only some lines are asked, so a run takes from under a minute to a few minutes." data-i18n-attr="data-help"></span></summary>
+        <div class="btn-row"><button id="ai-examples-run" data-i18n>Run the check</button><button id="ai-examples-stop" hidden data-i18n>Stop</button><progress id="ai-examples-progress" max="1" value="0" hidden></progress><span id="ai-examples-count" class="muted"></span></div>
         <div id="ai-examples-out" class="result"></div>
       </details>
       <details class="machine">
-        <summary>System details <span data-help="What this page can read about this computer: the graphics chip, which decides whether the models run on it or on the processor, and the free disk space."></span></summary>
+        <summary><span data-i18n>System details</span> <span data-help="What this page can read about this computer: the graphics chip, which decides whether the models run on it or on the processor, and the free disk space." data-i18n-attr="data-help"></span></summary>
         <dl id="ai-machine"></dl>
       </details>
     </section>
 
     <!-- ===================================================== Images -->
     <section class="pane" id="media" data-title="Images" data-icon="image" data-color="pink" data-about="Experimental. Analyzes thumbnails on this computer."
-             data-help="Uses a small picture model that this extension downloads. It can flag wrongly or miss. Allow &amp; Block lists always take precedence.">
+             data-help="Uses a small picture model that this extension downloads. It can flag wrongly or miss. Allow &amp; Block lists always take precedence." data-i18n-attr="data-title data-about data-help">
       <div class="group">
-        <div class="row"><div class="label">Enable</div><div class="control"><label class="switch"><input type="checkbox" id="media-enabled"><span class="knob"></span></label></div></div>
-        <div class="row"><div class="label">Compatibility <span id="media-help"></span><div class="sub" id="media-status"></div></div><div class="control"><button id="media-recheck">Recheck</button></div></div>
+        <div class="row"><div class="label" data-i18n>Enable</div><div class="control"><label class="switch"><input type="checkbox" id="media-enabled"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>Compatibility</span> <span id="media-help"></span><div class="sub" id="media-status"></div></div><div class="control"><button id="media-recheck" data-i18n>Recheck</button></div></div>
       </div>
 
-      <div class="group-title">Picture model <span data-help="Which model looks at thumbnails. The small models are 13 to 58 MB, run on any computer, and answer one question: is this picture indecent? (one of them also knows gore). Try one, browse, and compare the models under What each model did. A flagged thumbnail is blacked out; the rule can be changed under Rules."></span></div>
+      <div class="group-title"><span data-i18n>Picture model</span> <span data-help="Which model looks at thumbnails. The small models are 13 to 58 MB, run on any computer, and answer one question: is this picture indecent? (one of them also knows gore). Try one, browse, and compare the models under What each model did. A flagged thumbnail is blacked out; the rule can be changed under Rules." data-i18n-attr="data-help"></span></div>
       <div class="group">
-        <div class="row"><div class="label">Model for thumbnails <div class="sub" id="pic-model-note"></div></div><div class="control"><select id="pic-model"></select></div></div>
+        <div class="row"><div class="label"><span data-i18n>Model for thumbnails</span> <div class="sub" id="pic-model-note"></div></div><div class="control"><select id="pic-model"></select></div></div>
       </div>
       <div id="pic-models" class="models"></div>
 
-      <div class="group-title">What each model did <span data-help="Counted for months, to compare the models: how many thumbnails each one looked at, how many it flags at the level of its rule now, and how many you marked as wrong in Activity (This was wrong). A thumbnail it missed is not counted: nothing tells the extension about it."></span></div>
+      <div class="group-title"><span data-i18n>What each model did</span> <span data-help="Counted for months, to compare the models: how many thumbnails each one looked at, how many it flags at the level of its rule now, and how many you marked as wrong in Activity (This was wrong). A thumbnail it missed is not counted: nothing tells the extension about it." data-i18n-attr="data-help"></span></div>
       <div id="pic-stats" class="models"></div>
 
-      <div class="group-title">Thumbnails <span data-help="Each thumbnail is checked once per rule. Results are cached for 30 days."></span></div>
+      <div class="group-title"><span data-i18n>Thumbnails</span> <span data-help="Each thumbnail is checked once per rule. Results are cached for 30 days." data-i18n-attr="data-help"></span></div>
       <div class="group">
-        <div class="row"><div class="label">Analyze thumbnails</div><div class="control"><label class="switch"><input type="checkbox" id="th-enabled"><span class="knob"></span></label></div></div>
-        <div class="row"><div class="label">Near viewport only</div><div class="control"><label class="switch"><input type="checkbox" id="th-near"><span class="knob"></span></label></div></div>
-        <div class="row"><div class="label">Hide until checked <span data-help="Never shows a flagged thumbnail, but a slow model leaves empty frames."></span></div><div class="control"><label class="switch"><input type="checkbox" id="th-hold"><span class="knob"></span></label></div></div>
-        <div class="row"><div class="label">Reveal after <span data-help="Shows a thumbnail that is still unchecked after this time. 0 never shows it."></span></div><div class="control"><input type="number" id="th-hold-s" min="0" step="1"> <span class="unit">seconds</span></div></div>
-        <div class="row"><div class="label">Max per page</div><div class="control"><input type="number" id="th-max" min="1" step="1"> <span class="unit">thumbnails</span></div></div>
+        <div class="row"><div class="label" data-i18n>Analyze thumbnails</div><div class="control"><label class="switch"><input type="checkbox" id="th-enabled"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label" data-i18n>Near viewport only</div><div class="control"><label class="switch"><input type="checkbox" id="th-near"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>Hide until checked</span> <span data-help="Never shows a flagged thumbnail, but a slow model leaves empty frames." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="th-hold"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>Reveal after</span> <span data-help="Shows a thumbnail that is still unchecked after this time. 0 never shows it." data-i18n-attr="data-help"></span></div><div class="control"><input type="number" id="th-hold-s" min="0" step="1"> <span class="unit" data-i18n>seconds</span></div></div>
+        <div class="row"><div class="label" data-i18n>Max per page</div><div class="control"><input type="number" id="th-max" min="1" step="1"> <span class="unit" data-i18n>thumbnails</span></div></div>
       </div>
 
       <div class="btn-row"><button id="media-clear">Clear media cache</button></div>
 
-      <div class="group-title">Test a file <span data-help="Analyzes an image file from this computer with the picture model above. Nothing is uploaded."></span></div>
-      <div class="btn-row"><input type="file" id="media-file" accept="image/*"><button id="media-run" class="primary">Analyze</button></div>
+      <div class="group-title"><span data-i18n>Test a file</span> <span data-help="Analyzes an image file from this computer with the picture model above. Nothing is uploaded." data-i18n-attr="data-help"></span></div>
+      <div class="btn-row"><input type="file" id="media-file" accept="image/*"><button id="media-run" class="primary" data-i18n>Analyze</button></div>
       <div id="media-result" class="result"></div>
     </section>
 
     <!-- ===================================================== Allow & Block -->
     <section class="pane" id="lists" data-title="Allow &amp; Block" data-icon="list-checks" data-color="green" data-about="Lists override rules and the model."
-             data-help="One entry per line: a video ID or URL, or a channel name. A video on both lists is allowed.">
-      <div class="group-title">Allowed</div>
+             data-help="One entry per line: a video ID or URL, or a channel name. A video on both lists is allowed." data-i18n-attr="data-title data-about data-help">
+      <div class="group-title" data-i18n>Allowed</div>
       <div class="group">
-        <div class="row stack"><div class="label">Videos</div><textarea id="list-allowVideos" rows="3" spellcheck="false" placeholder="https://www.youtube.com/watch?v=..."></textarea></div>
-        <div class="row stack"><div class="label">Channels</div><textarea id="list-allowChannels" rows="3" spellcheck="false" placeholder="Channel name"></textarea></div>
+        <div class="row stack"><div class="label" data-i18n>Videos</div><textarea id="list-allowVideos" rows="3" spellcheck="false" placeholder="https://www.youtube.com/watch?v=..."></textarea></div>
+        <div class="row stack"><div class="label" data-i18n>Channels</div><textarea id="list-allowChannels" rows="3" spellcheck="false" placeholder="Channel name" data-i18n-attr="placeholder"></textarea></div>
       </div>
-      <div class="group-title">Blocked</div>
+      <div class="group-title" data-i18n>Blocked</div>
       <div class="group">
-        <div class="row stack"><div class="label">Videos</div><textarea id="list-denyVideos" rows="3" spellcheck="false" placeholder="https://www.youtube.com/watch?v=..."></textarea></div>
-        <div class="row stack"><div class="label">Channels</div><textarea id="list-denyChannels" rows="3" spellcheck="false" placeholder="Channel name"></textarea></div>
+        <div class="row stack"><div class="label" data-i18n>Videos</div><textarea id="list-denyVideos" rows="3" spellcheck="false" placeholder="https://www.youtube.com/watch?v=..."></textarea></div>
+        <div class="row stack"><div class="label" data-i18n>Channels</div><textarea id="list-denyChannels" rows="3" spellcheck="false" placeholder="Channel name" data-i18n-attr="placeholder"></textarea></div>
       </div>
       <div id="list-messages" class="messages" aria-live="polite"></div>
     </section>
 
     <!-- ===================================================== Activity -->
-    <section class="pane" id="log" data-title="Activity" data-icon="history" data-color="grey" data-about="Recent checks, newest first.">
+    <section class="pane" id="log" data-title="Activity" data-icon="history" data-color="grey" data-about="Recent checks, newest first." data-i18n-attr="data-title data-about">
       <div class="row-bar">
-        <label class="check"><input type="checkbox" id="log-flagged"> Flagged only</label>
+        <label class="check"><input type="checkbox" id="log-flagged"> <span data-i18n>Flagged only</span></label>
         <span class="spacer"></span>
-        <button id="log-export">Export JSON</button>
-        <button id="log-clear">Clear</button>
+        <button id="log-export" data-i18n>Export JSON</button>
+        <button id="log-clear" data-i18n>Clear</button>
       </div>
       <ol id="log-list" class="log"></ol>
     </section>
 
     <!-- ===================================================== Test rules -->
-    <section class="pane" id="test" data-title="Test rules" data-icon="flask-conical" data-color="blue" data-about="See which rules flag a piece of text.">
-      <div class="row-bar"><label class="inline">Test as <select id="test-surface"><option value="feed-card">List title</option><option value="related">Recommended video</option><option value="watch-meta">Video title &amp; description</option><option value="comment">Comment</option><option value="subtitles">Subtitles</option></select></label></div>
-      <textarea id="test-text" rows="5" placeholder="Text to test"></textarea>
-      <div class="btn-row"><button id="test-run" class="primary">Test</button></div>
+    <section class="pane" id="test" data-title="Test rules" data-icon="flask-conical" data-color="blue" data-about="See which rules flag a piece of text." data-i18n-attr="data-title data-about">
+      <div class="row-bar"><label class="inline"><span data-i18n>Test as</span> <select id="test-surface"><option value="feed-card" data-i18n>List title</option><option value="related" data-i18n>Recommended video</option><option value="watch-meta" data-i18n>Video title &amp; description</option><option value="comment" data-i18n>Comment</option><option value="subtitles" data-i18n>Subtitles</option></select></label></div>
+      <textarea id="test-text" rows="5" placeholder="Text to test" data-i18n-attr="placeholder"></textarea>
+      <div class="btn-row"><button id="test-run" class="primary" data-i18n>Test</button></div>
       <div id="test-result" class="result"></div>
     </section>
   </main>

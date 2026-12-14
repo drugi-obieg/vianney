@@ -13,6 +13,7 @@ import { probeGpu } from '../ai/kev-gpu.js';
 import { MODEL_NAMES, countLines, runCheck, summarize, modelsSeen, describeLine, describeRule, describeTotals } from '../core/examplecheck.js';
 import { censor } from '../core/censor.js';
 import { normalizeTitles } from '../core/cleanup.js';
+import { t, tn, N_, initLanguage, applyDocument, LANGUAGES, AUTO, isLanguage, language, languageTag } from '../shared/i18n.js';
 import { icon } from './icons.js';
 import { createPictures } from './pictures.js';
 import { picModel, modelSetting } from '../core/picmodels.js';
@@ -34,7 +35,7 @@ function h(tag, props = {}, ...kids) {
 
 // A small (?) button that opens a popover with the explanation. Explanations live here instead of in paragraphs on the page.
 let helpCount = 0;
-function help(content, label = 'More information') {
+function help(content, label = t('More information')) {
   const id = 'help-' + (++helpCount);
   const body = typeof content === 'string' ? h('p', {}, content) : content;
   const pop = h('div', { id, class: 'popover', popover: 'auto' }, body);
@@ -69,32 +70,45 @@ const pictures = createPictures({ $, h, help, getSettings: () => settings, updat
 
 const pct = (x) => Math.round(x * 100) + '%';
 // How a verdict was reached (the engine's `via`).
-const VIA_LABEL = { mark: "YouTube's music mark", lexicon: 'word list', 'lexicon+model': 'word list, confirmed by on-device AI', model: 'on-device AI', classifier: 'picture model', list: 'your list' };
+const VIA_LABEL = { mark: N_("YouTube's music mark"), lexicon: N_('word list'), 'lexicon+model': N_('word list, confirmed by on-device AI'), model: N_('on-device AI'), classifier: N_('picture model'), list: N_('your list') };
+const viaName = (via) => t(VIA_LABEL[via] || via); // i18n-dynamic: VIA_LABEL is marked with N_
+
+// The time of day, in the language of the page (English keeps the format of the browser, as it always did).
+const clock = (ms) => new Date(ms).toLocaleTimeString(language() === 'en' ? undefined : languageTag());
 
 // ------------------------------------------------------------------ plain words and the shape of the page
 const SURFACE_NAME = {
-  'feed-card': 'Lists and search results', related: 'Recommended videos', 'watch-meta': 'Video page', comment: 'Comments', subtitles: 'Subtitles',
-  thumbnail: 'Thumbnails',
+  'feed-card': N_('Lists and search results'), related: N_('Recommended videos'), 'watch-meta': N_('Video page'), comment: N_('Comments'), subtitles: N_('Subtitles'),
+  thumbnail: N_('Thumbnails'),
 };
+const surfaceName = (surface) => t(SURFACE_NAME[surface] || surface); // i18n-dynamic: SURFACE_NAME is marked with N_
 // What happens when a rule flags, per surface. A popup shows what is in force: the choice of the user, or else what the rule text says.
 const ACTION_LABEL = {
-  hide: 'Hide', blank: 'Blank', dim: 'Dim & label', label: 'Label', blur: 'Blur', blackout: 'Black out', 'warn-overlay': 'Pause & warn',
-  'mute-word': 'Mute word', 'skip-segment': 'Skip segment', 'censor-caption': 'Mask caption',
+  hide: N_('Hide'), blank: N_('Blank'), dim: N_('Dim & label'), label: N_('Label'), blur: N_('Blur'), blackout: N_('Black out'), 'warn-overlay': N_('Pause & warn'),
+  'mute-word': N_('Mute word'), 'skip-segment': N_('Skip segment'), 'censor-caption': N_('Mask caption'),
 };
+const actionName = (action) => t(ACTION_LABEL[action] || action); // i18n-dynamic: ACTION_LABEL is marked with N_
 // The order is the order on the page, as the rule author chose it (2026-11-26): lewdness and immodesty, swearing, talk about others, the religions (the most
 // important part, but in the middle), and last the games and excess (gambling). The pictures come after.
 const RULE_GROUPS = [
-  { id: 'purity', title: 'Lewdness and immodesty', icon: 'eye-off', color: 'pink' },
-  { id: 'speech', title: 'Swearing and cursing', icon: 'message-square-warning', color: 'red' },
-  { id: 'people', title: 'Talk about other people', icon: 'users', color: 'orange' },
-  { id: 'belief', title: 'Unbelief and other religions', icon: 'book-open', color: 'blue' },
-  { id: 'anticatholic', title: 'Anti-Catholicism', icon: 'church', color: 'purple' },
-  { id: 'leisure', title: 'Games, shows and excess', icon: 'dices', color: 'indigo' },
-  { id: 'pictures', title: 'Images (experimental)', icon: 'image', color: 'teal' },
+  { id: 'purity', title: N_('Lewdness and immodesty'), icon: 'eye-off', color: 'pink' },
+  { id: 'speech', title: N_('Swearing and cursing'), icon: 'message-square-warning', color: 'red' },
+  { id: 'people', title: N_('Talk about other people'), icon: 'users', color: 'orange' },
+  { id: 'belief', title: N_('Unbelief and other religions'), icon: 'book-open', color: 'blue' },
+  { id: 'anticatholic', title: N_('Anti-Catholicism'), icon: 'church', color: 'purple' },
+  { id: 'leisure', title: N_('Games, shows and excess'), icon: 'dices', color: 'indigo' },
+  { id: 'pictures', title: N_('Images (experimental)'), icon: 'image', color: 'teal' },
 ];
-const groupOf = (rule) => RULE_GROUPS.find((g) => g.id === rule.group) || { id: 'other', title: 'Other', icon: 'shield-check', color: 'grey' };
+const OTHER_GROUP = { id: 'other', title: N_('Other'), icon: 'shield-check', color: 'grey' };
+const groupOf = (rule) => RULE_GROUPS.find((g) => g.id === rule.group) || OTHER_GROUP;
+const groupTitle = (g) => t(g.title); // i18n-dynamic: the titles are marked with N_ above
 
-const tile = (iconName, color, cls = '') => { const t = h('span', { class: `tile ${cls} c-${color}` }); t.append(icon(iconName, cls === 'big' ? 24 : 15)); return t; };
+// The names of the levels that a rule with a scale has (rules/*.rules: "levels: none, mild, heavy"), in lower case; a level that is not here shows as it is written in the rule.
+const LEVEL_NAME = { none: N_('none'), mild: N_('mild'), heavy: N_('heavy') };
+const levelName = (level) => t(LEVEL_NAME[level] || level); // i18n-dynamic: LEVEL_NAME is marked with N_
+const capital = (text) => `${text[0].toUpperCase()}${text.slice(1)}`;
+
+const tile = (iconName, color, cls = '') => { const el = h('span', { class: `tile ${cls} c-${color}` }); el.append(icon(iconName, cls === 'big' ? 24 : 15)); return el; };
 const isEnabled = (rule) => (settings.ruleEnabled[rule.id] !== undefined ? settings.ruleEnabled[rule.id] : rule.enabled);
 
 /** A switch (the macOS look) around a checkbox. */
@@ -119,13 +133,13 @@ const isMediaRule = (rule) => rule.where.length > 0 && rule.where.every((w) => M
 
 /** How a rule decides at the current setting: by its word list alone, with the model, or not at all. */
 function ruleMode(rule) {
-  if (isMediaRule(rule)) return { id: 'exp', label: 'Experimental', text: 'Analyzes thumbnails with a picture model. Inactive until Images is on.' };
+  if (isMediaRule(rule)) return { id: 'exp', label: t('Experimental'), text: t('Analyzes thumbnails with a picture model. Inactive until Images is on.') };
   const weights = rule.lexicon.flatMap((n) => ((pack.lexicons[n] && pack.lexicons[n].entries) || []).map((e) => e.weight));
   const flagAt = flagAtFor(rule, settings);
   const floor = uncertainFloor(flagAt, rule.band === null ? undefined : rule.band);
-  if (weights.some((w) => w >= flagAt - 1e-9)) return { id: 'words', label: 'Word list', text: 'Flags from its word list alone.' };
-  if (rule.asks.length && weights.some((w) => w >= floor - 1e-9)) return { id: 'ai', label: 'Needs AI', text: 'The word list raises suspicion and the on-device AI decides. Without it, nothing is flagged unless sensitivity is lowered.' };
-  return { id: 'no', label: 'Never flags', text: 'Cannot flag at this sensitivity. Lower it.' };
+  if (weights.some((w) => w >= flagAt - 1e-9)) return { id: 'words', label: t('Word list'), text: t('Flags from its word list alone.') };
+  if (rule.asks.length && weights.some((w) => w >= floor - 1e-9)) return { id: 'ai', label: t('Needs AI'), text: t('The word list raises suspicion and the on-device AI decides. Without it, nothing is flagged unless sensitivity is lowered.') };
+  return { id: 'no', label: t('Never flags'), text: t('Cannot flag at this sensitivity. Lower it.') };
 }
 
 const modePill = (m) => (m.id === 'words' ? null : h('span', { class: `pill ${m.id === 'exp' ? 'exp' : m.id === 'ai' ? 'ai' : 'no'}`, title: m.text }, m.label));
@@ -133,7 +147,8 @@ const modePill = (m) => (m.id === 'words' ? null : h('span', { class: `pill ${m.
 let ruleView = 'compact';
 let searchQuery = '';
 
-const ruleText = (r) => [r.name, r.title, r.plain, groupOf(r).title, ...r.examples].join(' ').toLowerCase();
+// what a search looks at: the texts as shown (in the language of the page) and the English of the rule file, then the examples
+const ruleText = (r) => [t(r.name), r.name, t(r.title), r.title, t(r.plain), r.plain, groupTitle(groupOf(r)), ...r.examples].join(' ').toLowerCase(); // i18n-dynamic: rule texts are translated by their English
 /** The words of a search, each cut by one letter when it is long, so that "gamble" finds "gambling" and "dances" finds "dance". */
 const searchTerms = (q) => q.toLowerCase().split(/\s+/).filter(Boolean).map((w) => (w.length >= 5 ? w.slice(0, -1) : w));
 const ruleMatches = (r, q) => !q || searchTerms(q).every((w) => ruleText(r).includes(w));
@@ -156,11 +171,11 @@ function ruleRow(rule) {
     updateStatus();
   });
   const chev = h('span', { class: 'chev' }); chev.append(icon('chevron-right', 16));
-  const row = h('div', { class: 'row rule-row' + (on ? '' : ' off'), 'data-rule': rule.id, role: 'link', tabindex: '0', title: rule.title },
+  const row = h('div', { class: 'row rule-row' + (on ? '' : ' off'), 'data-rule': rule.id, role: 'link', tabindex: '0', title: t(rule.title) }, // i18n-dynamic
     tile(g.icon, g.color),
     h('div', { class: 'label' },
-      h('div', { class: 'title' }, hl(rule.name), modePill(mode)),
-      rule.examples.length ? h('div', { class: 'eg' }, `Example: “${censor(rule.examples[0])}”`) : null),
+      h('div', { class: 'title' }, hl(t(rule.name)), modePill(mode)), // i18n-dynamic
+      rule.examples.length ? h('div', { class: 'eg' }, t('Example: “{text}”', { text: censor(rule.examples[0]) })) : null),
     h('div', { class: 'control' }, sw, chev));
   const open = () => { location.hash = '#rules/' + rule.id; };
   row.addEventListener('click', open);
@@ -174,14 +189,14 @@ function renderRules() {
   list.classList.toggle('show-examples', ruleView === 'examples');
   let shown = 0;
   const known = new Set(RULE_GROUPS.map((g) => g.id));
-  const buckets = [...RULE_GROUPS, { id: 'other', title: 'Other', icon: 'shield-check', color: 'grey' }];
+  const buckets = [...RULE_GROUPS, OTHER_GROUP];
   for (const g of buckets) {
     const rules = pack.parsed.rules.filter((r) => (known.has(r.group) ? r.group : 'other') === g.id && ruleMatches(r, searchQuery));
     if (!rules.length) continue;
     shown += rules.length;
-    list.append(h('div', { class: 'rule-group' }, h('div', { class: 'group-title' }, g.title), h('div', { class: 'group' }, rules.map(ruleRow))));
+    list.append(h('div', { class: 'rule-group', 'data-group': g.id }, h('div', { class: 'group-title' }, groupTitle(g)), h('div', { class: 'group' }, rules.map(ruleRow))));
   }
-  if (!shown) list.append(h('div', { class: 'no-match' }, searchQuery ? `No rule matches “${searchQuery}”.` : 'There are no rules.'));
+  if (!shown) list.append(h('div', { class: 'no-match' }, searchQuery ? t('No rule matches “{query}”.', { query: searchQuery }) : t('There are no rules.')));
   updateStatus();
 }
 
@@ -193,8 +208,8 @@ function updateStatus() {
   const count = document.querySelector('#nav [data-pane="rules"] .count');
   if (count) count.textContent = String(on);
   const sum = $('rules-summary');
-  sum.textContent = `${on} of ${total} on`;
-  if (waiting) sum.append(help(`${waiting} image rule${waiting > 1 ? 's are' : ' is'} enabled but inactive until Images is on.`, 'About inactive rules'));
+  sum.textContent = t('{on} of {total} on', { on, total });
+  if (waiting) sum.append(help(tn('{n} image rule is enabled but inactive until Images is on.', '{n} image rules are enabled but inactive until Images is on.', waiting), t('About inactive rules')));
   document.getElementById('nav').classList.toggle('is-off', !settings.enabled);
 }
 
@@ -206,7 +221,7 @@ function actionControls(rule) {
     if (!ACTIONS[surface]) continue;
     const fallback = rule.action[surface];     // what the rule text says; a popup that says nothing else shows it
     const choices = ACTIONS[surface].includes(fallback) ? ACTIONS[surface] : [fallback, ...ACTIONS[surface]];
-    const sel = h('select', { 'aria-label': `Action: ${SURFACE_NAME[surface]}` }, choices.map((a) => h('option', { value: a }, ACTION_LABEL[a] || a)));
+    const sel = h('select', { 'aria-label': t('Action: {surface}', { surface: surfaceName(surface) }) }, choices.map((a) => h('option', { value: a }, actionName(a))));
     sel.value = own()[surface] || fallback;
     sel.addEventListener('change', async () => {
       await update((s) => {
@@ -218,16 +233,16 @@ function actionControls(rule) {
       refresh();
     });
     picks.push([sel, fallback]);
-    wrap.append(h('div', { class: 'line' }, h('span', {}, SURFACE_NAME[surface]), sel));
+    wrap.append(h('div', { class: 'line' }, h('span', {}, surfaceName(surface)), sel));
   }
   const reset = h('button', {
-    type: 'button', class: 'small', title: 'Put what this rule does back to what the rule says',
+    type: 'button', class: 'small', title: t('Put what this rule does back to what the rule says'),
     onclick: async () => {
       await update((s) => { if (s.actions) delete s.actions[rule.id]; });
       for (const [sel, fallback] of picks) sel.value = fallback;
       refresh();
     },
-  }, 'Reset to defaults');
+  }, t('Reset to defaults'));
   const refresh = () => { reset.disabled = !Object.keys(own()).length; };
   refresh();
   wrap.append(h('div', { class: 'line reset' }, reset));
@@ -237,17 +252,17 @@ function actionControls(rule) {
 function sensitivityControl(rule, card, onReset) {
   const preview = h('p', { class: 'preview' });
   const reachNote = h('p', { class: 'reach' });
-  const blocked = h('span', { class: 'pill no', hidden: true }, 'Never flags');
+  const blocked = h('span', { class: 'pill no', hidden: true }, t('Never flags'));
   const showReach = (candidate) => {
     let text = '';
     if (isMediaRule(rule)) {      // a picture model gives a probability for every picture: any level can be reached
-      reachNote.textContent = 'Needs Images to be on.';
+      reachNote.textContent = t('Needs Images to be on.');
       blocked.hidden = true;
       return;
     }
     const reach = lexiconReach(rule);
-    if (!rule.lexicon.length) text = 'No word list: needs the on-device AI.';
-    else if (reach < candidate - 1e-9) text = `The word list reaches ${pct(reach)}. Lower the sensitivity or use the on-device AI.`;
+    if (!rule.lexicon.length) text = t('No word list: needs the on-device AI.');
+    else if (reach < candidate - 1e-9) text = t('The word list reaches {percent}. Lower the sensitivity or use the on-device AI.', { percent: pct(reach) });
     reachNote.textContent = text;
     blocked.hidden = !(rule.lexicon.length && reach < candidate - 1e-9 && !rule.asks.length);
   };
@@ -259,20 +274,20 @@ function sensitivityControl(rule, card, onReset) {
   const showPreview = (candidate) => {
     const w = wouldChange(log, rule.id, saved(), candidate);
     preview.textContent = !w.considered
-      ? 'No activity for this rule yet.'
-      : `Of ${w.considered} logged items for this rule, ${w.more} more and ${w.fewer} fewer would be flagged.`;
+      ? t('No activity for this rule yet.')
+      : t('Of {considered} logged items for this rule, {more} more and {fewer} fewer would be flagged.', { considered: w.considered, more: w.more, fewer: w.fewer });
   };
-  const info = help(h('div', {}, h('p', {}, 'Minimum confidence needed to flag. Lower values flag more, including wrong matches.'), reachNote, preview), 'About this setting');
+  const info = help(h('div', {}, h('p', {}, t('Minimum confidence needed to flag. Lower values flag more, including wrong matches.')), reachNote, preview), t('About this setting'));
 
   if (rule.levels) {
-    const sel = h('select', {}, rule.levels.map((l) => h('option', { value: l }, `${l[0].toUpperCase()}${l.slice(1)} or above`)));
+    const sel = h('select', {}, rule.levels.map((l) => h('option', { value: l }, t('{level} or above', { level: capital(levelName(l)) }))));
     sel.value = rule.levels[Math.round(saved() * (rule.levels.length - 1))];
     const at = () => rule.levels.indexOf(sel.value) / (rule.levels.length - 1);
     sel.addEventListener('change', async () => { showPreview(at()); showReach(at()); await update((s) => { s.sensitivity[rule.id] = sel.value; }); refreshReset(); });
     sel.addEventListener('input', () => { showPreview(at()); showReach(at()); });
     wrap.append(sel, info, blocked);
   } else {
-    const range = h('input', { type: 'range', min: 0, max: 100, step: 5, 'aria-label': 'Sensitivity' });
+    const range = h('input', { type: 'range', min: 0, max: 100, step: 5, 'aria-label': t('Sensitivity') });
     range.value = Math.round(saved() * 100);
     const out = h('output', {});
     const label = () => { out.textContent = `${range.value}%`; };
@@ -280,16 +295,16 @@ function sensitivityControl(rule, card, onReset) {
     range.addEventListener('input', () => { label(); showPreview(Number(range.value) / 100); showReach(Number(range.value) / 100); });
     range.addEventListener('change', async () => { await update((s) => { s.sensitivity[rule.id] = Number(range.value) / 100; }); showPreview(saved()); refreshReset(); });
     const preset = (name, text) => h('button', {
-      class: 'small', title: `${text}: ${pct(PRESETS[name])}`,
+      class: 'small', title: t('{preset}: {percent}', { preset: text, percent: pct(PRESETS[name]) }),
       onclick: async () => { range.value = Math.round(PRESETS[name] * 100); label(); await update((s) => { s.sensitivity[rule.id] = PRESETS[name]; }); showPreview(saved()); showReach(saved()); refreshReset(); },
     }, text);
     wrap.append(range, out, info, blocked);
-    presets.append(preset('strict', 'Strict'), preset('balanced', 'Balanced'), preset('lenient', 'Lenient'));
+    presets.append(preset('strict', t('Strict')), preset('balanced', t('Balanced')), preset('lenient', t('Lenient')));
   }
   resetBtn = h('button', {
-    type: 'button', class: 'small', title: `Default: ${rule.levels ? rule.flagAtLabel : pct(rule.flagAt)}`,
+    type: 'button', class: 'small', title: t('Default: {level}', { level: rule.levels ? levelName(rule.flagAtLabel) : pct(rule.flagAt) }),
     onclick: async () => { await update((s) => { delete s.sensitivity[rule.id]; }); if (onReset) onReset(); },
-  }, 'Reset to defaults');
+  }, t('Reset to defaults'));
   refreshReset();
   presets.append(resetBtn);
   wrap.append(presets);
@@ -303,55 +318,55 @@ function renderRuleDetail(id) {
   const box = $('rule-detail');
   box.textContent = '';
   const rule = pack.parsed.rules.find((r) => r.id === id);
-  if (!rule) { box.append(h('p', { class: 'muted' }, 'Rule not found.'), h('a', { href: '#rules' }, 'Rules')); return; }
+  if (!rule) { box.append(h('p', { class: 'muted' }, t('Rule not found.')), h('a', { href: '#rules' }, t('Rules'))); return; }
   const g = groupOf(rule);
   const mode = ruleMode(rule);
   const again = () => renderRuleDetail(id);
   const sw = toggleSwitch(isEnabled(rule), async (checked) => { await update((s) => { s.ruleEnabled[rule.id] = checked; }); updateStatus(); });
-  const back = h('a', { class: 'back-link', href: '#rules' }); back.append(icon('chevron-left', 16), 'Rules');
+  const back = h('a', { class: 'back-link', href: '#rules' }); back.append(icon('chevron-left', 16), t('Rules'));
   const about = h('dl', {},
-    h('dt', {}, 'Applies to'), h('dd', {}, rule.where.map((w) => SURFACE_NAME[w]).join(', ')),
-    h('dt', {}, 'Method'), h('dd', {}, mode.text),
-    rule.title !== rule.name ? [h('dt', {}, 'Original title'), h('dd', {}, rule.title)] : null,
-    rule.source ? [h('dt', {}, 'Source'), h('dd', {}, rule.source)] : null);
+    h('dt', {}, t('Applies to')), h('dd', {}, rule.where.map(surfaceName).join(', ')),
+    h('dt', {}, t('Method')), h('dd', {}, mode.text),
+    rule.title !== rule.name ? [h('dt', {}, t('Original title')), h('dd', {}, t(rule.title))] : null, // i18n-dynamic
+    rule.source ? [h('dt', {}, t('Source')), h('dd', {}, rule.source)] : null);
   box.append(back, h('div', { class: 'detail-head' }, tile(g.icon, g.color, 'big'),
-    h('div', {}, h('h2', {}, rule.name, modePill(mode), help(about, 'About this rule')), h('div', { class: 'sub' }, rule.plain)), sw));
+    h('div', {}, h('h2', {}, t(rule.name), modePill(mode), help(about, t('About this rule'))), h('div', { class: 'sub' }, t(rule.plain))), sw)); // i18n-dynamic
 
   // examples: for text rules they are run through the real rules, so the tag says what would flag them at this sensitivity
-  box.append(h('div', { class: 'group-title' }, 'Examples', help(isMediaRule(rule)
-    ? 'These describe an image.'
-    : 'Titles marked ✓ are flagged. The others look similar but are not.')));
+  box.append(h('div', { class: 'group-title' }, t('Examples'), help(isMediaRule(rule)
+    ? t('These describe an image.')
+    : t('Titles marked ✓ are flagged. The others look similar but are not.'))));
   const engine = new Engine({ rules: pack.parsed.rules, lexicons: pack.lexicons, settings, backend: null });
-  const lineText = (line) => { const { title, channel } = splitLine(line); return channel ? `“${censor(title)}” on ${channel}` : `“${censor(title)}”`; };
+  const lineText = (line) => { const { title, channel } = splitLine(line); return channel ? t('“{title}” on {channel}', { title: censor(title), channel }) : t('“{title}”', { title: censor(title) }); };
   const tagFor = (line) => {
     if (isMediaRule(rule)) return null;
     const item = splitLine(line);
     const stage = engine.lexiconStage(rule, engine.textFor(item, 'feed-card'), item.channel);
-    if (stage.pLex >= stage.flagAt - 1e-9) return h('span', { class: 'pill tag' }, 'Word list');
-    if (stage.needsModel) return h('span', { class: 'pill ai tag', title: 'The word list finds a cue and the on-device AI decides.' }, 'Needs AI');
-    return h('span', { class: 'pill no tag', title: 'The word list does not reach the current sensitivity.' }, 'Below sensitivity');
+    if (stage.pLex >= stage.flagAt - 1e-9) return h('span', { class: 'pill tag' }, t('Word list'));
+    if (stage.needsModel) return h('span', { class: 'pill ai tag', title: t('The word list finds a cue and the on-device AI decides.') }, t('Needs AI'));
+    return h('span', { class: 'pill no tag', title: t('The word list does not reach the current sensitivity.') }, t('Below sensitivity'));
   };
   const eg = h('div', { class: 'group eg-list' });
-  for (const t of rule.examples) eg.append(h('div', { class: 'row ok' }, h('span', { class: 'mark' }, '✓'), h('span', { class: 'text' }, lineText(t)), tagFor(t)));
-  for (const t of rule.spared) eg.append(h('div', { class: 'row skip' }, h('span', { class: 'mark' }, '–'), h('span', { class: 'text' }, lineText(t)), h('span', { class: 'pill tag' }, 'Not flagged')));
+  for (const line of rule.examples) eg.append(h('div', { class: 'row ok' }, h('span', { class: 'mark' }, '✓'), h('span', { class: 'text' }, lineText(line)), tagFor(line)));
+  for (const line of rule.spared) eg.append(h('div', { class: 'row skip' }, h('span', { class: 'mark' }, '–'), h('span', { class: 'text' }, lineText(line)), h('span', { class: 'pill tag' }, t('Not flagged'))));
   box.append(eg);
 
-  box.append(h('div', { class: 'group-title' }, 'Sensitivity (confidence)'));
+  box.append(h('div', { class: 'group-title' }, t('Sensitivity (confidence)')));
   const sens = h('div', { class: 'row stack' });
   sensitivityControl(rule, sens, again);
   box.append(h('div', { class: 'group' }, sens));
 
-  box.append(h('div', { class: 'group-title' }, 'Actions'));
+  box.append(h('div', { class: 'group-title' }, t('Actions')));
   box.append(h('div', { class: 'group' }, h('div', { class: 'row stack' }, actionControls(rule))));
 
-  const det = h('details', { class: 'advanced' }, h('summary', {}, 'Technical details'));
+  const det = h('details', { class: 'advanced' }, h('summary', {}, t('Technical details')));
   const kv = h('dl', { class: 'kv' });
   const add = (k, v) => { if (v) kv.append(h('dt', {}, k), h('dd', {}, v)); };
-  add('Word lists', rule.lexicon.join(', '));
-  add('Rule ID', rule.id);
-  if (rule.spareChannel) add('Catholic channels', 'A card from a channel with a Catholic name (Apostolic, Carmel, ...) is not flagged by the word list alone: the on-device AI decides.');
-  if (rule.confirm === 'model') add('Model confirms', 'A strong word-list hit is checked by the on-device AI when there is one; a clear no overrules it (it is for what must not flag a warning against the same thing).');
-  rule.asks.forEach((a) => add(a.type === 'noul' ? 'Model question' : 'Model scale', a.question + (a.levels ? ` (${a.levels.join(', ')})` : '')));
+  add(t('Word lists'), rule.lexicon.join(', '));
+  add(t('Rule ID'), rule.id);
+  if (rule.spareChannel) add(t('Catholic channels'), t('A card from a channel with a Catholic name (Apostolic, Carmel, ...) is not flagged by the word list alone: the on-device AI decides.'));
+  if (rule.confirm === 'model') add(t('Model confirms'), t('A strong word-list hit is checked by the on-device AI when there is one; a clear no overrules it (this is for rules that must not flag a warning against the same thing).'));
+  rule.asks.forEach((a) => add(a.type === 'noul' ? t('Model question') : t('Model scale'), a.question + (a.levels ? ` (${a.levels.join(', ')})` : '')));
   det.append(kv);
   box.append(det);
 }
@@ -361,12 +376,12 @@ function renderProblems() {
   if (!pack.problems.length) { box.hidden = true; return; }
   box.hidden = false;
   box.textContent = '';
-  box.append(h('strong', {}, 'Problems in rule or word-list files:'), h('ul', {}, pack.problems.map((p) => h('li', {}, `${p.where}${p.line ? ' line ' + p.line : ''}: ${p.message}`))));
+  box.append(h('strong', {}, t('Problems in rule or word-list files:')), h('ul', {}, pack.problems.map((p) => h('li', {}, p.line ? t('{where} line {line}: {message}', { where: p.where, line: p.line, message: p.message }) : t('{where}: {message}', { where: p.where, message: p.message })))));
 }
 
 function renderLexicons() {
-  const parts = Object.entries(pack.lexicons).map(([n, l]) => `${n} (${l.entries.length} entries)`);
-  $('lexicons').textContent = parts.length ? `Word lists: ${parts.join(', ')}` : '';
+  const parts = Object.entries(pack.lexicons).map(([name, l]) => t('{name} ({entries})', { name, entries: tn('{n} entry', '{n} entries', l.entries.length) }));
+  $('lexicons').textContent = parts.length ? t('Word lists: {lists}', { lists: parts.join(', ') }) : '';
 }
 
 function bindEditor() {
@@ -376,8 +391,8 @@ function bindEditor() {
   const say = (cls, text) => { msg.textContent = ''; msg.append(h('div', { class: cls }, text)); };
   const check = () => {
     const r = parseRules(ta.value);
-    if (r.errors.length) { msg.textContent = ''; r.errors.forEach((e) => msg.append(h('div', { class: 'err' }, `line ${e.line}: ${e.message}`))); return false; }
-    say('ok', `Valid: ${r.rules.length} rules.`);
+    if (r.errors.length) { msg.textContent = ''; r.errors.forEach((e) => msg.append(h('div', { class: 'err' }, t('line {line}: {message}', { line: e.line, message: e.message })))); return false; }
+    say('ok', tn('Valid: {n} rule.', 'Valid: {n} rules.', r.rules.length));
     return true;
   };
   $('rules-validate').addEventListener('click', check);
@@ -386,14 +401,14 @@ function bindEditor() {
     await update((s) => { s.rulesText = ta.value === defaultRulesText ? null : ta.value; });
     pack = await loadPack(settings);
     renderRules(); renderProblems(); renderLexicons();
-    say('ok', 'Saved.');
+    say('ok', t('Saved.'));
   });
   $('rules-reset').addEventListener('click', async () => {
     await update((s) => { s.rulesText = null; });
     pack = await loadPack(settings);
     ta.value = pack.rulesText;
     renderRules(); renderProblems(); renderLexicons();
-    say('ok', 'Reset to defaults.');
+    say('ok', t('Reset to defaults.'));
   });
 }
 
@@ -403,7 +418,8 @@ function bindEditor() {
 // control shows what is stored; the note on the toolbar says that it happened.
 const NOTE_KEY = 'vianney-settings-note';
 
-function resetControl({ keys, warn = '', label = 'Reset to defaults', note = 'Reset to defaults.', small = false }) {
+// `label`, `note` and `warn` are marked with N_() where they are written (PANE_RESETS, buildResets) and shown with t() here.
+function resetControl({ keys, warn = '', label = N_('Reset to defaults'), note = N_('Reset to defaults.'), small = false }) {
   const box = h('div', { class: 'reset-row' });
   const run = async () => {
     await update((s) => { Object.assign(s, resetKeys(s, keys)); });
@@ -411,35 +427,35 @@ function resetControl({ keys, warn = '', label = 'Reset to defaults', note = 'Re
     location.reload();
   };
   const button = (text, onclick, cls = '') => h('button', { type: 'button', class: [small ? 'small' : '', cls].filter(Boolean).join(' '), onclick }, text);
-  const idle = () => { box.textContent = ''; box.append(button(label, warn ? ask : run)); };
-  const ask = () => { box.textContent = ''; box.append(h('p', {}, warn), button('Reset', run, 'danger'), button('Cancel', idle)); };
+  const idle = () => { box.textContent = ''; box.append(button(t(label), warn ? ask : run)); }; // i18n-dynamic
+  const ask = () => { box.textContent = ''; box.append(h('p', {}, t(warn)), button(t('Reset'), run, 'danger'), button(t('Cancel'), idle)); }; // i18n-dynamic
   idle();
   return box;
 }
 
 // what each section says it puts back, and whether it asks first
 const PANE_RESETS = {
-  rules: { keys: SECTION_KEYS.rules, note: 'The rules are back to their defaults.', warn: 'Every rule goes back to what it was at installation: which are on, how sure each must be, what each does, and the rule text.' },
-  break: { keys: SECTION_KEYS.break, note: 'The break reminder is back to its defaults.' },
-  subtitles: { keys: SECTION_KEYS.subtitles, note: 'Scope is back to its defaults.' },
-  cleanup: { keys: SECTION_KEYS.cleanup, note: 'Clean up is back to its defaults.' },
-  ai: { keys: SECTION_KEYS.ai, note: 'On-device AI is back to its defaults.' },
-  media: { keys: SECTION_KEYS.media, note: 'Images is back to its defaults.' },
-  lists: { keys: SECTION_KEYS.lists, note: 'The lists are empty again.', warn: 'This empties the allow and block lists.' },
+  rules: { keys: SECTION_KEYS.rules, note: N_('The rules are back to their defaults.'), warn: N_('Every rule goes back to what it was at installation: which are on, how sure each must be, what each does, and the rule text.') },
+  break: { keys: SECTION_KEYS.break, note: N_('The break reminder is back to its defaults.') },
+  subtitles: { keys: SECTION_KEYS.subtitles, note: N_('Scope is back to its defaults.') },
+  cleanup: { keys: SECTION_KEYS.cleanup, note: N_('Clean up is back to its defaults.') },
+  ai: { keys: SECTION_KEYS.ai, note: N_('On-device AI is back to its defaults.') },
+  media: { keys: SECTION_KEYS.media, note: N_('Images is back to its defaults.') },
+  lists: { keys: SECTION_KEYS.lists, note: N_('The lists are empty again.'), warn: N_('This empties the allow and block lists.') },
 };
 
 function buildResets() {
   for (const [id, spec] of Object.entries(PANE_RESETS)) $(id).append(resetControl(spec));
   $('nav').after(h('div', { class: 'sidebar-foot' }, resetControl({
-    keys: allKeys(), small: true, label: 'Reset all settings', note: 'All settings are back to their defaults.',
-    warn: 'Every setting goes back to what it was at installation: the switches, the rules, the lists. The activity log and downloaded models stay.',
+    keys: allKeys(), small: true, label: N_('Reset all settings'), note: N_('All settings are back to their defaults.'),
+    warn: N_('Every setting goes back to what it was at installation: the switches, the rules, the lists. The activity log and downloaded models stay.'),
   })));
   try {
     const note = sessionStorage.getItem(NOTE_KEY);
     if (note) {
       sessionStorage.removeItem(NOTE_KEY);
       const el = $('toolbar-note');
-      el.textContent = note;
+      el.textContent = t(note); // i18n-dynamic: the English wording of the note was stored, see resetControl
       setTimeout(() => { el.textContent = ''; }, 6000);
     }
   } catch (e) { /* no session storage: no note */ }
@@ -475,27 +491,31 @@ function bindBreak() {
 async function renderBreakStatus() {
   const { breakState } = await chrome.storage.local.get('breakState');
   const el = $('brk-status');
-  if (!breakState) { el.textContent = 'No watch time yet.'; return; }
-  el.textContent = `Watch time this ${settings.brk.period === 'day' ? 'day' : 'session'}: ${formatDuration(breakState.accumSeconds)} · next reminder at ${formatDuration(breakState.nextDueSeconds)}`;
+  if (!breakState) { el.textContent = t('No watch time yet.'); return; }
+  const times = { time: formatDuration(breakState.accumSeconds), next: formatDuration(breakState.nextDueSeconds) };
+  el.textContent = settings.brk.period === 'day' ? t('Watch time this day: {time} · next reminder at {next}', times) : t('Watch time this session: {time} · next reminder at {next}', times);
 }
 
 const CAPTION_TEXT = {
-  requested: 'captions requested, waiting for text.',
-  loaded: 'captions loaded.',
-  empty: 'the caption request returned no text, so nothing was filtered.',
-  unreadable: 'the caption text could not be read.',
-  unavailable: 'no captions available.',
+  requested: N_('captions requested, waiting for text.'),
+  empty: N_('the caption request returned no text, so nothing was filtered.'),
+  unreadable: N_('the caption text could not be read.'),
+  unavailable: N_('no captions available.'),
 };
 
 async function renderCaptionDiag() {
   const { captionDiag } = await chrome.storage.local.get('captionDiag');
   const el = $('sub-diag');
-  if (!captionDiag) { el.textContent = 'No caption activity yet.'; return; }
-  const when = new Date(captionDiag.t).toLocaleTimeString();
+  if (!captionDiag) { el.textContent = t('No caption activity yet.'); return; }
+  const when = clock(captionDiag.t);
+  const track = captionDiag.lang ? captionDiag.lang + (captionDiag.kind ? ', ' + captionDiag.kind : '') : '';
+  const counts = { words: captionDiag.words, flagged: captionDiag.flagged, track };
   const what = captionDiag.status === 'loaded'
-    ? `${CAPTION_TEXT.loaded} ${captionDiag.words} words${captionDiag.lang ? ' (' + captionDiag.lang + (captionDiag.kind ? ', ' + captionDiag.kind : '') + ')' : ''}, ${captionDiag.flagged} flagged.`
-    : CAPTION_TEXT[captionDiag.status] || captionDiag.status;
-  el.textContent = `Last video (${when}${captionDiag.title ? ', “' + captionDiag.title.slice(0, 60) + '”' : ''}): ${what}`;
+    ? (track ? t('captions loaded. {words} words ({track}), {flagged} flagged.', counts) : t('captions loaded. {words} words, {flagged} flagged.', counts))
+    : CAPTION_TEXT[captionDiag.status] ? t(CAPTION_TEXT[captionDiag.status]) : captionDiag.status; // i18n-dynamic: CAPTION_TEXT is marked with N_
+  el.textContent = captionDiag.title
+    ? t('Last video ({when}, “{title}”): {what}', { when, title: captionDiag.title.slice(0, 60), what })
+    : t('Last video ({when}): {what}', { when, what });
 }
 
 function bindSubtitles() {
@@ -582,16 +602,16 @@ async function kevDownload() {
   try { granted = await asked; } catch (e) {
     // an address that the manifest already grants as a required one is not "optional": the request is refused as such, the permission is there all the same
     try { granted = await chrome.permissions.contains({ origins }); } catch (e2) { /* keep the first reason */ }
-    if (!granted) kevUi.note = `Could not ask for permission: ${(e && e.message) || e}`;
+    if (!granted) kevUi.note = t('Could not ask for permission: {reason}', { reason: (e && e.message) || e });
   }
   if (!granted) {
-    kevUi.note = kevUi.note || 'Kev-0.6B is downloaded from huggingface.co. Without that permission nothing was downloaded.';
+    kevUi.note = kevUi.note || t('{name} is downloaded from huggingface.co. Without that permission nothing was downloaded.', { name: 'Kev-0.6B' });
     paintKev();
     return;
   }
   const set = kevInfo().set;
   const r = await kevSend('kev-download', { set, base: mirror });
-  if (!r || r.ok === false || r.error) kevUi.note = `The download could not start: ${(r && r.error) || 'no answer'}`;
+  if (!r || r.ok === false || r.error) kevUi.note = t('The download could not start: {reason}', { reason: (r && r.error) || t('no answer') });
   await kevRefresh();
 }
 
@@ -601,7 +621,7 @@ async function kevAct(id) {
   else if (id === 'cancel') await kevSend('kev-cancel');
   else if (id === 'delete') { kevUi.confirmDelete = true; return paintKev(true); }
   else if (id === 'delete-no') { kevUi.confirmDelete = false; return paintKev(true); }
-  else if (id === 'delete-yes') { kevUi.confirmDelete = false; const r = await kevSend('kev-delete'); if (r && r.error) kevUi.note = `Could not delete: ${r.error}`; kevUi.job = null; kevUi.runtime = null; }
+  else if (id === 'delete-yes') { kevUi.confirmDelete = false; const r = await kevSend('kev-delete'); if (r && r.error) kevUi.note = t('Could not delete: {reason}', { reason: r.error }); kevUi.job = null; kevUi.runtime = null; }
   await kevRefresh();
 }
 
@@ -628,9 +648,9 @@ function paintKev(force = false) {
   const bar = h('progress', { max: 1, value: info.progress ? info.progress.fraction : 0, hidden: !info.progress });
   const progressText = h('span', { class: 'progress-text' }, info.progress ? info.progress.text : '');
   const article = h('article', { class: `model tone-${info.tone}`, 'data-model': 'kev', 'data-state': info.id },
-    h('div', { class: 'head' }, h('strong', {}, info.title), h('span', { class: 'pill-state' }, info.label), help(info.explain, `About ${info.title}`)),
+    h('div', { class: 'head' }, h('strong', {}, info.title), h('span', { class: 'pill-state' }, info.label), help(info.explain, t('About {title}', { title: info.title }))),
     h('p', { class: 'lede' }, info.lede),
-    h('p', { class: 'facts' }, info.detail ? `${info.facts} Runs as: ${info.detail}.` : info.facts),
+    h('p', { class: 'facts' }, info.detail ? t('{facts} Runs as: {way}.', { facts: info.facts, way: info.detail }) : info.facts),
     h('div', { class: 'btn-row' }, ...kevButtons(info), info.progress ? bar : null, info.progress ? progressText : null),
     h('p', { class: 'note' }, info.note),
   );
@@ -671,7 +691,7 @@ async function renderMachine() {
 }
 
 async function runModelCheck() {
-  $('ai-status').textContent = 'Checking…';
+  $('ai-status').textContent = t('Checking…');
   await kevFetch();
   renderModels();
   renderAdvice();
@@ -689,20 +709,23 @@ function renderExamples(out, results, stopped, seconds, names) {
   out.textContent = '';
   const { rules, totals } = summarize(results);
   const say = (text, cls) => out.append(h('div', { class: 'r' + (cls ? ' ' + cls : '') }, text));
-  say(`${results.length} rule${results.length === 1 ? '' : 's'} checked${stopped ? ' (stopped early)' : ''}, ${totals.examples + totals.spared} lines, ${duration(seconds)}. Models that answered: ${names.length ? names.join(', ') : 'none'}.`);
-  if (!names.length) say('No model answered, so the result is the word lists alone. Download Kev-0.6B above and run the check again.', 'note');
+  const checked = stopped
+    ? tn('{n} rule checked (stopped early)', '{n} rules checked (stopped early)', results.length)
+    : tn('{n} rule checked', '{n} rules checked', results.length);
+  say(t('{checked}, {lines} lines, {time}. Models that answered: {models}.', { checked, lines: totals.examples + totals.spared, time: duration(seconds), models: names.length ? names.join(', ') : t('none') }));
+  if (!names.length) say(t('No model answered, so the result is the word lists alone. Download Kev-0.6B above and run the check again.'), 'note');
   const box = h('div', { class: 'r' });
-  box.append(h('strong', {}, 'All rules together'));
+  box.append(h('strong', {}, t('All rules together')));
   const list = h('ul', { class: 'lines' });
   for (const line of describeTotals(totals, names)) list.append(h('li', {}, line));
   box.append(list);
   out.append(box);
-  say('These lines are the rule author\'s own illustrations, not a labelled test set: the counts say whether the models help each rule on its own examples, not how often they are right on real videos.', 'note');
+  say(t("These lines are the rule author's own illustrations, not a labelled test set: the counts say whether the models help each rule on its own examples, not how often they are right on real videos."), 'note');
   results.forEach((r, i) => {
     const s = rules[i];
     const changed = s.gained > 0 || s.added > 0 || s.cleared > 0 || s.lost > 0;   // the models changed the verdict of the word lists, in either direction
     const details = h('details', { class: 'r' + (changed ? ' f' : '') });
-    details.append(h('summary', {}, describeRule(s)));
+    details.append(h('summary', {}, describeRule({ ...s, name: t(s.name) }))); // i18n-dynamic: the name of a rule is translated by its English
     const ul = h('ul', { class: 'lines' });
     for (const line of r.lines) ul.append(h('li', {}, describeLine(line)));
     details.append(ul);
@@ -718,25 +741,25 @@ async function runExamplesCheck() {
   const count = $('ai-examples-count');
   out.textContent = '';
   const status = await chrome.runtime.sendMessage({ type: 'ai-status', force: true }).catch(() => null);
-  if (!settings.ai.enabled) { out.append(h('div', { class: 'r' }, 'Use on-device AI is switched off above. Switch it on and run the check again.')); return; }
+  if (!settings.ai.enabled) { out.append(h('div', { class: 'r' }, t('Use on-device AI is switched off above. Switch it on and run the check again.'))); return; }
   const lines = countLines(pack.parsed.rules);
-  if (!lines) { out.append(h('div', { class: 'r' }, 'No rule with a question and examples was found.')); return; }
+  if (!lines) { out.append(h('div', { class: 'r' }, t('No rule with a question and examples was found.'))); return; }
   const layers = status && status.layers ? status.layers.filter((l) => l.available).map((l) => MODEL_NAMES[l.name] || l.name) : [];
   examplesCtl = new AbortController();
   run.disabled = true;
   stop.hidden = false;
   bar.hidden = false;
   bar.value = 0;
-  count.textContent = layers.length ? `Asking ${layers.join(' and ')}…` : 'No model is ready: the word lists alone…';
+  count.textContent = layers.length ? t('Asking {models}…', { models: new Intl.ListFormat(languageTag(), { type: 'conjunction' }).format(layers) }) : t('No model is ready: the word lists alone…');
   const t0 = performance.now();
   try {
     const { results, stopped } = await runCheck({
       rules: pack.parsed.rules, lexicons: pack.lexicons, settings, ask: askModels, signal: examplesCtl.signal,
-      onProgress: (p) => { bar.value = p.done / p.total; count.textContent = `${p.done} of ${p.total} lines · ${p.rule}`; },
+      onProgress: (p) => { bar.value = p.done / p.total; count.textContent = t('{done} of {total} lines · {rule}', { done: p.done, total: p.total, rule: p.rule }); },
     });
     renderExamples(out, results, stopped, (performance.now() - t0) / 1000, modelsSeen(results));
   } catch (e) {
-    out.append(h('div', { class: 'r' }, `The check failed: ${(e && e.name) || e}${e && e.message ? ' (' + e.message + ')' : ''}`));
+    out.append(h('div', { class: 'r' }, t('The check failed: {reason}', { reason: `${(e && e.name) || e}${e && e.message ? ' (' + e.message + ')' : ''}` })));
   } finally {
     examplesCtl = null;
     run.disabled = false;
@@ -768,13 +791,13 @@ async function mediaAvailability() {
 }
 
 // the words for the picture classifier that is chosen (the service worker says how ready it is, in one word)
-const PIC_TEXT = { available: 'ready', downloading: 'downloading', downloadable: 'not downloaded yet', unavailable: 'cannot run (see its row below)', unsupported: 'not available in this browser' };
+const PIC_TEXT = { available: N_('ready'), downloading: N_('downloading'), downloadable: N_('not downloaded yet'), unavailable: N_('cannot run (see its row below)'), unsupported: N_('not available in this browser') };
 
 async function renderMediaStatus() {
   const r = await mediaAvailability();
   const classifier = picModel(r.imageModel || modelSetting(settings));
-  $('media-status').textContent = `Images: ${classifier.short}, ${PIC_TEXT[r.image] || r.image}`;
-  $('media-help').replaceChildren(help(h('p', {}, `Images: ${classifier.name} looks at the thumbnails. ${classifier.plain}`), 'About compatibility'));
+  $('media-status').textContent = t('Images: {model}, {state}', { model: classifier.short, state: t(PIC_TEXT[r.image] || r.image) }); // i18n-dynamic: PIC_TEXT is marked with N_
+  $('media-help').replaceChildren(help(h('p', {}, t('Images: {name} looks at the thumbnails. {plain}', { name: classifier.name, plain: t(classifier.plain) })), t('About compatibility'))); // i18n-dynamic
   return r;
 }
 
@@ -811,10 +834,11 @@ function bindMedia() {
     });
   }
   $('media-recheck').addEventListener('click', renderMediaStatus);
+  $('media-clear').textContent = t('Clear media cache');     // the button's own text is set again after "Cleared", so it is set here too (not marked in the HTML)
   $('media-clear').addEventListener('click', async () => {
     await chrome.runtime.sendMessage({ type: 'media-clear' });
-    $('media-clear').textContent = 'Cleared';
-    setTimeout(() => { $('media-clear').textContent = 'Clear media cache'; }, 2000);
+    $('media-clear').textContent = t('Cleared');
+    setTimeout(() => { $('media-clear').textContent = t('Clear media cache'); }, 2000);
   });
 
   // lists
@@ -834,8 +858,8 @@ function bindMedia() {
       ta.value = kept.join('\n');
       const msg = $('list-messages');
       msg.textContent = '';
-      if (dropped.length) msg.append(h('div', { class: 'err' }, `Skipped (not a video ID or URL): ${dropped.join(', ')}`));
-      else msg.append(h('div', { class: 'ok' }, 'Saved.'));
+      if (dropped.length) msg.append(h('div', { class: 'err' }, t('Skipped (not a video ID or URL): {items}', { items: dropped.join(', ') })));
+      else msg.append(h('div', { class: 'ok' }, t('Saved.')));
     });
   }
 
@@ -844,14 +868,14 @@ function bindMedia() {
     const out = $('media-result');
     out.textContent = '';
     const file = $('media-file').files[0];
-    if (!file) { out.textContent = 'Choose a file first.'; return; }
-    out.textContent = 'Analyzing…';
+    if (!file) { out.textContent = t('Choose a file first.'); return; }
+    out.textContent = t('Analyzing…');
     try {
       const lines = await pictures.testFile(file);
       out.textContent = '';
       out.append(...lines);
     } catch (e) {
-      out.textContent = `Analysis failed: ${(e && e.message) || e}`;
+      out.textContent = t('Analysis failed: {reason}', { reason: (e && e.message) || e });
     }
   });
 
@@ -868,14 +892,14 @@ function logActions(e) {
     class: 'small',
     onclick: async (ev) => {
       await update((s) => { s.lists = addToList(s.lists, key, value); });
-      ev.target.textContent = 'Added';
+      ev.target.textContent = t('Added');
       ev.target.disabled = true;
       renderLists();
     },
   }, label));
   if (flagged) {
-    add('Allow this video', 'allowVideos', e.id);
-    if (e.channel) add('Allow this channel', 'allowChannels', e.channel);
+    add(t('Allow this video'), 'allowVideos', e.id);
+    if (e.channel) add(t('Allow this channel'), 'allowChannels', e.channel);
     // a picture classifier flagged it: the owner says whether that was right, and the statistics of the model count it (Images, What each model did)
     const category = e.model && picModel(e.model) ? ((pack.parsed.rules.find((r) => e.flagged.includes(r.id) && r.classifier) || {}).classifier || null) : null;
     if (category) {
@@ -886,13 +910,13 @@ function logActions(e) {
         onclick: async (ev) => {
           const now = ev.target.dataset.wrong !== 'yes';
           const r = await chrome.runtime.sendMessage({ type: 'pic-mark', model: e.model, category, id: e.id, p, wrong: now });
-          if (r && r.ok) { ev.target.dataset.wrong = now ? 'yes' : 'no'; ev.target.textContent = now ? 'Marked wrong (undo)' : 'This was wrong'; }
+          if (r && r.ok) { ev.target.dataset.wrong = now ? 'yes' : 'no'; ev.target.textContent = now ? t('Marked wrong (undo)') : t('This was wrong'); }
         },
-      }, e.wrong ? 'Marked wrong (undo)' : 'This was wrong'));
+      }, e.wrong ? t('Marked wrong (undo)') : t('This was wrong')));
     }
   } else {
-    add('Block this video', 'denyVideos', e.id);
-    if (e.channel) add('Block this channel', 'denyChannels', e.channel);
+    add(t('Block this video'), 'denyVideos', e.id);
+    if (e.channel) add(t('Block this channel'), 'denyChannels', e.channel);
   }
   return row;
 }
@@ -902,20 +926,27 @@ function renderLog() {
   const list = $('log-list');
   list.textContent = '';
   const items = [...log].reverse().filter((e) => !only || (e.flagged && e.flagged.length)).slice(0, 150);
-  if (!items.length) list.append(h('li', {}, only ? 'Nothing flagged yet.' : 'No activity yet.'));
-  const nameOf = (id) => { const r = pack.parsed.rules.find((x) => x.id === id); return r ? r.name : id; };
+  if (!items.length) list.append(h('li', {}, only ? t('Nothing flagged yet.') : t('No activity yet.')));
+  const nameOf = (id) => { const r = pack.parsed.rules.find((x) => x.id === id); return r ? t(r.name) : id; }; // i18n-dynamic: the names of the rules are translated by their English
   for (const e of items) {
     const ps = Object.entries(e.ps || {}).map(([r, p]) => `${nameOf(r)} ${pct(p)}`).join(', ');
+    const head = [clock(e.t), surfaceName(e.surface)];
+    if (e.n > 1) head.push(t('seen {n}×', { n: e.n }));
+    if (e.via) head.push(viaName(e.via));
+    if (e.model && picModel(e.model)) head.push(picModel(e.model).short);
+    if (e.wrong) head.push(t('marked wrong'));
+    const flaggedRules = (e.flagged || []).map(nameOf).join(', ');
+    const actions = e.action ? e.action.split(',').map(actionName).join(', ') : '';
     list.append(h('li', {},
-      h('div', { class: 't' }, `${new Date(e.t).toLocaleTimeString()} · ${SURFACE_NAME[e.surface] || e.surface}${e.n > 1 ? ` · seen ${e.n}×` : ''}${e.via ? ' · ' + (VIA_LABEL[e.via] || e.via) : ''}${e.model && picModel(e.model) ? ' · ' + picModel(e.model).short : ''}${e.wrong ? ' · marked wrong' : ''}`),
-      h('div', {}, [censor(e.title || '(no title)'), e.channel ? ` (${e.channel})` : '']),
+      h('div', { class: 't' }, head.join(' · ')),
+      h('div', {}, [censor(e.title || t('(no title)')), e.channel ? ` (${e.channel})` : '']),
       h('div', {}, [
-        e.flagged && e.flagged.length ? h('span', { class: 'flag' }, `Flagged: ${e.flagged.map(nameOf).join(', ')}${e.action ? ' → ' + e.action.split(',').map((a) => ACTION_LABEL[a] || a).join(', ') : ''}  `) : '',
-        e.uncertain && e.uncertain.length ? h('span', { class: 'unc' }, `Uncertain: ${e.uncertain.map(nameOf).join(', ')}  `) : '',
+        e.flagged && e.flagged.length ? h('span', { class: 'flag' }, (actions ? t('Flagged: {rules} → {actions}', { rules: flaggedRules, actions }) : t('Flagged: {rules}', { rules: flaggedRules })) + '  ') : '',
+        e.uncertain && e.uncertain.length ? h('span', { class: 'unc' }, t('Uncertain: {rules}', { rules: e.uncertain.map(nameOf).join(', ') }) + '  ') : '',
         ps ? `(${ps})` : '',
       ]),
       e.hits && e.hits.length ? h('div', { class: 't' }, e.hits.map((x) => `${nameOf(x.rule)}: ${censor(x.hits.join(', '))}`).join(' · ')) : null,
-      e.error ? h('div', { class: 't' }, `Model error: ${e.error}`) : null,
+      e.error ? h('div', { class: 't' }, t('Model error: {error}', { error: e.error })) : null,
       logActions(e),
     ));
   }
@@ -940,7 +971,7 @@ function bindTest() {
     const surface = $('test-surface').value;
     const out = $('test-result');
     out.textContent = '';
-    if (!text.trim()) { out.textContent = 'Enter some text first.'; return; }
+    if (!text.trim()) { out.textContent = t('Enter some text first.'); return; }
     const status = await chrome.runtime.sendMessage({ type: 'ai-status' }).catch(() => null);
     const backend = {
       enabled: !!settings.ai.enabled && !!status && status.availability === 'available',
@@ -950,15 +981,18 @@ function bindTest() {
     const engine = new Engine({ rules: pack.parsed.rules, lexicons: pack.lexicons, settings, backend });
     const verdict = await engine.evaluate({ title: text, channel: '', description: '', text }, surface);
     const shown = verdict.results.filter((r) => r.p > 0 || r.needsModel || r.modelError);
-    if (!shown.length) { out.append(h('div', { class: 'r' }, 'No rules flagged this text.')); return; }
+    if (!shown.length) { out.append(h('div', { class: 'r' }, t('No rules flagged this text.'))); return; }
     for (const r of shown.sort((a, b) => b.p - a.p)) {
+      const parts = [
+        t('{percent} (threshold {threshold})', { percent: pct(r.p), threshold: pct(r.flagAt) }),
+        r.flagged ? t('Flagged → {action}', { action: actionName(r.action) }) : r.uncertain ? t('Uncertain') : t('Not flagged'),
+      ];
+      if (r.via !== 'none') parts.push(viaName(r.via));
+      if (r.needsModel) parts.push(t('Needs the on-device AI, which is unavailable'));
+      if (r.modelError) parts.push(t('Model error: {error}', { error: r.modelError }));
       out.append(h('div', { class: 'r' + (r.flagged ? ' f' : '') },
-        h('strong', {}, r.title), `: ${pct(r.p)} (threshold ${pct(r.flagAt)}) · `,
-        r.flagged ? `Flagged → ${ACTION_LABEL[r.action] || r.action}` : r.uncertain ? 'Uncertain' : 'Not flagged',
-        r.via !== 'none' ? ` · ${VIA_LABEL[r.via] || r.via}` : '',
-        r.needsModel ? ' · Needs the on-device AI, which is unavailable' : '',
-        r.modelError ? ` · Model error: ${r.modelError}` : '',
-        r.hits.length ? h('div', { class: 'hits' }, 'Matches: ' + r.hits.map((x) => `“${censor(x.text)}” (${pct(x.weight)})`).join(', ')) : null,
+        h('strong', {}, t(r.title)), `: ${parts.join(' · ')}`, // i18n-dynamic: the title of a rule is translated by its English
+        r.hits.length ? h('div', { class: 'hits' }, t('Matches: {matches}', { matches: r.hits.map((x) => t('“{text}” ({percent})', { text: censor(x.text), percent: pct(x.weight) })).join(', ') })) : null,
       ));
     }
   });
@@ -978,11 +1012,11 @@ function buildChrome() {
   for (const el of document.querySelectorAll('[data-help]:not(section)')) el.replaceWith(help(el.dataset.help));
   const nav = $('nav');
   for (const sec of document.querySelectorAll('section.pane[data-title]')) {
-    const title = h('h2', {}, sec.dataset.title, sec.dataset.help ? help(sec.dataset.help, `About ${sec.dataset.title}`) : null);
+    const title = h('h2', {}, sec.dataset.title, sec.dataset.help ? help(sec.dataset.help, t('About {title}', { title: sec.dataset.title })) : null);
     sec.prepend(h('header', { class: 'pane-head' }, tile(sec.dataset.icon, sec.dataset.color, 'big'), h('div', {}, title, sec.dataset.about ? h('p', {}, sec.dataset.about) : null)));
     nav.append(h('a', { class: 'nav-item', href: '#' + sec.id, 'data-pane': sec.id }, tile(sec.dataset.icon, sec.dataset.color, 'sm'), h('span', {}, sec.dataset.title), h('span', { class: 'count' })));
   }
-  $('status-sub').textContent = `Version ${chrome.runtime.getManifest().version}`;
+  $('status-sub').textContent = t('Version {version}', { version: chrome.runtime.getManifest().version });
 }
 
 function showPane(id, arg) {
@@ -996,7 +1030,7 @@ function showPane(id, arg) {
   }
   const sec = $(target);
   const rule = target === 'rule-detail' ? pack.parsed.rules.find((r) => r.id === arg) : null;
-  $('toolbar-title').textContent = rule ? rule.name : (sec.dataset.title || '');
+  $('toolbar-title').textContent = rule ? t(rule.name) : (sec.dataset.title || ''); // i18n-dynamic
   window.scrollTo(0, 0); // the window is part of the page now, and the browser has just scrolled to the section the address names
   syncHistoryButtons();
 }
@@ -1041,18 +1075,37 @@ function bindChrome() {
   });
 }
 
+/**
+ * The choice of the language of the interface (a <select id="language"> in options.html): "automatic" (the language of the browser) and the languages of shared/i18n.js, each in its own name.
+ * A change is saved like any other setting, and the page is loaded again so that everything is drawn in the new language.
+ */
+function bindLanguage() {
+  const sel = $('language');
+  if (!sel) return;
+  sel.textContent = '';
+  sel.append(h('option', { value: AUTO }, t('Automatic (the language of the browser)')));
+  for (const l of LANGUAGES) sel.append(h('option', { value: l.code }, l.name));
+  sel.value = isLanguage(settings.language) ? settings.language : AUTO;
+  sel.addEventListener('change', async () => {
+    await update((s) => { s.language = sel.value; });
+    location.reload();
+  });
+}
+
 async function init() {
   settings = await loadSettings();
+  await initLanguage(settings.language);   // before anything is drawn: every text below is looked up in this language
+  applyDocument();                          // the static HTML (data-i18n, data-i18n-attr), and <html lang dir>
   pack = await loadPack(settings);
   defaultRulesText = await loadDefaultRulesText();
   ({ log = [] } = await chrome.storage.local.get('log'));
   buildChrome();
   buildResets();
-  bindGeneral(); renderRules(); renderProblems(); renderLexicons(); bindEditor();
+  bindLanguage(); bindGeneral(); renderRules(); renderProblems(); renderLexicons(); bindEditor();
   bindBreak(); bindSubtitles(); bindCleanup(); bindAi(); bindMedia(); bindLog(); bindTest();
   bindChrome();
   route();
   chrome.storage.onChanged.addListener(onStorage);
 }
 
-init().catch((e) => { document.body.prepend(h('pre', {}, 'Could not start the settings page: ' + e)); });
+init().catch((e) => { document.body.prepend(h('pre', {}, t('Could not start the settings page: {error}', { error: String(e) }))); });

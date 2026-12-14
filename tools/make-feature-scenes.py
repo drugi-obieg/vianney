@@ -3,7 +3,7 @@
 Needs the test browser (tools/e2e-chrome.sh, port 9333), network access to youtube.com, and ImageMagick (`magick`, with WebP).
 Run: python3 tools/make-feature-scenes.py [scene ...]        scenes: related comment break break-comment cleanup subtitles media
 To try a scene without touching the site, point the output elsewhere:  FEATURES_OUT=<folder> FEATURES_DATA=<file.json> python3 tools/make-feature-scenes.py break break-comment
-Writes assets/features/<picture>-light.webp and <picture>-dark.webp, and adds the picture to _data/shots.json (width, height, description).
+Writes assets/features/<picture>-light.webp and <picture>-dark.webp, and adds the picture to _data/shots.json (width, height; the description for screen readers is in _data/i18n/<language>.json, "shots", in every language of the site).
 The pictures: related-dim, comment-blur, break-card, break-comment, cleanup-sidebar, subtitles-mask, media-tiles (the options of the Features page are not pictures: tools/make-feature-options.py copies them as HTML).
 
 Only the result of a filter is ever pictured, never what it filtered (no "before"), so that nothing flagged, blasphemous or indecent is on the site:
@@ -152,15 +152,14 @@ def union_js(selectors, pad=0):
     }})()"""
 
 
-def save(png, name, scheme, alt, shots):
+def save(png, name, scheme, shots):
     webp = os.path.join(OUT, f'{name}-{scheme}.webp')
     subprocess.run(['magick', png, '-quality', '88', '-define', 'webp:method=6', webp], check=True)
     size = subprocess.run(['magick', 'identify', '-format', '%w %h', png], capture_output=True, text=True, check=True).stdout.split()
     dims = {'width': round(int(size[0]) / 2), 'height': round(int(size[1]) / 2)}
     if scheme == 'light':
-        shots[name] = {**dims, 'alt': alt}
+        shots[name] = dims
     else:                                   # the page reserves the room of the dark picture too (it can differ: the lists are not the same twice)
-        shots[name]['alt'] = alt
         shots[name].pop('dark', None)
         if dims != {'width': shots[name]['width'], 'height': shots[name]['height']}:
             shots[name]['dark'] = dims
@@ -195,7 +194,7 @@ def scene_comment(env, scheme, tmp, shots):
     rect['w'] = min(rect['w'], 360)      # the avatar, the blurred text and its badge: a half of the Features page holds no more
     png = clip_png(s, rect, tmp, f'comment-{scheme}')
     s.__exit__(None, None, None)
-    save(png, 'comment-blur', scheme, 'Three comments under a video. The second, which takes the name of God as an exclamation, is blurred, with the reason and a Show button over it.', shots)
+    save(png, 'comment-blur', scheme, shots)
 
 
 def scene_related(env, scheme, tmp, shots):
@@ -234,7 +233,7 @@ def scene_related(env, scheme, tmp, shots):
     rect = s.eval(union_js("[document.querySelector('[data-scene=\"0\"]'), document.querySelector('[data-scene=\"3\"]')]", 3))
     png = clip_png(s, rect, tmp, f'related-{scheme}')
     s.__exit__(None, None, None)
-    save(png, 'related-dim', scheme, 'The list of recommended videos next to a video. Two are dimmed and labelled with the rule that flagged them: "Occult and New Age" and "Fortune telling".', shots)
+    save(png, 'related-dim', scheme, shots)
 
 
 
@@ -259,7 +258,7 @@ def scene_break(env, scheme, tmp, shots):
     if not ok:
         raise SystemExit('the break scene did not settle: our three videos are not staged')
     # 2. the reminder. The extension counts its own list of plain videos (a live stream or a mix is not in it), so the place that is "the second" is found by trying them in turn:
-    #    the first index at which the reminder lands between our first and our second video. The first title ("You wouldn't BELIEVE ...") and the first caption ("BREAK?!") are asked for.
+    #    the first index at which the reminder lands between our first and our second video. The first title ("You've been watching for {time}. How about a BREAK?") and the first caption ("BREAK?") are asked for.
     env.storage_set(breakState={'periodKey': 'session', 'accumSeconds': 4000, 'lastPlayMs': int(time.time() * 1000), 'nextDueSeconds': 60})
     wait_for(s, "document.documentElement.hasAttribute('data-vianney-armed')", 5)
     between = """(() => { const b = document.querySelector('[data-vianney-ui="break-video"]'); const at = (i) => document.querySelector('[data-scene="' + i + '"]');
@@ -275,14 +274,14 @@ def scene_break(env, scheme, tmp, shots):
     # the reminder has read the sizes of its neighbours; let it do so again now that they carry our words, and let the picture settle
     time.sleep(3.4)
     shown = s.eval("""(() => { const b = document.querySelector('[data-vianney-ui="break-video"]'); const r = b.shadowRoot; return {title: r.querySelector('.title').textContent, stats: r.querySelector('.stats').textContent, imgs: [...r.querySelectorAll('img')].every((i) => i.complete && i.naturalWidth > 0)}; })()""")
-    if not shown['imgs'] or shown['title'] != "You wouldn't BELIEVE what happens if you take a BREAK NOW!" or not s.eval(between):
+    if not shown['imgs'] or shown['title'] != "You've been watching for 1 hour 7 minutes. How about a BREAK?" or not s.eval(between):
         raise SystemExit(f'the break video is not as expected: {shown}')
     s.call('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': 3, 'y': 3})       # no hover over anything
     time.sleep(0.5)
     rect = s.eval(union_js("[document.querySelector('[data-scene=\"0\"]'), document.querySelector('[data-scene=\"2\"]')]", 3))
     png = clip_png(s, rect, tmp, f'break-{scheme}')
     s.__exit__(None, None, None)
-    save(png, 'break-card', scheme, 'The list of recommended videos next to a video. The second one is the break reminder, drawn as a video: the portrait of Saint Jean-Marie Vianney as picture and channel, a clickbait title that makes fun of clickbait, and "Watching for 1 hour 7 minutes" where the views would be.', shots)
+    save(png, 'break-card', scheme, shots)
 
 
 def scene_break_comment(env, scheme, tmp, shots):
@@ -326,7 +325,7 @@ def scene_break_comment(env, scheme, tmp, shots):
     rect = s.eval(union_js("[document.querySelector('[data-scene=\"0\"]').closest('ytd-comment-thread-renderer'), document.querySelector('[data-scene=\"1\"]').closest('ytd-comment-thread-renderer')]", 14))
     png = clip_png(s, rect, tmp, f'break-comment-{scheme}')
     s.__exit__(None, None, None)
-    save(png, 'break-comment', scheme, 'Under a video, between two comments, a comment from "Vianney" with his portrait as the picture: how long you have been watching, and that this is a good moment to take a break.', shots)
+    save(png, 'break-comment', scheme, shots)
 
 
 def scene_subtitles(env, scheme, tmp, shots):
@@ -362,7 +361,7 @@ def scene_subtitles(env, scheme, tmp, shots):
     rect['h'] = 190
     png = clip_png(s, rect, tmp, f'subtitles-{scheme}')
     s.__exit__(None, None, None)
-    save(png, 'subtitles-mask', scheme, 'The bottom of a video with its caption. The words that a rule flagged are masked with blocks.', shots)
+    save(png, 'subtitles-mask', scheme, shots)
 
 
 def scene_media(env, scheme, tmp, shots):
@@ -415,7 +414,7 @@ def scene_media(env, scheme, tmp, shots):
     rect = s.eval(union_js("[document.querySelector('[data-scene=\"0\"]'), document.querySelector('[data-scene=\"3\"]')]", 3))
     png = clip_png(s, rect, tmp, f'media-{scheme}')
     s.__exit__(None, None, None)
-    save(png, 'media-tiles', scheme, 'Recommended videos in which the picture was judged. One is a black tile and one is blurred, each with the rule that flagged it and a Show button. The titles stay.', shots)
+    save(png, 'media-tiles', scheme, shots)
 
 
 def scene_cleanup(env, scheme, tmp, shots):
@@ -435,7 +434,7 @@ def scene_cleanup(env, scheme, tmp, shots):
     rect['h'] = min(rect['h'], 470)
     png = clip_png(s, rect, tmp, f'cleanup-{scheme}')
     s.__exit__(None, None, None)
-    save(png, 'cleanup-sidebar', scheme, 'The sidebar of YouTube with Clean up on: Home, Subscriptions, You and History. Shorts, the Explore section and More from YouTube are gone.', shots)
+    save(png, 'cleanup-sidebar', scheme, shots)
 
 
 SCENES = {'comment': scene_comment, 'related': scene_related, 'break': scene_break, 'break-comment': scene_break_comment, 'cleanup': scene_cleanup, 'subtitles': scene_subtitles, 'media': scene_media}

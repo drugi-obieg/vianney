@@ -1,0 +1,165 @@
+{
+ "site": {
+  "description": "Ein lokaler, regelbasierter Inhaltsfilter für YouTube im Geist des Pfarrers von Ars: Augen und Ohren behüten."
+ },
+ "layout": {
+  "skip": "Zum Inhalt springen",
+  "search": "Suchen",
+  "search_label": "Eine Seite oder einen Abschnitt finden",
+  "pages": "Seiten",
+  "back": "Zurück",
+  "forward": "Vorwärts",
+  "download": "Herunterladen",
+  "language": "Sprache",
+  "credits": "Hintergrund: <a href=\"https://de.wikipedia.org/wiki/Tr%C3%A8s_Riches_Heures\">Très Riches Heures du duc de Berry</a> (gemeinfrei). Symbole: <a href=\"https://lucide.dev\">Lucide</a> (ISC)."
+ },
+ "nav": {
+  "home": {
+   "title": "Idee"
+  },
+  "features": {
+   "title": "Funktionen",
+   "heading": "Funktionen",
+   "about": "Was es ausblenden kann."
+  },
+  "install": {
+   "title": "Installation",
+   "heading": "Installation",
+   "about": "Für Chrome, Edge und Brave auf dem Computer."
+  },
+  "source": {
+   "title": "Quellcode"
+  }
+ },
+ "pages": {
+  "home": {
+   "description": "Eine kostenlose Browser-Erweiterung für YouTube, die nichtkatholische Inhalte mit Wortlisten und einem lokalen KI-Modell (Kev-0.6B) ausblendet und Ihnen die Kontrolle darüber gibt, was YouTube empfiehlt."
+  },
+  "features": {
+   "description": "Was Vianney ausblenden kann."
+  },
+  "install": {
+   "description": "Vianney Content Blocker in Chrome, Edge, Brave oder Firefox auf einem Computer, in Brave oder Firefox auf Android oder in Safari auf einem iPhone installieren."
+  }
+ },
+ "home": {
+  "intro": "Vianney Content Blocker ist eine kostenlose Browser-Erweiterung für YouTube. Sie blendet nichtkatholische Inhalte mit Wortlisten und einem <em>lokalen</em> KI-Modell (Kev-0.6B) aus und gibt Ihnen die Kontrolle darüber, was YouTube empfiehlt.",
+  "quote": "Wir müssen unsere Augen abtöten: nichts aus Neugier ansehen,<br>auch nicht die verschiedenen Dinge, die uns zu schlechten Gedanken verleiten könnten.",
+  "quote_by": "Hl. Jean-Marie Vianney, über die Buße",
+  "what": "Was es tut"
+ },
+ "features": {
+  "hide": {
+   "title": "Ausblenden",
+   "sub": "Markierte Videos, Kommentare und Empfehlungen, bevor Sie sie sehen",
+   "home": "Blendet markierte Videos und Kommentare aus"
+  },
+  "rules": {
+   "title": "Regeln",
+   "sub": "{n} Regeln, in einfachem Text",
+   "home": "Wendet konfigurierbare Textregeln an"
+  },
+  "sensitivity": {
+   "title": "Empfindlichkeit",
+   "sub": "Jede Regel hat ihre eigene Empfindlichkeit",
+   "home": "Macht die Empfindlichkeit jeder Regel einstellbar"
+  },
+  "subtitles": {
+   "title": "Untertitel",
+   "sub": "Markierte Wörter stummschalten oder überspringen",
+   "home": "Schaltet markierte Wörter stumm"
+  },
+  "clean-up": {
+   "title": "Aufräumen",
+   "sub": "Shorts, Spiele, Filme & Serien und mehr",
+   "home": "Entfernt Shorts, Spiele, Filme & Serien"
+  },
+  "break-reminder": {
+   "title": "Pausenerinnerung",
+   "sub": "Ein Video oder Kommentar, der zur Pause rät",
+   "home": "Erinnert an eine Pause"
+  },
+  "images": {
+   "title": "Bilder",
+   "sub": "Vorschaubilder, auf diesem Computer beurteilt",
+   "home": "Prüft Vorschaubilder"
+  },
+  "on-device-ai": {
+   "title": "Lokale KI",
+   "sub": "Nichts verlässt Ihren Computer",
+   "home": "Urteilt mit einem lokalen KI-Modell"
+  }
+ },
+ "features_page": {
+  "experimental": "Experimentell",
+  "rule_heading": "Eine Regel, wie geschrieben"
+ },
+ "shots": {
+  "break-card": {
+   "alt": "Die Liste der empfohlenen Videos neben einem Video. Das zweite ist die Pausenerinnerung, als Video dargestellt: das Porträt des heiligen Jean-Marie Vianney als Bild und als Kanalbild, der Kanal „Vianney Content Blocker“, ein schlichter Titel, der zu einer Pause einlädt, und „Watching for 1 hour 7 minutes“ an der Stelle der Aufrufe."
+  },
+  "break-comment": {
+   "alt": "Unter einem Video, zwischen zwei Kommentaren, ein Kommentar von „Vianney Content Blocker“ mit dem Porträt des heiligen Jean-Marie Vianney als Bild: wie lange Sie schon schauen und dass jetzt ein guter Moment für eine Pause ist."
+  },
+  "cleanup-sidebar": {
+   "alt": "Die Seitenleiste von YouTube bei eingeschaltetem Aufräumen: „Home“, „Subscriptions“, „You“ und „History“. Shorts, der Bereich „Explore“ und „More from YouTube“ sind verschwunden."
+  },
+  "comment-blur": {
+   "alt": "Drei Kommentare unter einem Video. Der zweite, der den Namen Gottes als Ausruf gebraucht, ist verwischt; darüber stehen der Grund und eine Schaltfläche „Show“."
+  },
+  "media-tiles": {
+   "alt": "Empfohlene Videos, bei denen das Bild beurteilt wurde. Eines ist eine schwarze Kachel, eines ist verwischt, jeweils mit der Regel, die es markiert hat, und einer Schaltfläche „Show“. Die Titel bleiben erhalten."
+  },
+  "related-dim": {
+   "alt": "Die Liste der empfohlenen Videos neben einem Video. Zwei sind abgedunkelt und mit der Regel beschriftet, die sie markiert hat: „Occult and New Age“ und „Fortune telling“."
+  },
+  "subtitles-mask": {
+   "alt": "Der untere Teil eines Videos mit seinem Untertitel. Die Wörter, die eine Regel markiert hat, sind mit Blöcken verdeckt."
+  }
+ },
+ "js": {
+  "nothing_matches": "Keine Treffer.",
+  "copied": "Kopiert",
+  "copy_failed": "Chrome erlaubt es Websites nicht, seine eigenen Seiten zu öffnen. Einen neuen Tab öffnen, {address} eingeben und die Eingabetaste drücken."
+ },
+ "install": {
+  "chrome_store": "Chrome Web Store",
+  "open": "Öffnen",
+  "version": "Version {version}",
+  "kb": "{kb} KB",
+  "download": "Herunterladen",
+  "checksum": "Prüfsumme",
+  "copy_sha": "SHA-256 kopieren",
+  "steps": "Schritte",
+  "step1": "<a href=\"chrome://extensions\" data-copy=\"chrome://extensions\" data-hint=\"{hint}\">chrome://extensions</a> öffnen",
+  "hint_chrome": "Chrome erlaubt es Websites nicht, seine eigenen Seiten zu öffnen, daher wird die Adresse kopiert. Einen neuen Tab öffnen, {key} drücken, die Adresse einfügen und die Eingabetaste drücken.",
+  "step2": "Entwicklermodus einschalten",
+  "step3": "Die ZIP-Datei auf die Seite ziehen",
+  "step4": "Nach etwa einem Tag die <a href=\"{activity_url}\">Aktivität</a> ansehen",
+  "step5": "<a href=\"{settings_url}\">Einstellungen anpassen</a> und <a href=\"https://github.com/drugi-obieg/vianney/issues\">Probleme melden</a>",
+  "update_note": "Zum Aktualisieren zuerst die alte Version entfernen.",
+  "firefox": "Firefox",
+  "signed": "Von Mozilla signiert",
+  "add_firefox": "Zu Firefox hinzufügen",
+  "brave_desktop": "Sie verwenden Brave, das Werbung und Tracker von sich aus blockiert: Einstellungen, Shields. Diese Erweiterung entfernt keine Werbung; sie blendet aus, wogegen Sie sich entschieden haben.",
+  "brave_android": "Brave für Android",
+  "brave_only": "Nur Brave Beta oder Nightly",
+  "a1": "Brave Beta oder Nightly bei Google Play herunterladen",
+  "a2": "<a href=\"brave://flags/#brave-android-extensions\" data-copy=\"brave://flags/#brave-android-extensions\" data-hint=\"{hint}\">brave://flags/#brave-android-extensions</a> öffnen, aktivieren und neu starten",
+  "hint_brave": "Eine Website kann die eigenen Seiten von Brave nicht öffnen, daher wird die Adresse kopiert. Sie in die Adressleiste einfügen.",
+  "a3": "Den Download entpacken, brave://extensions öffnen und den Entwicklermodus einschalten",
+  "a4": "„Entpackte Erweiterung laden“ wählen und den entpackten Ordner auswählen",
+  "android_note": "Das normale Brave hat auf Android noch keine Erweiterungen. Diese Schritte wurden noch nicht auf einem Smartphone erprobt.",
+  "brave_note": "Brave blockiert Werbung und Tracker von sich aus: Einstellungen, Brave Shields &amp; Datenschutz, Tracker- &amp; Werbeblockierung. Diese Erweiterung entfernt keine Werbung; sie blendet aus, wogegen Sie sich entschieden haben.",
+  "firefox_android": "Firefox für Android",
+  "not_published": "Noch nicht veröffentlicht",
+  "mozilla_signs": "Mozilla muss sie zuerst signieren",
+  "chrome_android": "Chrome für Android hat keine Erweiterungen.",
+  "ios_title": "iPhone und iPad",
+  "safari": "Safari",
+  "get_app": "App laden",
+  "no_app": "Die App ist noch nicht im App Store",
+  "ios_note": "Sie filtert nach Wörtern: Titeln, Kanälen und Untertiteln. Die Bildprüfung ist in der iPhone-Version noch nicht enthalten.",
+  "other": "Ein anderes Gerät? <a href=\"?platform=desktop\">Computer</a> · <a href=\"?platform=android\">Android</a> · <a href=\"?platform=ios\">iPhone</a>"
+ }
+}

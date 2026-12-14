@@ -1,0 +1,165 @@
+{
+ "site": {
+  "description": "مرشّح محتوى محلي لـ YouTube يقوم على القواعد، على روح خوري آرس في حفظ العينين والأذنين."
+ },
+ "layout": {
+  "skip": "تخطَّ إلى المحتوى",
+  "search": "بحث",
+  "search_label": "ابحث عن صفحة أو قسم",
+  "pages": "الصفحات",
+  "back": "رجوع",
+  "forward": "إلى الأمام",
+  "download": "تنزيل",
+  "language": "اللغة",
+  "credits": "الخلفية: <a href=\"https://de.wikipedia.org/wiki/Tr%C3%A8s_Riches_Heures\">Très Riches Heures du duc de Berry</a> (ملك عام). الأيقونات: <a href=\"https://lucide.dev\">Lucide</a> (ISC)."
+ },
+ "nav": {
+  "home": {
+   "title": "الفكرة"
+  },
+  "features": {
+   "title": "الميزات",
+   "heading": "الميزات",
+   "about": "ما يمكن أن يُخفيه."
+  },
+  "install": {
+   "title": "التثبيت",
+   "heading": "التثبيت",
+   "about": "لـ Chrome وEdge وBrave على الكمبيوتر."
+  },
+  "source": {
+   "title": "المصدر"
+  }
+ },
+ "pages": {
+  "home": {
+   "description": "إضافة مجانية للمتصفح تخص YouTube، تُخفي المحتوى غير الكاثوليكي بقوائم الكلمات ونموذج ذكاء اصطناعي محلي (Kev-0.6B)، وتتيح لك التحكم فيما يقترحه YouTube."
+  },
+  "features": {
+   "description": "ما يستطيع Vianney إخفاءه."
+  },
+  "install": {
+   "description": "تثبيت Vianney Content Blocker في Chrome أو Edge أو Brave أو Firefox على الكمبيوتر، أو في Brave أو Firefox على Android، أو في Safari على iPhone."
+  }
+ },
+ "home": {
+  "intro": "Vianney Content Blocker إضافة مجانية للمتصفح تخص YouTube. تُخفي المحتوى غير الكاثوليكي بقوائم الكلمات ونموذج ذكاء اصطناعي <em>محلي</em> (Kev-0.6B)، وتتيح لك التحكم فيما يقترحه YouTube.",
+  "quote": "يجب علينا إماتة أعيننا: ألّا ننظر إلى شيء بدافع الفضول،<br>ولا إلى مختلف الأشياء التي قد تحملنا على بعض الأفكار السيئة.",
+  "quote_by": "القديس Jean-Marie Vianney، عن التوبة",
+  "what": "ما يفعله"
+ },
+ "features": {
+  "hide": {
+   "title": "الإخفاء",
+   "sub": "الفيديوهات والتعليقات والاقتراحات المرصودة، قبل أن تراها",
+   "home": "يُخفي الفيديوهات والتعليقات المرصودة"
+  },
+  "rules": {
+   "title": "القواعد",
+   "sub": "{n} قاعدة، بنص عادي",
+   "home": "يطبّق قواعد نصية قابلة للضبط"
+  },
+  "sensitivity": {
+   "title": "الحساسية",
+   "sub": "لكل قاعدة حساسيتها الخاصة",
+   "home": "يتيح ضبط حساسية كل قاعدة"
+  },
+  "subtitles": {
+   "title": "الترجمة النصية",
+   "sub": "كتم الكلمات المرصودة أو تخطّيها",
+   "home": "يكتم الكلمات المرصودة"
+  },
+  "clean-up": {
+   "title": "تنظيف الصفحة",
+   "sub": "Shorts والألعاب والأفلام والتلفزيون وغيرها",
+   "home": "يُزيل Shorts والألعاب والأفلام والتلفزيون"
+  },
+  "break-reminder": {
+   "title": "التذكير بالاستراحة",
+   "sub": "فيديو أو تعليق يدعوك إلى الراحة",
+   "home": "يذكّر بأخذ استراحة"
+  },
+  "images": {
+   "title": "الصور",
+   "sub": "الصور المصغّرة، تُفحص على هذا الكمبيوتر",
+   "home": "يفحص الصور المصغّرة"
+  },
+  "on-device-ai": {
+   "title": "الذكاء الاصطناعي على الجهاز",
+   "sub": "لا شيء يغادر جهازك",
+   "home": "يحكم بنموذج ذكاء اصطناعي محلي"
+  }
+ },
+ "features_page": {
+  "experimental": "تجريبي",
+  "rule_heading": "قاعدة واحدة، كما هي مكتوبة"
+ },
+ "shots": {
+  "break-card": {
+   "alt": "قائمة الفيديوهات المقترحة بجوار فيديو. الثاني فيها هو التذكير بالاستراحة، مرسومًا على هيئة فيديو: صورة القديس Jean-Marie Vianney بوصفها الصورة المصغّرة وصورة القناة، والقناة «Vianney Content Blocker»، وعنوان بسيط يدعو إلى أخذ استراحة، و«Watching for 1 hour 7 minutes» في موضع عدد المشاهدات."
+  },
+  "break-comment": {
+   "alt": "تحت فيديو، بين تعليقين، تعليق من «Vianney Content Blocker» وصورته صورة القديس Jean-Marie Vianney: يذكر منذ متى تشاهد، وأن هذا وقت مناسب لأخذ استراحة."
+  },
+  "cleanup-sidebar": {
+   "alt": "الشريط الجانبي في YouTube مع تفعيل «تنظيف الصفحة»: الرئيسية والاشتراكات وأنت والسجل. أما Shorts وقسم استكشاف و«المزيد من YouTube» فقد اختفت."
+  },
+  "comment-blur": {
+   "alt": "ثلاثة تعليقات تحت فيديو. الثاني، الذي يستعمل اسم الله للتعجّب، مموَّه، وفوقه السبب وزر «Show»."
+  },
+  "media-tiles": {
+   "alt": "فيديوهات مقترحة فُحصت صورها المصغّرة. إحداها مربّع أسود وأخرى مموَّهة، ولكل منهما اسم القاعدة التي رصدتها وزر «Show». وتبقى العناوين ظاهرة."
+  },
+  "related-dim": {
+   "alt": "قائمة الفيديوهات المقترحة بجوار فيديو. اثنان منها معتَّمان وعليهما اسم القاعدة التي رصدتهما: «Occult and New Age» و«Fortune telling»."
+  },
+  "subtitles-mask": {
+   "alt": "أسفل فيديو مع ترجمته النصية. الكلمات التي رصدتها قاعدة محجوبة بكتل."
+  }
+ },
+ "js": {
+  "nothing_matches": "لا شيء يطابق.",
+  "copied": "تم النسخ",
+  "copy_failed": "لا يسمح Chrome لموقع إلكتروني بفتح صفحاته الخاصة. افتح علامة تبويب جديدة، وأدخل {address}، واضغط Enter."
+ },
+ "install": {
+  "chrome_store": "متجر Chrome الإلكتروني",
+  "open": "فتح",
+  "version": "الإصدار {version}",
+  "kb": "{kb} KB",
+  "download": "تنزيل",
+  "checksum": "المجموع الاختباري",
+  "copy_sha": "نسخ SHA-256",
+  "steps": "الخطوات",
+  "step1": "افتح <a href=\"chrome://extensions\" data-copy=\"chrome://extensions\" data-hint=\"{hint}\">chrome://extensions</a>",
+  "hint_chrome": "لا يسمح Chrome لموقع إلكتروني بفتح صفحاته الخاصة، لذلك نُسخ العنوان. افتح علامة تبويب جديدة، واضغط {key}، والصق العنوان، ثم اضغط Enter.",
+  "step2": "فعّل وضع المطوّر",
+  "step3": "أفلت ملف zip على الصفحة",
+  "step4": "راجع <a href=\"{activity_url}\">النشاط</a> بعد يوم أو نحو ذلك",
+  "step5": "<a href=\"{settings_url}\">عدّل الإعدادات</a> و<a href=\"https://github.com/drugi-obieg/vianney/issues\">أبلغ عن المشكلات</a>",
+  "update_note": "للتحديث، أزل الإصدار القديم أولًا.",
+  "firefox": "Firefox",
+  "signed": "موقّعة من Mozilla",
+  "add_firefox": "إضافة إلى Firefox",
+  "brave_desktop": "أنت تستخدم Brave، وهو يحجب الإعلانات وأدوات التتبع بنفسه: الإعدادات، Shields. أما هذه الإضافة فلا تُزيل الإعلانات؛ إنما تُخفي ما قرّرتَ الابتعاد عنه.",
+  "brave_android": "Brave لنظام Android",
+  "brave_only": "Brave Beta أو Nightly فقط",
+  "a1": "احصل على Brave Beta أو Nightly من Google Play",
+  "a2": "افتح <a href=\"brave://flags/#brave-android-extensions\" data-copy=\"brave://flags/#brave-android-extensions\" data-hint=\"{hint}\">brave://flags/#brave-android-extensions</a> وفعّله ثم أعد التشغيل",
+  "hint_brave": "لا يستطيع موقع إلكتروني فتح صفحات Brave الخاصة، لذلك نُسخ العنوان. الصقه في شريط العنوان.",
+  "a3": "فُكَّ ضغط الملف المنزَّل، وافتح brave://extensions، ثم فعّل وضع المطوّر",
+  "a4": "اختر «تحميل غير مضغوط» وحدّد المجلد الناتج عن فك الضغط",
+  "android_note": "لا يدعم Brave العادي الإضافات على Android بعد. ولم نجرّب هذه الخطوات على هاتف.",
+  "brave_note": "يحجب Brave الإعلانات وأدوات التتبع بنفسه: الإعدادات، Brave Shields والخصوصية، حظر أدوات التتبع والإعلانات. أما هذه الإضافة فلا تُزيل الإعلانات؛ إنما تُخفي ما قرّرتَ الابتعاد عنه.",
+  "firefox_android": "Firefox لنظام Android",
+  "not_published": "لم يُنشر بعد",
+  "mozilla_signs": "تحتاج إلى توقيع Mozilla أولًا",
+  "chrome_android": "لا يدعم Chrome لنظام Android الإضافات.",
+  "ios_title": "iPhone وiPad",
+  "safari": "Safari",
+  "get_app": "الحصول على التطبيق",
+  "no_app": "التطبيق ليس في App Store بعد",
+  "ios_note": "يفلتر بالكلمات: العناوين والقنوات والترجمة النصية. وفحص الصور غير متوفر في نسخة iPhone بعد.",
+  "other": "جهاز آخر؟ <a href=\"?platform=desktop\">الكمبيوتر</a> · <a href=\"?platform=android\">Android</a> · <a href=\"?platform=ios\">iPhone</a>"
+ }
+}

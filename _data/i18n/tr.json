@@ -1,0 +1,165 @@
+{
+ "site": {
+  "description": "YouTube için yerel, kural tabanlı bir içerik filtresi; gözleri ve kulakları korumaya dair Ars Papazı'nın ruhuna uygun."
+ },
+ "layout": {
+  "skip": "İçeriğe geç",
+  "search": "Ara",
+  "search_label": "Bir sayfa ya da bölüm bul",
+  "pages": "Sayfalar",
+  "back": "Geri",
+  "forward": "İleri",
+  "download": "İndir",
+  "language": "Dil",
+  "credits": "Arka plan: <a href=\"https://de.wikipedia.org/wiki/Tr%C3%A8s_Riches_Heures\">Très Riches Heures du duc de Berry</a> (kamu malı). Simgeler: <a href=\"https://lucide.dev\">Lucide</a> (ISC)."
+ },
+ "nav": {
+  "home": {
+   "title": "Fikir"
+  },
+  "features": {
+   "title": "Özellikler",
+   "heading": "Özellikler",
+   "about": "Nelerin gizlenebildiği."
+  },
+  "install": {
+   "title": "Kurulum",
+   "heading": "Kurulum",
+   "about": "Bilgisayarda Chrome, Edge ve Brave için."
+  },
+  "source": {
+   "title": "Kaynak"
+  }
+ },
+ "pages": {
+  "home": {
+   "description": "YouTube için ücretsiz bir tarayıcı uzantısı: Katolik olmayan içeriği kelime listeleri ve yerel bir yapay zekâ modeliyle (Kev-0.6B) gizler, YouTube'un neler önereceğini denetlemenizi sağlar."
+  },
+  "features": {
+   "description": "Vianney'nin neleri gizleyebildiği."
+  },
+  "install": {
+   "description": "Vianney Content Blocker'ı bilgisayarda Chrome, Edge, Brave veya Firefox'a, Android'de Brave veya Firefox'a, iPhone'da ise Safari'ye kurun."
+  }
+ },
+ "home": {
+  "intro": "Vianney Content Blocker, YouTube için ücretsiz bir tarayıcı uzantısıdır. Katolik olmayan içeriği kelime listeleri ve <em>yerel</em> bir yapay zekâ modeliyle (Kev-0.6B) gizler; YouTube'un neler önereceğini denetlemenizi sağlar.",
+  "quote": "Gözlerimizi terbiye etmeliyiz: merak yüzünden hiçbir şeye bakmamalı,<br>bizi kötü düşüncelere sürükleyebilecek çeşitli şeylere de bakmamalıyız.",
+  "quote_by": "Aziz Jean-Marie Vianney, tövbe üzerine",
+  "what": "Ne yapar"
+ },
+ "features": {
+  "hide": {
+   "title": "Gizle",
+   "sub": "İşaretlenen videolar, yorumlar ve öneriler siz görmeden önce",
+   "home": "İşaretlenen videoları ve yorumları gizler"
+  },
+  "rules": {
+   "title": "Kurallar",
+   "sub": "Düz metinle yazılmış {n} kural",
+   "home": "Metne dayalı, ayarlanabilir kurallar uygular"
+  },
+  "sensitivity": {
+   "title": "Duyarlılık",
+   "sub": "Her kuralın kendi duyarlılığı var",
+   "home": "Her kuralın duyarlılığını ayarlamayı sağlar"
+  },
+  "subtitles": {
+   "title": "Altyazılar",
+   "sub": "İşaretlenen kelimeleri sessize alma ya da atlama",
+   "home": "İşaretlenen kelimeleri sessize alır"
+  },
+  "clean-up": {
+   "title": "Sadeleştirme",
+   "sub": "Shorts, Oyunlar, Filmler ve TV, daha fazlası",
+   "home": "Shorts, Oyunlar, Filmler ve TV'yi kaldırır"
+  },
+  "break-reminder": {
+   "title": "Mola hatırlatıcısı",
+   "sub": "Dinlenmenizi söyleyen bir video ya da yorum",
+   "home": "Mola vermeyi hatırlatır"
+  },
+  "images": {
+   "title": "Görseller",
+   "sub": "Küçük resimler, bu bilgisayarda değerlendirilir",
+   "home": "Küçük resimleri kontrol eder"
+  },
+  "on-device-ai": {
+   "title": "Yerel yapay zekâ",
+   "sub": "Hiçbir şey bilgisayarınızdan çıkmaz",
+   "home": "Yerel bir yapay zekâ modeliyle değerlendirir"
+  }
+ },
+ "features_page": {
+  "experimental": "Deneysel",
+  "rule_heading": "Yazıldığı hâliyle bir kural"
+ },
+ "shots": {
+  "break-card": {
+   "alt": "Bir videonun yanındaki önerilen videoların listesi. İkincisi, video gibi çizilmiş mola hatırlatıcısıdır: resim ve kanal resmi olarak Aziz Jean-Marie Vianney'nin portresi, «Vianney Content Blocker» kanalı, mola vermeye davet eden sade bir başlık ve görüntülenme sayısının yer alacağı yerde «Watching for 1 hour 7 minutes»."
+  },
+  "break-comment": {
+   "alt": "Bir videonun altında, iki yorumun arasında, resim olarak Aziz Jean-Marie Vianney'nin portresini taşıyan «Vianney Content Blocker» yorumu: ne kadar süredir izlendiği ve mola vermek için iyi bir an olduğu."
+  },
+  "cleanup-sidebar": {
+   "alt": "Sadeleştirme açıkken YouTube'un kenar çubuğu: «Home», «Subscriptions», «You» ve «History» duruyor; «Shorts», «Explore» bölümü ve «More from YouTube» yok."
+  },
+  "comment-blur": {
+   "alt": "Bir videonun altında üç yorum. Tanrı'nın adını ünlem olarak kullanan ikincisi bulanıklaştırılmış; üzerinde nedeni ve bir «Show» düğmesi var."
+  },
+  "media-tiles": {
+   "alt": "Resimleri değerlendirilmiş önerilen videolar. Biri siyah bir karo, biri bulanık; her birinde onu işaretleyen kural ve bir «Show» düğmesi var. Başlıklar yerinde duruyor."
+  },
+  "related-dim": {
+   "alt": "Bir videonun yanındaki önerilen videoların listesi. İkisi soluklaştırılmış ve onları işaretleyen kuralın adıyla etiketlenmiş: «Occult and New Age» ve «Fortune telling»."
+  },
+  "subtitles-mask": {
+   "alt": "Bir videonun altyazısıyla birlikte alt kısmı. Bir kuralın işaretlediği kelimeler bloklarla maskelenmiş."
+  }
+ },
+ "js": {
+  "nothing_matches": "Eşleşen bir şey yok.",
+  "copied": "Kopyalandı",
+  "copy_failed": "Chrome, bir web sitesinin kendi sayfalarını açmasına izin vermez. Yeni bir sekme açın, {address} yazın ve Enter'a basın."
+ },
+ "install": {
+  "chrome_store": "Chrome Web Store",
+  "open": "Aç",
+  "version": "Sürüm {version}",
+  "kb": "{kb} KB",
+  "download": "İndir",
+  "checksum": "Sağlama toplamı",
+  "copy_sha": "SHA-256 değerini kopyala",
+  "steps": "Adımlar",
+  "step1": "<a href=\"chrome://extensions\" data-copy=\"chrome://extensions\" data-hint=\"{hint}\">chrome://extensions</a> sayfasını açın",
+  "hint_chrome": "Chrome, bir web sitesinin kendi sayfalarını açmasına izin vermez; bu yüzden adres kopyalandı. Yeni bir sekme açın, {key} tuşlarına basın, yapıştırın ve Enter'a basın.",
+  "step2": "Geliştirici modunu açın",
+  "step3": "Zip dosyasını sayfaya bırakın",
+  "step4": "Bir gün kadar sonra <a href=\"{activity_url}\">Etkinlik</a> sayfasına bakın",
+  "step5": "<a href=\"{settings_url}\">Ayarları düzenleyin</a> ve <a href=\"https://github.com/drugi-obieg/vianney/issues\">sorunları bildirin</a>",
+  "update_note": "Güncellemek için önce eski sürümü kaldırın.",
+  "firefox": "Firefox",
+  "signed": "Mozilla tarafından imzalandı",
+  "add_firefox": "Firefox'a ekle",
+  "brave_desktop": "Brave kullanıyorsunuz; Brave reklamları ve izleyicileri kendisi engeller: Ayarlar, Shields. Bu uzantı reklamları kaldırmaz; uygun görmediğinizi gizler.",
+  "brave_android": "Android için Brave",
+  "brave_only": "Yalnızca Brave Beta veya Nightly",
+  "a1": "Brave Beta veya Nightly'yi Google Play'den edinin",
+  "a2": "<a href=\"brave://flags/#brave-android-extensions\" data-copy=\"brave://flags/#brave-android-extensions\" data-hint=\"{hint}\">brave://flags/#brave-android-extensions</a> sayfasını açın, ayarı etkinleştirin ve yeniden başlatın",
+  "hint_brave": "Bir web sitesi Brave'in kendi sayfalarını açamaz; bu yüzden adres kopyalandı. Adres çubuğuna yapıştırın.",
+  "a3": "İndirilen dosyayı zip'ten çıkarın, brave://extensions sayfasını açın ve Geliştirici modunu etkinleştirin",
+  "a4": "«Paketlenmemiş öğe yükle» seçeneğini seçin ve zip'ten çıkardığınız klasörü gösterin",
+  "android_note": "Normal Brave'de Android'de henüz uzantı yok. Bu adımları bir telefonda denemedik.",
+  "brave_note": "Brave reklamları ve izleyicileri kendisi engeller: Ayarlar, Brave Shields ve gizlilik, İzleyicileri ve reklamları engelleme. Bu uzantı reklamları kaldırmaz; uygun görmediğinizi gizler.",
+  "firefox_android": "Android için Firefox",
+  "not_published": "Henüz yayımlanmadı",
+  "mozilla_signs": "Önce Mozilla'nın imzalaması gerekiyor",
+  "chrome_android": "Android için Chrome'da uzantı yok.",
+  "ios_title": "iPhone ve iPad",
+  "safari": "Safari",
+  "get_app": "Uygulamayı edinin",
+  "no_app": "Uygulama henüz App Store'da yok",
+  "ios_note": "Kelimelere göre filtreler: başlıklar, kanallar ve altyazılar. Görsel kontrolü iPhone sürümünde henüz yok.",
+  "other": "Başka bir cihaz mı? <a href=\"?platform=desktop\">Bilgisayar</a> · <a href=\"?platform=android\">Android</a> · <a href=\"?platform=ios\">iPhone</a>"
+ }
+}

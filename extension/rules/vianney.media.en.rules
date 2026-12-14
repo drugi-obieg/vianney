@@ -22,7 +22,7 @@
 
 rule nsfw_pictures
   title: Immodest and indecent pictures, by a picture model
-  name: Indecent pictures (picture model)
+  name: Indecent pictures
   plain: Blacks out thumbnails that a small picture model on this computer judges indecent. Needs a picture model chosen and downloaded.
   group: pictures
   example: b64:YSB0aHVtYm5haWwgb2YgYSBwZXJzb24gaW4gbGluZ2VyaWU=
@@ -36,7 +36,7 @@ rule nsfw_pictures
 
 rule gore_pictures
   title: Gore and cruelty in a thumbnail, by a picture model
-  name: Gore in thumbnails (picture model)
+  name: Gore in thumbnails
   plain: Hides thumbnails that a small picture model judges to show gore. Only the models that have a gore class can answer it.
   group: pictures
   example: b64:YSB0aHVtYm5haWwgd2l0aCBibG9vZCBhbmQgYSB3b3VuZGVkIGJvZHk=

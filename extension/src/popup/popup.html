@@ -10,12 +10,12 @@
   <header class="top">
     <img class="app-icon" src="../../icons/icon128.png" alt="" width="36" height="36">
     <div class="who"><strong>Vianney</strong><span id="status"></span></div>
-    <label class="switch" title="Turn Vianney on or off"><input type="checkbox" id="enabled" aria-label="Enable Vianney"><span class="knob"></span></label>
+    <label class="switch" title="Turn Vianney on or off" data-i18n-attr="title"><input type="checkbox" id="enabled" aria-label="Enable Vianney" data-i18n-attr="aria-label"><span class="knob"></span></label>
   </header>
 
-  <div class="seg" id="tabs" role="tablist" aria-label="View">
-    <button role="tab" data-tab="settings" aria-selected="true">Settings</button>
-    <button role="tab" data-tab="activity" aria-selected="false">Activity</button>
+  <div class="seg" id="tabs" role="tablist" aria-label="View" data-i18n-attr="aria-label">
+    <button role="tab" data-tab="settings" aria-selected="true" data-i18n>Settings</button>
+    <button role="tab" data-tab="activity" aria-selected="false" data-i18n>Activity</button>
   </div>
 
   <main id="body">
@@ -23,7 +23,7 @@
     <section id="activity" hidden></section>
   </main>
 
-  <footer><button id="open">All settings</button></footer>
+  <footer><button id="open" data-i18n>All settings</button></footer>
   <script type="module" src="popup.js"></script>
 </body>
 </html>

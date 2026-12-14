@@ -1,0 +1,165 @@
+{
+ "site": {
+  "description": "一款在本机运行、基于规则的 YouTube 内容过滤器，秉承阿尔斯本堂神父守护眼睛与耳朵的精神。"
+ },
+ "layout": {
+  "skip": "跳到正文",
+  "search": "搜索",
+  "search_label": "查找页面或章节",
+  "pages": "页面",
+  "back": "后退",
+  "forward": "前进",
+  "download": "下载",
+  "language": "语言",
+  "credits": "背景：<a href=\"https://de.wikipedia.org/wiki/Tr%C3%A8s_Riches_Heures\">Très Riches Heures du duc de Berry</a>（公有领域）。图标：<a href=\"https://lucide.dev\">Lucide</a>（ISC）。"
+ },
+ "nav": {
+  "home": {
+   "title": "理念"
+  },
+  "features": {
+   "title": "功能",
+   "heading": "功能",
+   "about": "它可以隐藏什么。"
+  },
+  "install": {
+   "title": "安装",
+   "heading": "安装",
+   "about": "适用于桌面版 Chrome、Edge 和 Brave。"
+  },
+  "source": {
+   "title": "源代码"
+  }
+ },
+ "pages": {
+  "home": {
+   "description": "一款免费的 YouTube 浏览器扩展，借助词表和本地 AI 模型（Kev-0.6B）隐藏非天主教内容，并让您掌控 YouTube 的推荐内容。"
+  },
+  "features": {
+   "description": "Vianney 可以隐藏什么。"
+  },
+  "install": {
+   "description": "在电脑的 Chrome、Edge、Brave 或 Firefox，Android 的 Brave 或 Firefox，或 iPhone 的 Safari 中安装 Vianney Content Blocker。"
+  }
+ },
+ "home": {
+  "intro": "Vianney Content Blocker 是一款免费的 YouTube 浏览器扩展。它借助词表和<em>本地</em> AI 模型（Kev-0.6B）隐藏非天主教内容，并让您掌控 YouTube 的推荐内容。",
+  "quote": "我们应当克制自己的眼睛：不因好奇而看任何东西，<br>也不看那些可能使我们生出邪念的种种事物。",
+  "quote_by": "圣若望·玛利亚·维雅纳，论补赎",
+  "what": "它能做什么"
+ },
+ "features": {
+  "hide": {
+   "title": "隐藏",
+   "sub": "在您看到之前，隐藏被标记的视频、评论和推荐",
+   "home": "隐藏被标记的视频和评论"
+  },
+  "rules": {
+   "title": "规则",
+   "sub": "{n} 条规则，纯文本编写",
+   "home": "应用基于文本、可配置的规则"
+  },
+  "sensitivity": {
+   "title": "标记门槛",
+   "sub": "每条规则都有自己的标记门槛",
+   "home": "可为每条规则设定标记门槛"
+  },
+  "subtitles": {
+   "title": "字幕",
+   "sub": "将被标记的词静音或跳过",
+   "home": "将被标记的词静音"
+  },
+  "clean-up": {
+   "title": "精简页面",
+   "sub": "Shorts、游戏、电影和电视等",
+   "home": "清除 Shorts、游戏、电影和电视"
+  },
+  "break-reminder": {
+   "title": "休息提醒",
+   "sub": "用一个视频或评论提醒您休息",
+   "home": "提醒您休息一下"
+  },
+  "images": {
+   "title": "图片",
+   "sub": "缩略图，在本机判断",
+   "home": "检查缩略图"
+  },
+  "on-device-ai": {
+   "title": "本地 AI",
+   "sub": "数据不会离开您的电脑",
+   "home": "用本地 AI 模型做判断"
+  }
+ },
+ "features_page": {
+  "experimental": "实验性",
+  "rule_heading": "一条规则的原文"
+ },
+ "shots": {
+  "break-card": {
+   "alt": "视频旁推荐视频的列表。第二个是休息提醒，被画成一个视频的样子：以圣若望·玛利亚·维雅纳的画像作为图片和频道头像，频道为「Vianney Content Blocker」，标题是一句邀请您休息的朴素话，在播放量的位置上写着「Watching for 1 hour 7 minutes」。"
+  },
+  "break-comment": {
+   "alt": "在视频下方，两条评论之间，有一条来自「Vianney Content Blocker」的评论，以圣若望·玛利亚·维雅纳的画像作头像：说明您已观看了多久，并说现在是休息一下的好时机。"
+  },
+  "cleanup-sidebar": {
+   "alt": "开启「精简页面」后的 YouTube 侧边栏：留有「Home」「Subscriptions」「You」和「History」。「Shorts」、「Explore」栏目和「More from YouTube」都不见了。"
+  },
+  "comment-blur": {
+   "alt": "视频下方的三条评论。第二条把天主之名当作感叹来使用，已被模糊处理，上面有原因和一个「Show」按钮。"
+  },
+  "media-tiles": {
+   "alt": "视频旁推荐的视频，其中的图片已被判断过。一个是黑色方块，一个被模糊处理，各自带有标记它的规则和一个「Show」按钮。标题仍然可见。"
+  },
+  "related-dim": {
+   "alt": "视频旁推荐视频的列表。其中两个被淡化，并标有标记它们的规则：「Occult and New Age」和「Fortune telling」。"
+  },
+  "subtitles-mask": {
+   "alt": "视频的底部及其字幕。被规则标记的词用方块遮盖了。"
+  }
+ },
+ "js": {
+  "nothing_matches": "没有匹配项。",
+  "copied": "已复制",
+  "copy_failed": "Chrome 不允许网站打开它自己的页面。请打开新标签页，输入 {address} 并按 Enter 键。"
+ },
+ "install": {
+  "chrome_store": "Chrome 应用商店",
+  "open": "打开",
+  "version": "版本 {version}",
+  "kb": "{kb} KB",
+  "download": "下载",
+  "checksum": "校验和",
+  "copy_sha": "复制 SHA-256",
+  "steps": "步骤",
+  "step1": "打开 <a href=\"chrome://extensions\" data-copy=\"chrome://extensions\" data-hint=\"{hint}\">chrome://extensions</a>",
+  "hint_chrome": "Chrome 不允许网站打开它自己的页面，所以地址已复制。请打开新标签页，按 {key}，粘贴，然后按 Enter 键。",
+  "step2": "开启开发者模式",
+  "step3": "把 zip 文件拖到页面上",
+  "step4": "大约一天后，查看<a href=\"{activity_url}\">活动记录</a>",
+  "step5": "<a href=\"{settings_url}\">调整设置</a>，或<a href=\"https://github.com/drugi-obieg/vianney/issues\">反馈问题</a>",
+  "update_note": "更新时，请先移除旧版本。",
+  "firefox": "Firefox",
+  "signed": "已由 Mozilla 签名",
+  "add_firefox": "添加到 Firefox",
+  "brave_desktop": "您使用的是 Brave，它本身就会拦截广告和跟踪器：设置，Shields。本扩展程序不会移除广告；它隐藏的是您决定不看的内容。",
+  "brave_android": "Android 版 Brave",
+  "brave_only": "仅限 Brave Beta 或 Nightly",
+  "a1": "从 Google Play 获取 Brave Beta 或 Nightly",
+  "a2": "打开 <a href=\"brave://flags/#brave-android-extensions\" data-copy=\"brave://flags/#brave-android-extensions\" data-hint=\"{hint}\">brave://flags/#brave-android-extensions</a>，将其启用并重新启动",
+  "hint_brave": "网站无法打开 Brave 自己的页面，所以地址已复制。请把它粘贴到地址栏中。",
+  "a3": "解压下载的文件，打开 brave://extensions 并开启开发者模式",
+  "a4": "选择「加载已解压的扩展程序」，再选中解压后的文件夹",
+  "android_note": "Android 上的普通版 Brave 还不支持扩展程序。我们没有在手机上试过这些步骤。",
+  "brave_note": "Brave 本身就会拦截广告和跟踪器：设置，Brave Shields 与隐私，跟踪器和广告拦截。本扩展程序不会移除广告；它隐藏的是您决定不看的内容。",
+  "firefox_android": "Android 版 Firefox",
+  "not_published": "尚未发布",
+  "mozilla_signs": "需要先由 Mozilla 签名",
+  "chrome_android": "Android 版 Chrome 不支持扩展程序。",
+  "ios_title": "iPhone 和 iPad",
+  "safari": "Safari",
+  "get_app": "获取应用",
+  "no_app": "该应用尚未上架 App Store",
+  "ios_note": "它按词语过滤：标题、频道和字幕。iPhone 版本暂时还没有图片检查。",
+  "other": "其他设备？<a href=\"?platform=desktop\">电脑</a> · <a href=\"?platform=android\">Android</a> · <a href=\"?platform=ios\">iPhone</a>"
+ }
+}

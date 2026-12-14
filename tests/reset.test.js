@@ -43,7 +43,7 @@ test('the result is a copy: changing it later never changes the shipped defaults
 });
 
 test('"reset all" puts back every setting but the test switch', () => {
-  assert.ok(!allKeys().includes('debug'));
+  assert.ok(!allKeys().includes('debug') && !allKeys().includes('language'));
   const mine = mergeSettings({ enabled: false, brk: { afterMinutes: 5 }, ai: { enabled: false }, media: { enabled: true }, log: { enabled: false, max: 5 }, surfaces: { comments: false }, debug: true });
   const out = resetKeys(mine, allKeys());
   assert.deepEqual({ ...out, debug: undefined }, { ...DEFAULT_SETTINGS, debug: undefined });
@@ -58,9 +58,9 @@ test('the settings page: a button per section that has settings, one for everyth
     assert.match(html, new RegExp(`<section class="pane" id="${id}"`), `${id} is a pane of the page`);
     assert.match(js, new RegExp(`\\n  ${id}: \\{ keys: SECTION_KEYS\\.${id === 'break' ? 'break' : id},`), `${id} has a reset in PANE_RESETS`);
   }
-  assert.match(js, /keys: allKeys\(\), small: true, label: 'Reset all settings'/, 'one button for everything');
+  assert.match(js, /keys: allKeys\(\), small: true, label: N_\('Reset all settings'\)/, 'one button for everything');
   assert.ok(!/Default \(/.test(js), 'no popup option and no button reads "Default (…)"');
-  assert.match(js, /'Reset to defaults'\);\s*\n\s*const refresh = /, 'the Actions block has its button');
+  assert.match(js, /t\('Reset to defaults'\)\);\s*\n\s*const refresh = /, 'the Actions block has its button');
   // what would be lost asks first
   for (const id of ['rules', 'lists']) assert.match(js, new RegExp(`\\n  ${id}: \\{[^\\n]*warn:`), `${id} asks before it resets`);
   assert.match(js, /keys: allKeys\(\)[^]*?warn:/, 'resetting everything asks first');

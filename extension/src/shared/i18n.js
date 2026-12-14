@@ -133,7 +133,7 @@ export function applyDocument(root = document) {
     if (!el.hasAttribute('data-i18n-src')) el.setAttribute('data-i18n-src', collapse(el.innerHTML));
     const src = el.getAttribute('data-i18n-src');
     const text = t(src);
-    if (collapse(el.innerHTML) !== collapse(text)) { if (text.includes('<')) el.innerHTML = text; else el.textContent = text; }
+    if (collapse(el.innerHTML) !== collapse(text)) { if (/[<&]/.test(text)) el.innerHTML = text; else el.textContent = text; }
   }
   for (const el of root.querySelectorAll('[data-i18n-attr]')) {
     for (const name of el.getAttribute('data-i18n-attr').split(/\s+/).filter(Boolean)) {

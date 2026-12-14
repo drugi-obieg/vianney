@@ -20,8 +20,8 @@ export const SECTION_KEYS = {
 /** Settings that no section shows on its own: the master switch in the sidebar and the size of the log. Only "reset everything" puts them back. */
 export const OTHER_KEYS = ['enabled', 'log'];
 
-/** Not a setting of the user's: the switch for the end-to-end tests. A reset never touches it. */
-export const NEVER_RESET = ['debug'];
+/** Never put back by a reset: the switch for the end-to-end tests, and the language (the user's own choice; a reset would change it to the browser's). */
+export const NEVER_RESET = ['debug', 'language'];
 
 /** Every key that "reset all settings" replaces. */
 export const allKeys = () => Object.keys(DEFAULT_SETTINGS).filter((k) => !NEVER_RESET.includes(k));

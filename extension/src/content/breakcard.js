@@ -68,20 +68,22 @@ const CSS = `
 button { all: unset; box-sizing: border-box; cursor: pointer; }
 button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--text1); outline-offset: 2px; }
 svg { display: block; fill: currentColor; pointer-events: none; }
-.vc { position: relative; display: flex; width: 100%; color: var(--text1); font: 400 14px/20px Roboto, Arial, sans-serif; text-align: left; letter-spacing: normal; text-transform: none; }
+.vc { position: relative; display: flex; width: 100%; color: var(--text1); font: 400 14px/20px Roboto, Arial, sans-serif; text-align: start; letter-spacing: normal; text-transform: none; }
 .vc[data-layout="column"] { flex-direction: column; }
 
 /* the picture of the video: a sunburst, the portrait with a white rim, and a caption in capitals (everything in it is sized by the width of the picture) */
 .thumb { position: relative; display: block; flex: none; width: var(--w, 100%); aspect-ratio: 16 / 9; border-radius: var(--tr, 12px); overflow: hidden; cursor: pointer; container-type: inline-size;
   background: radial-gradient(ellipse 60% 85% at 74% 55%, #ffe66d 0%, #ffb02e 38%, rgba(255,140,0,0) 72%), repeating-conic-gradient(from 0deg at 74% 62%, rgba(255,255,255,.14) 0deg 7deg, rgba(255,255,255,0) 7deg 15deg), linear-gradient(135deg, #e5352d 0%, #a3121f 55%, #5b0a14 100%); }
-.portrait { position: absolute; right: 3%; bottom: -1%; height: 96%; width: auto; pointer-events: none; user-select: none;
+.portrait { position: absolute; inset-inline-end: 3%; bottom: -1%; height: 96%; width: auto; pointer-events: none; user-select: none;
   filter: drop-shadow(.6cqw 0 0 #fff) drop-shadow(-.6cqw 0 0 #fff) drop-shadow(0 .6cqw 0 #fff) drop-shadow(0 -.6cqw 0 #fff) drop-shadow(0 1cqw 1.4cqw rgba(0,0,0,.45)); }
-.cap { position: absolute; left: 5%; top: 50%; max-width: 58%; transform: translateY(-52%) rotate(-5deg); transform-origin: left center; pointer-events: none;
+.cap { position: absolute; inset-inline-start: 5%; top: 50%; max-width: 58%; transform: translateY(-52%) rotate(-5deg); transform-origin: left center; pointer-events: none;
   font: italic 900 var(--capfs, 17cqw)/.92 Impact, 'Arial Black', 'Haettenschweiler', Roboto, sans-serif; text-transform: uppercase; color: #fff34a; letter-spacing: .01em;
   -webkit-text-stroke: 1.6cqw #111; paint-order: stroke fill; text-shadow: 0 1.2cqw 0 #111, 0 1.8cqw 2cqw rgba(0,0,0,.5); }
-.badge { position: absolute; right: 8px; bottom: 8px; padding: 1px 4px; border-radius: 4px; background: rgba(0,0,0,.6); color: #fff; font: 500 12px/18px Roboto, Arial, sans-serif; pointer-events: none; }
-.vc[data-layout="compact"] .badge { right: 4px; bottom: 4px; }
-.quick { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 4px; opacity: 0; transition: opacity .1s; }
+.title, .channel, .stats, .desc, .text, .handle, .ago, .cap { unicode-bidi: plaintext; }
+.vc:dir(rtl) .cap { transform: translateY(-52%) rotate(5deg); transform-origin: right center; }
+.badge { position: absolute; inset-inline-end: 8px; bottom: 8px; padding: 1px 4px; border-radius: 4px; background: rgba(0,0,0,.6); color: #fff; font: 500 12px/18px Roboto, Arial, sans-serif; pointer-events: none; }
+.vc[data-layout="compact"] .badge { inset-inline-end: 4px; bottom: 4px; }
+.quick { position: absolute; top: 8px; inset-inline-end: 8px; display: flex; flex-direction: column; gap: 4px; opacity: 0; transition: opacity .1s; }
 .thumb:hover .quick, .quick:focus-within { opacity: 1; }
 .vc[data-layout="compact"] .quick { display: none; }
 .q { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 4px; background: rgba(0,0,0,.8); color: #fff; }
@@ -106,55 +108,55 @@ h3 { margin: 0; font: inherit; }
 /* column: the thumbnail on top, the round picture beside the text (home, channel, hashtag) */
 .vc[data-layout="column"] .details { position: relative; display: flex; }
 .vc[data-layout="column"] .avatar { margin: 12px 12px 0 0; }
-.vc[data-layout="column"] .meta { flex: 1; min-width: 0; padding-right: 24px; }
+.vc[data-layout="column"] .meta { flex: 1; min-width: 0; padding-inline-end: 24px; }
 .vc[data-layout="column"] .title { margin: 12px 0 4px; }
-.vc[data-layout="column"] .more { top: 4px; right: -12px; }
+.vc[data-layout="column"] .more { top: 4px; inset-inline-end: -12px; }
 /* the mobile site (measured 2026-12-14, 412 px wide): the cards run to the edges of the screen, the round picture stands 12 px from the left edge and the three dots 4 px from the right one */
-.vc[data-site="mobile"][data-layout="column"] .details { padding-left: 12px; }
-.vc[data-site="mobile"][data-layout="column"] .more { right: 4px; }
-.vc[data-site="mobile"][data-layout="column"] .meta { padding-right: 36px; }
+.vc[data-site="mobile"][data-layout="column"] .details { padding-inline-start: 12px; }
+.vc[data-site="mobile"][data-layout="column"] .more { inset-inline-end: 4px; }
+.vc[data-site="mobile"][data-layout="column"] .meta { padding-inline-end: 36px; }
 
 /* row: a large thumbnail on the left (search results) */
-.vc[data-layout="row"] .thumb { margin-right: 16px; align-self: flex-start; }
+.vc[data-layout="row"] .thumb { margin-inline-end: 16px; align-self: flex-start; }
 .vc[data-layout="row"] .details { position: relative; flex: 1; min-width: 0; }
-.vc[data-layout="row"] .title { margin-right: 48px; }
-.vc[data-layout="row"] .more { top: -11px; right: 0; }
+.vc[data-layout="row"] .title { margin-inline-end: 48px; }
+.vc[data-layout="row"] .more { top: -11px; inset-inline-end: 0; }
 .vc[data-layout="row"] .chrow { display: flex; align-items: flex-start; min-height: 50px; padding: 12px 0; }
 .vc[data-layout="row"] .chrow .channel { margin-top: 4px; }   /* measured: the picture at 12 px, the name at 16 px */
-.vc[data-layout="row"] .av { width: 24px; height: 24px; margin-right: 8px; }
+.vc[data-layout="row"] .av { width: 24px; height: 24px; margin-inline-end: 8px; }
 .vc[data-layout="row"] .desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-bottom: 8px; }
 
 /* compact: a small thumbnail on the left, text on the right (the recommendations next to a video) */
-.vc[data-layout="compact"] .thumb { margin-right: 12px; align-self: flex-start; }   /* not stretched to a tall text column (the channel name wraps in 100 px) */
+.vc[data-layout="compact"] .thumb { margin-inline-end: 12px; align-self: flex-start; }   /* not stretched to a tall text column (the channel name wraps in 100 px) */
 .vc[data-layout="compact"] .details { position: relative; flex: 1; min-width: 0; }   /* positioned, so that it is drawn above the hover fill */
 .vc[data-layout="compact"] .channel, .vc[data-layout="compact"] .stats { margin-top: 2px; }
-.vc[data-layout="compact"] .more { bottom: 0; right: 0; opacity: 0; transition: opacity .1s; }
+.vc[data-layout="compact"] .more { bottom: 0; inset-inline-end: 0; opacity: 0; transition: opacity .1s; }
 .vc[data-layout="compact"]:hover .more, .vc[data-layout="compact"] .more:focus-visible, .vc[data-layout="compact"] .more[aria-expanded="true"] { opacity: 1; }
 .vc[data-layout="compact"]::before { content: ''; position: absolute; inset: -6px; border-radius: 8px; background: var(--hover-fill); opacity: 0; transition: opacity .1s; pointer-events: none; }
 .vc[data-layout="compact"]:hover::before { opacity: 1; }
 
 /* the comment */
-.vc[data-layout="comment"] .avatar { margin-right: 16px; }
+.vc[data-layout="comment"] .avatar { margin-inline-end: 16px; }
 .vc[data-layout="comment"] .main { flex: 1; min-width: 0; }
-.vc[data-layout="comment"] .head { display: flex; align-items: flex-start; margin-bottom: 2px; padding-right: 32px; }
-.vc[data-layout="comment"] .handle { margin-right: 4px; padding-bottom: 2px; font: 500 12px/18px Roboto, Arial, sans-serif; color: var(--text1); }
+.vc[data-layout="comment"] .head { display: flex; align-items: flex-start; margin-bottom: 2px; padding-inline-end: 32px; }
+.vc[data-layout="comment"] .handle { margin-inline-end: 4px; padding-bottom: 2px; font: 500 12px/18px Roboto, Arial, sans-serif; color: var(--text1); }
 .vc[data-layout="comment"] .ago { font: 400 12px/18px Roboto, Arial, sans-serif; color: var(--text2); }
 .vc[data-layout="comment"] .text { white-space: pre-wrap; overflow-wrap: break-word; font: 400 14px/20px Roboto, Arial, sans-serif; color: var(--text1); }
 .vc[data-layout="comment"] .actions { display: flex; align-items: center; height: 32px; margin: 4px 0 0 -8px; }
 .vc[data-layout="comment"] .ic { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; color: var(--text1); }
 .vc[data-layout="comment"] .ic svg { width: 18px; height: 18px; }
 .vc[data-layout="comment"] .ic:hover { background: var(--press); }
-.vc[data-layout="comment"] .reply { margin-left: 8px; padding: 0 12px; height: 32px; border-radius: 16px; font: 500 12px/32px Roboto, Arial, sans-serif; color: var(--text1); }
+.vc[data-layout="comment"] .reply { margin-inline-start: 8px; padding: 0 12px; height: 32px; border-radius: 16px; font: 500 12px/32px Roboto, Arial, sans-serif; color: var(--text1); }
 .vc[data-layout="comment"] .reply:hover { background: var(--press); }
-.vc[data-layout="comment"] .more { top: -12px; right: 0; }
+.vc[data-layout="comment"] .more { top: -12px; inset-inline-end: 0; }
 
 /* the menu of the three dots */
 .menu { position: absolute; z-index: 10; padding: 8px 0; border-radius: 12px; background: var(--menu-bg); box-shadow: 0 4px 32px rgba(0,0,0,.1); }
 .menu[hidden] { display: none; }
 .item { display: flex; align-items: center; width: 100%; height: 36px; padding: 0 12px 0 16px; color: var(--text1); font: 400 14px/20px Roboto, Arial, sans-serif; white-space: nowrap; }
 .item:hover, .item:focus-visible { background: var(--menu-hover); outline: none; }
-.item svg { width: 24px; height: 24px; margin-right: 12px; }
-.item span { margin-right: 24px; }
+.item svg { width: 24px; height: 24px; margin-inline-end: 12px; }
+.item span { margin-inline-end: 24px; }
 `;
 
 // ------------------------------------------------------------------------------------------------------------------------------ what the real neighbour looks like
@@ -459,6 +461,7 @@ export class BreakUI {
     style.textContent = CSS;
     const vc = el('div', 'vc');
     vc.dataset.layout = m.layout;
+    vc.dir = document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr';       // the card is laid out as the page is (YouTube mirrors itself in Arabic and Hebrew); each text takes its own direction from its words (CSS: unicode-bidi)
     if (location.hostname === 'm.youtube.com') vc.dataset.site = 'mobile';
     vc.innerHTML = markup(m.layout, m.avatar, m.channelLine);          // fixed markup: every text below is put in with textContent
     root.append(style, vc);

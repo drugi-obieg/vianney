@@ -4,6 +4,8 @@
 // dropdown (rules with levels). The setting is stored as settings.sensitivity[ruleId].
 // Nothing here learns: the same settings always give the same threshold.
 
+import { t, N_ } from '../shared/i18n.js';
+
 export const PRESETS = Object.freeze({ strict: 0.9, balanced: 0.7, lenient: 0.5 });
 
 // [choice] The "uncertain" band starts this far below the flag threshold. It is fixed, so moving the
@@ -52,6 +54,21 @@ export function levelLabel(rule, flagAt) {
   if (!rule.levels) return null;
   const i = Math.round(flagAt * (rule.levels.length - 1));
   return rule.levels[Math.min(rule.levels.length - 1, Math.max(0, i))];
+}
+
+// The names of the levels that the shipped rules give to a score question (`levels: none, mild, heavy` in rules/*.rules). The model and the rule file see them in English
+// (levelLabel returns that); a person reads levelName(...) or levelOrAbove(...), in the language that is set.
+export const LEVEL_NAMES = [N_('none'), N_('mild'), N_('heavy')];
+const LEVELS_OR_ABOVE = { none: N_('None or above'), mild: N_('Mild or above'), heavy: N_('Heavy or above') };
+
+/** The name of a level (as levelLabel gives it) for a person: 'heavy' -> "heavy" or its translation. A name that no shipped rule uses stays as it is. */
+export const levelName = (name) => t(name);   // i18n-dynamic: one of LEVEL_NAMES
+
+/** The text of a choice of level, "Heavy or above". A level that no shipped rule uses gets its name with a capital letter in front. */
+export function levelOrAbove(name) {
+  if (LEVELS_OR_ABOVE[name]) return t(LEVELS_OR_ABOVE[name]);   // i18n-dynamic: one of the texts above
+  const shown = String(name);
+  return t('{level} or above', { level: `${shown.slice(0, 1).toUpperCase()}${shown.slice(1)}` });
 }
 
 /**

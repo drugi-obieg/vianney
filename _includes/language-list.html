@@ -1,0 +1,14 @@
+{%- comment -%}
+  The list of languages of the site: the page you are on, in each of them. It names every language in its own words (a visitor who cannot read the page must still find
+  their language), is a plain <details> (it works without a script) and remembers the choice (data-set-lang: _includes/lang-script.html). Used in the sidebar and,
+  with foot=true, at the foot of a page, which is where a phone has it (site.css shows each where it belongs).
+{%- endcomment -%}
+<details class="langs{% if include.foot %} foot-langs{% endif %}">
+  <summary><span class="name">{{ t.layout.language }}</span><span class="cur">{{ cur.name }}</span><span class="go">{% include icon.html name="chevron-right" size=16 %}</span></summary>
+  <ul>
+    {%- for l in site.data.languages %}
+    {%- capture l_url %}{% include page-url.html page=page.page_id lang=l.code %}{% endcapture %}
+    <li><a href="{{ l_url | relative_url }}" lang="{{ l.tag }}" hreflang="{{ l.tag }}" data-set-lang="{{ l.code }}"{% if l.code == lang %} aria-current="true"{% endif %}>{{ l.name }}</a></li>
+    {%- endfor %}
+  </ul>
+</details>

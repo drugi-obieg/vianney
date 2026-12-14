@@ -6,6 +6,7 @@ import { extensionId } from '../tools/extension-id.mjs';
 import { siteRules } from '../tools/make-site-data.mjs';
 import { optionsViewCss, titleBlock, usage, NO_STYLE } from '../tools/make-options-css.mjs';
 import { parseRules } from '../extension/src/core/rules.js';
+import { en, english } from './site-english.js';
 
 // The settings page and the website are drawn the same way (a window with a sidebar of coloured icon tiles, Calmet UI type, Lucide icons).
 // Neither has a build step, so a misspelt icon or colour would only show as a missing picture. These tests read the sources.
@@ -20,10 +21,14 @@ const siteCss = read('assets/site.css');
 const siteJs = read('assets/site.js');
 const layout = read('_layouts/default.html');
 const iconInclude = read('_includes/icon.html');
-const creditsInclude = read('_includes/credits.html');
-const index = read('index.html');
-const featuresPage = read('features.html');
-const install = read('install.html');
+// The pages are includes whose texts are in the catalog: the tests read the English page (tests/site-english.js).
+const creditsInclude = english(read('_includes/credits.html'));
+const index = english(read('_includes/pages/home.html'));
+const indexRoot = read('index.html');
+const featuresPage = english(read('_includes/pages/features.html'));
+const featuresRoot = read('features.html');
+const installRoot = read('install.html');
+const install = english(read('_includes/pages/install.html'));
 const manifestText = read('extension/manifest.json');
 const manifest = JSON.parse(manifestText);
 
@@ -40,17 +45,17 @@ function readList(path, first) {
     return item;
   });
 }
-const nav = readList('_data/nav.yml', 'url');
+const nav = readList('_data/nav.yml', 'id');
 const features = readList('_data/features.yml', 'id');
 const shots = JSON.parse(read('_data/shots.json'));
-const options = JSON.parse(read('_data/options.json'));   // the option blocks of the Features page: HTML of the real settings page (tools/make-feature-options.py)
+const options = JSON.parse(read('_data/options/en.json'));   // the option blocks of the Features page: HTML of the real settings page (tools/make-feature-options.py)
 const rulesData = JSON.parse(read('_data/rules.json'));
 const extension = Object.fromEntries(read('_data/extension.yml').split('\n').filter((l) => /^[a-z]+:/.test(l)).map((l) => [l.split(':')[0], l.slice(l.indexOf(':') + 1).trim()]));
 
 const siteIcons = [...iconInclude.matchAll(/\{%- when "([a-z0-9-]+)" -%\}/g)].map((m) => m[1]);
 const cssColours = (css) => new Set([...css.matchAll(/\.c-([a-z]+)\s*\{/g)].map((m) => m[1]));
 const phoneCss = () => siteCss.slice(siteCss.indexOf('@media (max-width: 640px)'), siteCss.indexOf('@media (prefers-reduced-motion: reduce)'));
-const visibleWords = (html) => html.replace(/---[\s\S]*?---/, '').replace(/\{%[\s\S]*?%\}/g, ' ').replace(/\{\{[\s\S]*?\}\}/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, ' ').split(/\s+/).filter((w) => /\w/.test(w)).length;
+const visibleWords = (html) => html.replace(/---[\s\S]*?---/, '').replace(/\{%-? comment -?%\}[\s\S]*?\{%-? endcomment -?%\}/g, ' ').replace(/\{%[\s\S]*?%\}/g, ' ').replace(/\{\{[\s\S]*?\}\}/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, ' ').split(/\s+/).filter((w) => /\w/.test(w)).length;
 const words = (s) => s.split(/\s+/).filter(Boolean).length;
 
 test('the settings page only names icons and colours that exist', () => {
@@ -70,7 +75,7 @@ test('the settings page only names icons and colours that exist', () => {
 test('the website only names icons and colours that exist', () => {
   assert.ok(nav.length >= 4 && features.length >= 6, `nav items: ${nav.length}, features: ${features.length}`);
   const used = new Set([...nav.map((n) => n.icon), ...features.map((f) => f.icon),
-    ...[layout, index, featuresPage, install].flatMap((t) => [...t.matchAll(/include icon\.html name="([a-z0-9-]+)"/g)].map((m) => m[1]))]);
+    ...[layout, read('_includes/pages/home.html'), read('_includes/pages/features.html'), read('_includes/pages/install.html')].flatMap((t) => [...t.matchAll(/include icon\.html name="([a-z0-9-]+)"/g)].map((m) => m[1]))]);
   for (const n of used) assert.ok(siteIcons.includes(n), `site icon "${n}" is not in _includes/icon.html`);
   const colours = cssColours(siteCss);
   for (const c of new Set([...nav.map((n) => n.color), ...features.map((f) => f.color), ...[...(index + install).matchAll(/ c-([a-z]+)/g)].map((m) => m[1])])) assert.ok(colours.has(c), `site colour "${c}" has no .c-${c} in site.css`);
@@ -78,19 +83,20 @@ test('the website only names icons and colours that exist', () => {
 });
 
 test('the sidebar is Idea, Features, Install and Source: nothing about rules, sermons, the plan or Chrome\'s own model', () => {
-  assert.deepEqual(nav.map((n) => n.title), ['Idea', 'Features', 'Install', 'Source']);
-  assert.deepEqual(nav.map((n) => n.url), ['/', '/features.html', '/install.html', 'https://github.com/drugi-obieg/vianney']);
+  assert.deepEqual(nav.map((n) => en.nav[n.id].title), ['Idea', 'Features', 'Install', 'Source']);
+  assert.deepEqual(nav.map((n) => n.page || n.url), ['home', 'features', 'install', 'https://github.com/drugi-obieg/vianney']);
   for (const gone of ['nano.html', 'assets/nano', '_data/nano.json', 'tools/make-site-nano.mjs']) assert.ok(!has(gone), `${gone} went with Gemini Nano (2026-12-14)`);
   for (const item of nav) {
-    assert.ok(item.title && item.icon && item.color, `${item.url}: title, icon and colour`);
+    assert.ok(en.nav[item.id].title && item.icon && item.color, `${item.id}: title, icon and colour`);
     if (item.external === 'true') continue;
-    const file = item.url === '/' ? 'index.html' : item.url.replace(/^\//, '');
-    assert.ok(has(file), `${item.url}: no page ${file}`);
-    if (item.url !== '/') assert.ok(item.heading, `${item.url} needs a heading (the page header shows it)`);
+    const file = item.page === 'home' ? 'index.html' : `${item.page}.html`;
+    assert.ok(has(file), `${item.id}: no page ${file}`);
+    assert.match(read(file), new RegExp(`^page_id: ${item.page}$`, 'm'), `${file} knows which page it is`);
+    if (item.page !== 'home') assert.ok(en.nav[item.id].heading, `${item.id} needs a heading (the page header shows it)`);
   }
   const config = read('_config.yml');
   for (const f of ['sermons.md', 'plan.md', 'rules.md']) assert.ok(config.includes(`- ${f}`), `${f} is not published`);
-  for (const f of ['sermons', 'rules', 'plan']) assert.ok(!(index + install + featuresPage + layout + read('_data/nav.yml')).includes(`${f}.html`), `no link to ${f}.html`);
+  for (const f of ['sermons', 'rules', 'plan']) assert.ok(!(index + install + featuresPage + layout + read('_data/nav.yml') + JSON.stringify(en)).includes(`${f}.html`), `no link to ${f}.html`);
 });
 
 test('the type, the icons and the pictures the pages refer to are in the repository', () => {
@@ -161,6 +167,7 @@ test('the install page says little: a download, a checksum button, five steps, a
   assert.equal(steps[4][1], 'Tweak settings and report issues');
   assert.match(install, /<a href="chrome:\/\/extensions" data-copy="chrome:\/\/extensions" data-hint="[^"]*\{key\}[^"]*">chrome:\/\/extensions<\/a>/, 'a link, which copies the address where a browser will not open it, and says where to paste it');
   assert.match(install, /<span class="copy-hint" role="status"><\/span>/, 'the place of that hint');
+  assert.match(installRoot, /^lang: en$/m, 'the English page is the root');
   assert.match(install, /href="https:\/\/github\.com\/drugi-obieg\/vianney\/issues"/);
   assert.match(install, /To update, remove the old version first\./);
 });
@@ -173,6 +180,7 @@ test('the install page shows the device that opens it: a computer, Android or an
   for (const name of ['desktop', 'android', 'ios']) assert.ok(css.includes(`html[data-platform="${name}"] .platform:not([data-for="${name}"])`), `${name}: the others are hidden`);
   assert.deepEqual([...install.matchAll(/<div class="platform" data-for="(\w+)">/g)].map((m) => m[1]), ['desktop', 'android', 'ios'], 'the blocks, a computer first (all show when there is no script)');
   assert.match(install, /<a href="\?platform=desktop">Computer<\/a> · <a href="\?platform=android">Android<\/a> · <a href="\?platform=ios">iPhone<\/a>/, 'links that work without a script');
+  assert.match(install, /<p class="note platform-other">/);
   const android = platformBlock(install, 'android');
   const ios = platformBlock(install, 'ios');
   assert.ok(android && ios, 'both blocks are found');
@@ -208,7 +216,9 @@ test('the links into the extension use its pinned ID, and only the real site may
   assert.match(extension.id, /^[a-p]{32}$/);
   assert.ok(has(`extension/${extension.settings}`), `extension/${extension.settings} exists`);
   assert.ok(manifest.options_page === extension.settings || manifest.options_page.endsWith(extension.settings));
-  assert.match(install, /chrome-extension:\/\/\{\{ site\.data\.extension\.id \}\}\/\{\{ site\.data\.extension\.settings \}\}#log"/, 'Activity opens the log');
+  assert.match(read('_includes/pages/install.html'), /assign activity_url = 'chrome-extension:\/\/' \| append: site\.data\.extension\.id \| append: '\/' \| append: site\.data\.extension\.settings \| append: '#log'/, 'Activity opens the log');
+  assert.match(install, /<a href="\{\{ activity_url \}\}">Activity<\/a>/);
+  assert.match(install, /<a href="\{\{ settings_url \}\}">Tweak settings<\/a>/);
   assert.match(optionsHtml, /<section class="pane" id="log"/, 'and #log is a page of the settings');
   const open = manifest.web_accessible_resources.filter((r) => r.resources.includes('src/options/options.html'));
   assert.equal(open.length, 1);
@@ -223,8 +233,11 @@ test('the Features page: the options of every feature are HTML of the real setti
   const blocks = new Set();
   for (const f of features) {
     assert.match(f.id, /^[a-z][a-z-]*$/, 'an id is a clean anchor');
-    for (const k of ['title', 'sub', 'home', 'icon', 'color']) assert.ok(f[k], `${f.id}: ${k}`);
-    assert.ok(words(f.sub.replace('%n', '44')) <= 9 && words(f.home.replace('%n', '44')) <= 6, `${f.id}: short texts`);
+    for (const k of ['icon', 'color']) assert.ok(f[k], `${f.id}: ${k}`);
+    const words_en = en.features[f.id];
+    for (const k of ['title', 'sub', 'home']) assert.ok(words_en && words_en[k], `${f.id}: ${k} in _data/i18n/en.json`);
+    assert.ok(words(words_en.sub.replace('{n}', '44')) <= 9 && words(words_en.home.replace('{n}', '44')) <= 6, `${f.id}: short texts`);
+    assert.ok(!/^\s*(title|sub|home):/m.test(read('_data/features.yml')), 'the texts are in the catalogs, not in features.yml');
     assert.ok((f.opts || []).length >= 1, `${f.id}: options on the left`);
     assert.ok((f.view || []).length >= 1 || f.rule === 'true', `${f.id}: a preview on the right (or the rule)`);
     for (const slug of f.opts || []) { blocks.add(slug); assert.ok(options[slug] && options[slug].html && options[slug].alt.length > 10, `${slug}: HTML and a description in _data/options.json`); }
@@ -233,18 +246,21 @@ test('the Features page: the options of every feature are HTML of the real setti
       pictures.add(slug);
       for (const scheme of ['light', 'dark']) assert.ok(has(`assets/features/${slug}-${scheme}.webp`), `${slug}-${scheme}.webp`);
       const sh = shots[slug];
-      assert.ok(sh && sh.width >= 200 && sh.height >= 60 && sh.alt && sh.alt.length > 10, `${slug}: size and description in _data/shots.json`);
+      assert.ok(sh && sh.width >= 200 && sh.height >= 60 && !('alt' in sh), `${slug}: size in _data/shots.json`);
+      assert.ok(en.shots[slug] && en.shots[slug].alt.length > 10, `${slug}: description in _data/i18n/en.json`);
     }
   }
   assert.ok(features.some((f) => f.experimental === 'true' && f.id === 'images'));
   const files = readdirSync(new URL('assets/features/', root)).filter((n) => n.endsWith('.webp'));
   assert.deepEqual(files.sort(), [...pictures].flatMap((p) => [`${p}-dark.webp`, `${p}-light.webp`]).sort(), 'no picture without a feature, none missing: only YouTube is a picture');
   assert.deepEqual(Object.keys(shots).sort(), [...pictures].sort());
+  assert.deepEqual(Object.keys(en.shots).sort(), [...pictures].sort(), 'a description for each picture, in the catalog');
+  assert.deepEqual(Object.keys(en.features).sort(), features.map((f) => f.id).sort(), 'a text for each feature, in the catalog');
   assert.deepEqual(Object.keys(options).sort(), [...blocks].sort(), 'no block without a feature');
   assert.ok(files.reduce((n, f) => n + statSync(new URL(`assets/features/${f}`, root)).size, 0) <= 1500 * 1024, 'the pictures stay modest');
-  assert.ok(Buffer.byteLength(read('_data/options.json')) <= 160 * 1024, 'and so do the blocks');
+  assert.ok(Buffer.byteLength(read('_data/options/en.json')) <= 160 * 1024, 'and so do the blocks');
   // the page: one section per feature; the options one under the other on the left, the first picture on the right, the others under the options
-  assert.match(featuresPage, /options_css: true/, 'the page asks for the CSS of the blocks');
+  assert.match(featuresRoot, /options_css: true/, 'the page asks for the CSS of the blocks');
   assert.match(layout, /\{%- if page\.options_css %\}\s*<link rel="stylesheet" href="\{\{ '\/assets\/options-view\.css' \| relative_url \}\}">/);
   assert.match(featuresPage, /<section class="feature" id="\{\{ f\.id \}\}">/);
   assert.ok(featuresPage.indexOf('{%- if f.rule %}') < featuresPage.indexOf('for slug in f.opts') && featuresPage.indexOf('for slug in f.opts') < featuresPage.indexOf('for slug in f.view'), 'the rule first (it is the first of the waterfall), then the options, then the preview');
@@ -256,7 +272,8 @@ test('the Features page: the options of every feature are HTML of the real setti
   const item = read('_includes/feature-item.html');
   assert.match(item, /<figure class="xopt \{\{ include\.side \}\}\{\{ include\.drop \}\}"[^>]*role="img" aria-label="\{\{ o\.alt \| escape \}\}">\{\{ o\.html \}\}<\/figure>/, 'a block is text in a figure that has a description');
   assert.match(item, /<source media="\(prefers-color-scheme: dark\)" srcset="[^"]*-dark\.webp[^>]*width="\{\{ shot\.dark\.width \| default: shot\.width \}\}" height="\{\{ shot\.dark\.height \| default: shot\.height \}\}"/, 'a picture has its dark one and the room of both');
-  assert.match(item, /width="\{\{ shot\.width \}\}" height="\{\{ shot\.height \}\}"[^>]*alt="\{\{ shot\.alt \| escape \}\}"/);
+  assert.match(item, /width="\{\{ shot\.width \}\}" height="\{\{ shot\.height \}\}"[^>]*alt="\{\{ site\.data\.i18n\[page\.lang\]\.shots\[include\.slug\]\.alt \| escape \}\}"/, 'the description is the page language\'s own');
+  assert.match(item, /site\.data\.options\[page\.lang\]\[include\.slug\] \| default: site\.data\.options\.en\[include\.slug\]/, 'a block in the language of the page, English where there is none');
   assert.match(siteCss, /\.feature-body \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/, 'two columns');
   assert.match(siteCss, /\.feature-body \.left \{ grid-column: 1; \}\s*\.feature-body \.right \{ grid-column: 2; grid-row: 1 \/ span var\(--span, 1\); \}/);
   assert.ok(!/\.feature-body \.opts|display: contents|position: sticky/.test(siteCss.slice(siteCss.indexOf('.feature-body {'), siteCss.indexOf('figure.rule-card pre'))), 'no pictures flowing in two columns any more, nothing sticky');
@@ -319,11 +336,11 @@ test('the Rules feature shows one rule in the real format: its slug, its word li
 test('the numbers on the site are the rules of the extension: the count comes from the rule files, and every rule is in exactly one block, switched as the shipped settings have it', () => {
   const real = siteRules();
   assert.equal(rulesData.count, real.count);
-  for (const f of features) for (const text of [f.sub, f.home]) assert.ok(!/\b\d+\b/.test(text), `${f.id}: a number on the site is written as %n`);
-  assert.ok(features.find((f) => f.id === 'rules').sub.includes('%n'), 'the Features page names the number of rules');
-  assert.equal(features.find((f) => f.id === 'rules').home, 'Applies text-based configurable rules', 'the home page does not name it');
-  assert.match(index, /f\.home \| replace: '%n', site\.data\.rules\.count/);
-  assert.match(featuresPage, /f\.sub \| replace: '%n', site\.data\.rules\.count/);
+  for (const f of features) for (const text of [en.features[f.id].sub, en.features[f.id].home]) assert.ok(!/\b\d+\b/.test(text), `${f.id}: a number on the site is written as {n}`);
+  assert.ok(en.features.rules.sub.includes('{n}'), 'the Features page names the number of rules');
+  assert.equal(en.features.rules.home, 'Applies text-based configurable rules', 'the home page does not name it');
+  assert.match(index, /t\.features\[f\.id\]\.home \| replace: ph_n, site\.data\.rules\.count/);
+  assert.match(featuresPage, /t\.features\[f\.id\]\.sub \| replace: ph_n, site\.data\.rules\.count/);
   const group = { belief: ['belief'], anticatholic: ['anticatholic'], swearing: ['speech'], people: ['people'], purity: ['purity'], leisure: ['leisure'], media: ['pictures'] };
   const parsed = parseRules(['vianney.en.rules', 'vianney.media.en.rules'].map((f) => read(`extension/rules/${f}`)).join('\n\n'));
   assert.deepEqual(parsed.errors, []);
@@ -353,11 +370,11 @@ test('the home page is short: a sentence about the extension, one quotation, one
   assert.ok(!/lang="fr"|Sermon|sermon|\bFrench\b|« /.test(index), 'English only');
   assert.match(index, /St\. Jean-Marie Vianney/);
   assert.match(index, /<div class="group-title">What it does<\/div>/);
-  assert.match(index, /href="\{\{ '\/features\.html' \| relative_url \}\}#\{\{ f\.id \}\}"/, 'every row leads to its feature');
-  assert.match(index, /\{\{ f\.home \| replace: /);
+  assert.match(index, /href="\{\{ features_url \| relative_url \}\}#\{\{ f\.id \}\}"/, 'every row leads to its feature');
+  assert.match(index, /\{\{ t\.features\[f\.id\]\.home \| replace: /);
   // the rows sit under "What it does": each is a verb phrase that finishes "It ..." (Hides ..., Applies ..., Lets you ...)
-  for (const f of features) assert.match(f.home, /^[A-Z][a-z]+s\b/, `${f.id}: "${f.home}" must start with a verb that follows "It"`);
-  assert.ok(features.some((f) => /Removes Shorts/.test(f.home)));
+  for (const f of features) assert.match(en.features[f.id].home, /^[A-Z][a-z]+s\b/, `${f.id}: "${en.features[f.id].home}" must start with a verb that follows "It"`);
+  assert.ok(features.some((f) => /Removes Shorts/.test(en.features[f.id].home)));
   for (const w of ['Pictures and sound', 'Gemini Nano', 'Try it', 'Where it looks', 'Rules', 'Plan']) assert.ok(!(index + install).includes(w), w);
   // the name and the icon are in the sidebar of a desktop, so the block with them is there for a phone only (and for readers without the layout)
   assert.match(layout, /<header class="pane-head hero">\s*<img class="app-icon"[^>]*>\s*<h1>\{\{ site\.title \}\}<\/h1>\s*<\/header>/, 'the hero is the icon and the name: no line under it');
@@ -393,7 +410,7 @@ test('the quotations have no coloured edge', () => {
 });
 
 test('only the background and the icons are credited, at the bottom of the window of the home page', () => {
-  assert.match(index, /^credits: true$/m);
+  assert.match(indexRoot, /^credits: true$/m);
   assert.match(layout, /\{%- if page\.credits %\}\s*\{% include credits\.html %\}/);
   assert.ok(layout.indexOf('</article>') < layout.indexOf('include credits.html'), 'after the page, inside the window');
   assert.match(creditsInclude, /Background: <a href="https:\/\/de\.wikipedia\.org\/wiki\/Tr%C3%A8s_Riches_Heures">Très Riches Heures du duc de Berry<\/a> \(public domain\)/);
@@ -457,7 +474,7 @@ test('the website may ask the extension for one thing: whether it is there; and 
 });
 
 test('on a phone the pages are at the foot of every page too, built from the same list as the sidebar, and only there', () => {
-  assert.match(layout, /<nav class="foot-nav" aria-label="Pages">/);
+  assert.match(layout, /<nav class="foot-nav" aria-label="\{\{ t\.layout\.pages \| escape \}\}">/);
   const foot = layout.slice(layout.indexOf('<nav class="foot-nav"'), layout.indexOf('</nav>', layout.indexOf('<nav class="foot-nav"')));
   assert.match(foot, /for item in site\.data\.nav/, 'the same data as the sidebar: a new page is in both');
   assert.match(foot, /class="nav-item"/, 'the rows are the rows of the list, and the script slides them in the same way');

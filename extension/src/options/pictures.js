@@ -7,6 +7,7 @@ import { picStatusInfo, picStatsLines } from '../core/picinfo.js';
 import { flagAtFor } from '../core/sensitivity.js';
 import { probeGpu } from '../ai/kev-gpu.js';
 import { TARGET } from '../shared/target.js';
+import { t } from '../shared/i18n.js';
 
 /**
  * @param {{$: Function, h: Function, help: Function, getSettings: () => object, update: (fn: Function) => Promise<void>, getPack: () => object}} deps
@@ -48,13 +49,14 @@ export function createPictures({ $, h, help, getSettings, update, getPack }) {
     sel.textContent = '';
     for (const m of PIC_MODELS) {
       const i = infos.get(m.id);
-      sel.append(h('option', { value: m.id }, `${m.name} · ${i.size}${i.id === 'ready' || i.id === 'error' ? '' : ' (not downloaded)'}`));
+      const downloaded = i.id === 'ready' || i.id === 'error';
+      sel.append(h('option', { value: m.id }, downloaded ? t('{name} · {size}', { name: m.name, size: i.size }) : t('{name} · {size} (not downloaded)', { name: m.name, size: i.size })));
     }
     sel.value = current;
     const note = $('pic-model-note');
     if (note) {
       const i = infos.get(current);
-      note.textContent = i && i.id !== 'ready' && i.id !== 'error' ? 'This model is not downloaded yet: download it below, or thumbnails are left alone.' : '';
+      note.textContent = i && i.id !== 'ready' && i.id !== 'error' ? t('This model is not downloaded yet: download it below, or thumbnails are left alone.') : '';
     }
   }
 
@@ -66,16 +68,16 @@ export function createPictures({ $, h, help, getSettings, update, getPack }) {
     let granted = false;
     try { granted = await asked; } catch (e) {
       try { granted = await chrome.permissions.contains({ origins: [...PIC_HOST_PERMISSIONS] }); } catch (e2) { /* keep the first reason */ }
-      if (!granted) ui.notes[model.id] = `Could not ask for permission: ${(e && e.message) || e}`;
+      if (!granted) ui.notes[model.id] = t('Could not ask for permission: {reason}', { reason: (e && e.message) || e });
     }
     if (!granted) {
-      ui.notes[model.id] = ui.notes[model.id] || `${model.name} is downloaded from huggingface.co. Without that permission nothing was downloaded.`;
+      ui.notes[model.id] = ui.notes[model.id] || t('{name} is downloaded from huggingface.co. Without that permission nothing was downloaded.', { name: model.name });
       paintModels(true);
       return;
     }
     const { set } = chooseSet(model, ui.gpu || {});
     const r = await send('pic-download', { model: model.id, set });
-    if (!r || r.ok === false || r.error) ui.notes[model.id] = r && r.error === 'busy' ? 'Another model is being downloaded: wait for it, or cancel it.' : `The download could not start: ${(r && r.error) || 'no answer'}`;
+    if (!r || r.ok === false || r.error) ui.notes[model.id] = r && r.error === 'busy' ? t('Another model is being downloaded: wait for it, or cancel it.') : t('The download could not start: {reason}', { reason: (r && r.error) || t('no answer') });
     await refresh();
   }
 
@@ -89,7 +91,7 @@ export function createPictures({ $, h, help, getSettings, update, getPack }) {
     else if (id === 'delete-yes') {
       ui.confirm[model.id] = false;
       const r = await send('pic-delete', { model: model.id });
-      if (r && r.error) ui.notes[model.id] = `Could not delete: ${r.error}`;
+      if (r && r.error) ui.notes[model.id] = t('Could not delete: {reason}', { reason: r.error });
     }
     await refresh();
   }
@@ -115,9 +117,9 @@ export function createPictures({ $, h, help, getSettings, update, getPack }) {
         return el;
       });
       const article = h('article', { class: `model tone-${info.tone}`, 'data-model': model.id, 'data-state': info.id },
-        h('div', { class: 'head' }, h('strong', {}, info.title), h('span', { class: 'pill-state' }, info.label), help(info.explain, `About ${info.title}`)),
+        h('div', { class: 'head' }, h('strong', {}, info.title), h('span', { class: 'pill-state' }, info.label), help(info.explain, t('About {title}', { title: info.title }))),
         h('p', { class: 'lede' }, info.lede),
-        h('p', { class: 'facts' }, info.detail ? `${info.facts} Runs as: ${info.detail}.` : info.facts),
+        h('p', { class: 'facts' }, info.detail ? t('{facts} Runs as: {way}.', { facts: info.facts, way: info.detail }) : info.facts),
         h('div', { class: 'btn-row' }, ...buttons, info.progress ? bar : null, info.progress ? progressText : null),
         h('p', { class: 'note' }, info.note),
       );
@@ -138,8 +140,8 @@ export function createPictures({ $, h, help, getSettings, update, getPack }) {
 
   function histogram(counts) {
     const max = Math.max(1, ...counts);
-    const box = h('span', { class: 'hist', role: 'img', 'aria-label': 'How many pictures got each score, from 0 on the left to 1 on the right (a logarithmic scale)' });
-    counts.forEach((n, i) => box.append(h('i', { style: `height:${n ? Math.max(8, Math.round(100 * Math.log(1 + n) / Math.log(1 + max))) : 0}%`, title: `${(i / 20).toFixed(2)} to ${((i + 1) / 20).toFixed(2)}: ${n}` })));
+    const box = h('span', { class: 'hist', role: 'img', 'aria-label': t('How many pictures got each score, from 0 on the left to 1 on the right (a logarithmic scale)') });
+    counts.forEach((n, i) => box.append(h('i', { style: `height:${n ? Math.max(8, Math.round(100 * Math.log(1 + n) / Math.log(1 + max))) : 0}%`, title: t('{from} to {to}: {n}', { from: (i / 20).toFixed(2), to: ((i + 1) / 20).toFixed(2), n }) })));
     return box;
   }
 
@@ -153,14 +155,14 @@ export function createPictures({ $, h, help, getSettings, update, getPack }) {
       const lines = picStatsLines({ model, stats: ui.stats, levels });
       if (!lines.length) continue;
       any = true;
-      const reset = h('button', { class: 'small', type: 'button', 'data-reset': model.id }, 'Start again');
+      const reset = h('button', { class: 'small', type: 'button', 'data-reset': model.id }, t('Start again'));
       reset.addEventListener('click', async () => { await send('pic-stats-reset', { model: model.id }); await fetchStatus(); paintStats(); });
       box.append(h('article', { class: 'model tone-ok', 'data-stats': model.id },
         h('div', { class: 'head' }, h('strong', {}, model.name), reset),
         ...lines.map((l) => h('div', { class: 'stat-line', 'data-category': l.category }, h('span', {}, l.text), histogram(l.histogram))),
       ));
     }
-    if (!any) box.append(h('p', { class: 'note' }, 'Nothing yet. Choose a model, download it, and browse YouTube: each thumbnail that is looked at is counted here.'));
+    if (!any) box.append(h('p', { class: 'note' }, t('Nothing yet. Choose a model, download it, and browse YouTube: each thumbnail that is looked at is counted here.')));
   }
 
   async function refresh() {
@@ -188,13 +190,15 @@ export function createPictures({ $, h, help, getSettings, update, getPack }) {
   async function testFile(file) {
     const model = picModel(modelSetting(getSettings()));
     const r = await send('pic-test', { model: model.id, image: await jpegOf(file) });
-    if (!r || !r.ok) return [h('div', { class: 'r' }, `${model.name}: ${r && r.error === 'unavailable' ? 'not downloaded yet (see the picture model rows above)' : `failed: ${(r && r.error) || 'no answer'}`}`)];
+    if (!r || !r.ok) return [h('div', { class: 'r' }, r && r.error === 'unavailable'
+      ? t('{name}: not downloaded yet (see the picture model rows above)', { name: model.name })
+      : t('{name}: failed: {reason}', { name: model.name, reason: (r && r.error) || t('no answer') }))];
     const pct = (x) => Math.round(x * 100) + '%';
     const levels = levelsOf();
     return r.results.map((x) => h('div', { class: 'r' + (x.p >= (levels[x.category] === undefined ? 0.5 : levels[x.category]) ? ' f' : '') },
-      h('strong', {}, `${model.short}: ${x.category === 'gore' ? 'gory' : 'indecent'} ${pct(x.p)}`),
-      ` · every label: ${Object.entries(x.scores || {}).map(([k, v]) => `${k} ${pct(v)}`).join(', ')}`,
-      x.ms ? ` · ${(x.ms / 1000).toFixed(2)} s` : '',
+      h('strong', {}, x.category === 'gore' ? t('{model}: gory {percent}', { model: model.short, percent: pct(x.p) }) : t('{model}: indecent {percent}', { model: model.short, percent: pct(x.p) })),
+      ` · ${t('every label: {labels}', { labels: Object.entries(x.scores || {}).map(([k, v]) => `${k} ${pct(v)}`).join(', ') })}`,
+      x.ms ? ` · ${t('{seconds} s', { seconds: (x.ms / 1000).toFixed(2) })}` : '',
     ));
   }
 

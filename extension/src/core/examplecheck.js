@@ -15,6 +15,7 @@
 // Pure: the models are reached through the `ask` function that the caller passes in, so the counting is tested in Node with a stand-in model.
 import { Engine } from './engine.js';
 import { splitLine } from './rules.js';
+import { t, tn } from '../shared/i18n.js';
 
 export const MODEL_NAMES = { kev: 'Kev-0.6B' };
 const SURFACES = ['feed-card', 'related', 'watch-meta', 'comment', 'subtitles'];
@@ -141,49 +142,55 @@ export function modelsSeen(results) {
   return [...seen].map((m) => MODEL_NAMES[m] || m);
 }
 
-/** One line of the report: what the words said, what the models said, and the verdict. */
+/** One line of the report: what the words said, what the models said, and the verdict. It is finished text, in the language that is set. */
 export function describeLine(l) {
-  const parts = [`words ${pct(l.pWords)}${l.flaggedByWords ? ' (flags)' : ''}`];
+  const parts = [l.flaggedByWords ? t('words {p} (flags)', { p: pct(l.pWords) }) : t('words {p}', { p: pct(l.pWords) })];
   const answered = l.asked && (l.via === 'model' || l.via === 'lexicon+model');
   if (answered) {
     const steps = l.answers.flatMap((a) => (a.steps || []).filter((s) => s.p !== null).map((s) => `${MODEL_NAMES[s.model] || s.model} ${pct(s.p)}`));
-    parts.push(`models ${pct(l.pModels)}${steps.length ? ` (${steps.join(', ')})` : ''}`);
+    parts.push(steps.length ? t('models {p} ({steps})', { p: pct(l.pModels), steps: steps.join(', ') }) : t('models {p}', { p: pct(l.pModels) }));
   } else if (l.asked || l.modelError) {                 // asked, and nobody could answer: the verdict stays with the words
-    const failed = l.answers.flatMap((a) => (a.steps || []).filter((s) => s.p === null && s.error).map((s) => `${MODEL_NAMES[s.model] || s.model}: ${s.error}`));
-    parts.push(`models could not answer (${failed.length ? failed.join('; ') : l.modelError || 'no answer'})`);
-  } else parts.push('models not asked');
-  parts.push(l.flagged ? 'flagged' : 'not flagged');
-  if (l.vetoed) parts.push('the models overruled the word lists');
-  else if (l.via === 'lexicon+model') parts.push('the models confirmed the word lists');
+    const failed = l.answers.flatMap((a) => (a.steps || []).filter((s) => s.p === null && s.error).map((s) => `${MODEL_NAMES[s.model] || s.model}: ${s.error}`));   // the error texts come from the models: technical, left as they are
+    parts.push(t('models could not answer ({why})', { why: failed.length ? failed.join('; ') : l.modelError || t('no answer') }));
+  } else parts.push(t('models not asked'));
+  parts.push(l.flagged ? t('flagged') : t('not flagged'));
+  if (l.vetoed) parts.push(t('the models overruled the word lists'));
+  else if (l.via === 'lexicon+model') parts.push(t('the models confirmed the word lists'));
   const wrong = (l.kind === 'example' && !l.flagged) || (l.kind === 'spared' && l.flagged);
-  return `${wrong ? '✗' : '✓'} ${l.title}: ${parts.join(' · ')}`;
+  return t('{mark} {title}: {details}', { mark: wrong ? '✗' : '✓', title: l.title, details: parts.join(' · ') });
 }
 
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-
-/** What the models changed for one rule (or all), in words; says so when they changed nothing. */
-export function describeChanges(s) {
+/**
+ * What the models changed for one rule (or all), in words; says so when they changed nothing. `who` is the subject of the sentence: "The models" (in the language that is set)
+ * when there is none, or the name of a model.
+ */
+export function describeChanges(s, who) {
   const out = [];
-  if (s.gained) out.push(`flagged ${plural(s.gained, 'example', 'examples')} that the words missed (good)`);
-  if (s.cleared) out.push(`cleared ${plural(s.cleared, 'spared line', 'spared lines')} that the words flagged (good)`);
-  if (s.lost) out.push(`cleared ${plural(s.lost, 'example', 'examples')} that the words flagged (bad)`);
-  if (s.added) out.push(`flagged ${plural(s.added, 'spared line', 'spared lines')} that the words left alone (bad)`);
-  return out.length ? `The models ${out.join(', ')}.` : 'The models changed nothing.';
+  if (s.gained) out.push(tn('flagged {n} example that the words missed (good)', 'flagged {n} examples that the words missed (good)', s.gained));
+  if (s.cleared) out.push(tn('cleared {n} spared line that the words flagged (good)', 'cleared {n} spared lines that the words flagged (good)', s.cleared));
+  if (s.lost) out.push(tn('cleared {n} example that the words flagged (bad)', 'cleared {n} examples that the words flagged (bad)', s.lost));
+  if (s.added) out.push(tn('flagged {n} spared line that the words left alone (bad)', 'flagged {n} spared lines that the words left alone (bad)', s.added));
+  const subject = who || t('The models');
+  return out.length ? t('{who} {changes}.', { who: subject, changes: out.join(', ') }) : t('{who} changed nothing.', { who: subject });
 }
 
 /** The heading line of a rule: "God's name in vain: examples flagged 1 of 2 by words, 2 of 2 with the models; spared lines flagged 0 of 2 by words, 0 of 2 with the models. The models flagged 1 example that the words missed (good)." */
 export function describeRule(s) {
-  return `${s.name}: examples flagged ${s.exFlaggedWords} of ${s.examples} by words, ${s.exFlagged} of ${s.examples} with the models; spared lines flagged ${s.spFlaggedWords} of ${s.spared} by words, ${s.spFlagged} of ${s.spared} with the models. ${describeChanges(s)}`;
+  return t('{name}: examples flagged {exWords} of {examples} by words, {ex} of {examples} with the models; spared lines flagged {spWords} of {spared} by words, {sp} of {spared} with the models. {changes}', {
+    name: t(s.name), // i18n-dynamic: the name of a rule (rules/*.rules)
+    exWords: s.exFlaggedWords, ex: s.exFlagged, examples: s.examples, spWords: s.spFlaggedWords, sp: s.spFlagged, spared: s.spared, changes: describeChanges(s),
+  });
 }
 
-export function describeTotals(t, names = []) {
-  const who = names.length ? names.join(' and ') : 'the models';
+export function describeTotals(totals, names = []) {
+  const who = names.length ? names.reduce((a, b) => t('{a} and {b}', { a, b })) : t('the models');
   const plur = names.length !== 1;                      // "Kev-0.6B was asked ... it added", but "the models were asked ... they added"
-  const cap = who[0].toUpperCase() + who.slice(1);
+  const cap = names.length ? who[0].toUpperCase() + who.slice(1) : t('The models');
+  const asked = { who: cap, n: totals.asked, total: totals.examples + totals.spared };
   return [
-    `Examples (should be flagged): ${t.exFlaggedWords} of ${t.examples} flagged by the word lists alone, ${t.exFlagged} of ${t.examples} with ${who}.`,
-    `Spared lines (should be left alone): ${t.spFlaggedWords} of ${t.spared} flagged by the word lists alone, ${t.spFlagged} of ${t.spared} with ${who}.`,
-    `${cap} ${plur ? 'were' : 'was'} asked about ${t.asked} of ${t.examples + t.spared} lines (the word lists decide the rest).`,
-    describeChanges(t).replace(/^The models/, cap),
+    t('Examples (should be flagged): {words} of {total} flagged by the word lists alone, {models} of {total} with {who}.', { words: totals.exFlaggedWords, models: totals.exFlagged, total: totals.examples, who }),
+    t('Spared lines (should be left alone): {words} of {total} flagged by the word lists alone, {models} of {total} with {who}.', { words: totals.spFlaggedWords, models: totals.spFlagged, total: totals.spared, who }),
+    plur ? t('{who} were asked about {n} of {total} lines (the word lists decide the rest).', asked) : t('{who} was asked about {n} of {total} lines (the word lists decide the rest).', asked),
+    describeChanges(totals, cap),
   ];
 }

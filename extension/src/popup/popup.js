@@ -6,6 +6,7 @@ import { parseRules } from '../core/rules.js';
 import { formatDuration, isDue } from '../core/breaktimer.js';
 import { addToList } from '../core/lists.js';
 import { censor } from '../core/censor.js';
+import { t, N_, initLanguage, applyDocument, language, languageTag } from '../shared/i18n.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -23,8 +24,8 @@ function h(tag, props = {}, ...kids) {
 }
 
 // What the Settings tab offers: [label, path in the settings]
-const HIDE = [['Shorts', ['cleanup', 'shorts']], ['Games', ['cleanup', 'games']], ['Movies & TV', ['cleanup', 'movies']], ['Explore section', ['cleanup', 'explore']], ['More from YouTube', ['cleanup', 'more']], ['Suggestions & banners', ['cleanup', 'banners']]];
-const CHECK = [['Lists and search results', ['surfaces', 'feed']], ['Recommended videos', ['surfaces', 'related']], ['Video page', ['surfaces', 'watchMeta']], ['Comments', ['surfaces', 'comments']], ['Subtitles', ['surfaces', 'subtitles']]];
+const HIDE = [[N_('Shorts'), ['cleanup', 'shorts']], [N_('Games'), ['cleanup', 'games']], [N_('Movies & TV'), ['cleanup', 'movies']], [N_('Explore section'), ['cleanup', 'explore']], [N_('More from YouTube'), ['cleanup', 'more']], [N_('Suggestions & banners'), ['cleanup', 'banners']]];
+const CHECK = [[N_('Lists and search results'), ['surfaces', 'feed']], [N_('Recommended videos'), ['surfaces', 'related']], [N_('Video page'), ['surfaces', 'watchMeta']], [N_('Comments'), ['surfaces', 'comments']], [N_('Subtitles'), ['surfaces', 'subtitles']]];
 
 let settings;
 let log = [];
@@ -47,13 +48,13 @@ function switchRow(label, path) {
   return h('div', { class: 'row' }, h('span', { class: 'label' }, label), h('label', { class: 'switch' }, input, h('span', { class: 'knob' })));
 }
 
-function stepperRow(label, path, unit, { min, max, step }) {
+function stepperRow(label, path, format, { min, max, step }) {
   const value = h('span', { class: 'value' });
-  const show = () => { value.textContent = `${read(path)} ${unit}`; };
+  const show = () => { value.textContent = format(read(path)); };
   const move = async (d) => { await write(path, Math.min(max, Math.max(min, Number(read(path)) + d * step))); show(); };
   show();
   return h('div', { class: 'row' }, h('span', { class: 'label' }, label), value,
-    h('div', { class: 'stepper' }, h('button', { type: 'button', 'aria-label': `Less: ${label}`, onclick: () => move(-1) }, '−'), h('button', { type: 'button', 'aria-label': `More: ${label}`, onclick: () => move(1) }, '+')));
+    h('div', { class: 'stepper' }, h('button', { type: 'button', 'aria-label': t('Less: {label}', { label }), onclick: () => move(-1) }, '−'), h('button', { type: 'button', 'aria-label': t('More: {label}', { label }), onclick: () => move(1) }, '+')));
 }
 
 const group = (title, rows) => [h('div', { class: 'group-title' }, title), h('div', { class: 'group' }, rows)];
@@ -62,11 +63,11 @@ function renderSettings() {
   const box = $('settings');
   box.textContent = '';
   box.classList.toggle('off', !settings.enabled);
-  if (isDue(breakState, settings.brk)) box.append(h('div', { class: 'callout' }, 'Time for a break.'));
+  if (isDue(breakState, settings.brk)) box.append(h('div', { class: 'callout' }, t('Time for a break.')));
   box.append(
-    ...group('Hide', HIDE.map(([l, p]) => switchRow(l, p))),
-    ...group('Check', CHECK.map(([l, p]) => switchRow(l, p))),
-    ...group('Break reminder', [switchRow('Reminders', ['brk', 'enabled']), stepperRow('Remind after', ['brk', 'afterMinutes'], 'min', { min: 15, max: 480, step: 15 })]),
+    ...group(t('Hide'), HIDE.map(([l, p]) => switchRow(t(l), p))), // i18n-dynamic
+    ...group(t('Check'), CHECK.map(([l, p]) => switchRow(t(l), p))), // i18n-dynamic
+    ...group(t('Break reminder'), [switchRow(t('Reminders'), ['brk', 'enabled']), stepperRow(t('Remind after'), ['brk', 'afterMinutes'], (n) => t('{n} min', { n }), { min: 15, max: 480, step: 15 })]),
   );
 }
 
@@ -74,29 +75,29 @@ const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.get
 const flaggedToday = () => log.filter((e) => e.t >= today() && e.flagged && e.flagged.length).length;
 
 function renderStatus() {
-  $('status').textContent = settings.enabled ? `${flaggedToday()} flagged today` : 'Off';
+  $('status').textContent = settings.enabled ? t('{n} flagged today', { n: flaggedToday() }) : t('Off');
   $('enabled').checked = settings.enabled;
 }
 
 function renderActivity() {
   const box = $('activity');
   box.textContent = '';
-  box.append(...group('Today', [
-    h('div', { class: 'row' }, h('span', { class: 'label' }, 'Flagged'), h('span', { class: 'value' }, String(flaggedToday()))),
-    h('div', { class: 'row' }, h('span', { class: 'label' }, 'Watch time'), h('span', { class: 'value' }, breakState ? formatDuration(breakState.accumSeconds) : '–')),
+  box.append(...group(t('Today'), [
+    h('div', { class: 'row' }, h('span', { class: 'label' }, t('Flagged')), h('span', { class: 'value' }, String(flaggedToday()))),
+    h('div', { class: 'row' }, h('span', { class: 'label' }, t('Watch time')), h('span', { class: 'value' }, breakState ? formatDuration(breakState.accumSeconds) : '–')),
   ]));
   const only = h('input', { type: 'checkbox', checked: flaggedOnly });
   only.addEventListener('change', () => { flaggedOnly = only.checked; renderActivity(); });
-  box.append(...group('Recent', [h('div', { class: 'row' }, h('span', { class: 'label' }, 'Flagged only'), h('label', { class: 'switch' }, only, h('span', { class: 'knob' })))]));
+  box.append(...group(t('Recent'), [h('div', { class: 'row' }, h('span', { class: 'label' }, t('Flagged only')), h('label', { class: 'switch' }, only, h('span', { class: 'knob' })))]));
   const items = [...log].reverse().filter((e) => !flaggedOnly || (e.flagged && e.flagged.length)).slice(0, 8);
   const list = h('div', { class: 'group' });
-  if (!items.length) list.append(h('div', { class: 'empty' }, flaggedOnly ? 'Nothing flagged yet.' : 'No activity yet.'));
+  if (!items.length) list.append(h('div', { class: 'empty' }, flaggedOnly ? t('Nothing flagged yet.') : t('No activity yet.')));
   for (const e of items) {
     const flagged = e.flagged && e.flagged.length;
-    const time = new Date(e.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const time = new Date(e.t).toLocaleTimeString(language() === 'en' ? [] : languageTag(), { hour: '2-digit', minute: '2-digit' });
     const entry = h('div', { class: 'entry' },
-      h('div', { class: 'title' }, censor(e.title || '(no title)')),
-      h('div', { class: 'meta' }, `${time}${e.n > 1 ? ` · seen ${e.n}×` : ''}${flagged ? ' · ' + e.flagged.map((id) => names[id] || id).join(', ') : ''}`));
+      h('div', { class: 'title' }, censor(e.title || t('(no title)'))),
+      h('div', { class: 'meta' }, [time, e.n > 1 ? t('seen {n}×', { n: e.n }) : '', flagged ? e.flagged.map((id) => (names[id] ? t(names[id]) : id)).join(', ') : ''].filter(Boolean).join(' · '))); // i18n-dynamic: the name of a rule comes from its rule file
     // "Allow" is the answer to a false alarm, and a false alarm is usually the channel's, not one video's: so the channel is offered next to the video
     const acts = h('div', { class: 'acts' });
     const offer = (label, key, value) => {
@@ -105,18 +106,18 @@ function renderActivity() {
         settings = mergeSettings(settings);
         settings.lists = addToList(settings.lists, key, value);
         await saveSettings(settings);
-        btn.textContent = 'Added';
+        btn.textContent = t('Added');
         btn.disabled = true;
       });
       acts.append(btn);
     };
-    if (/^[\w-]{11}$/.test(e.id || '')) offer(flagged ? 'Allow video' : 'Block video', flagged ? 'allowVideos' : 'denyVideos', e.id);
-    if (e.channel && e.surface !== 'comment') offer(flagged ? 'Allow channel' : 'Block channel', flagged ? 'allowChannels' : 'denyChannels', e.channel);
+    if (/^[\w-]{11}$/.test(e.id || '')) offer(flagged ? t('Allow video') : t('Block video'), flagged ? 'allowVideos' : 'denyVideos', e.id);
+    if (e.channel && e.surface !== 'comment') offer(flagged ? t('Allow channel') : t('Block channel'), flagged ? 'allowChannels' : 'denyChannels', e.channel);
     if (acts.children.length) entry.append(acts);
     list.append(entry);
   }
   box.append(list);
-  box.append(h('div', { class: 'group-title' }, ''), h('div', { class: 'group' }, h('div', { class: 'row' }, h('button', { class: 'pill', type: 'button', onclick: () => openOptions('#log') }, 'Open Activity'))));
+  box.append(h('div', { class: 'group-title' }, ''), h('div', { class: 'group' }, h('div', { class: 'row' }, h('button', { class: 'pill', type: 'button', onclick: () => openOptions('#log') }, t('Open Activity')))));
 }
 
 function openOptions(hash) {
@@ -134,6 +135,8 @@ function showTab(name) {
 
 async function init() {
   settings = await loadSettings();
+  await initLanguage(settings.language);   // before anything is drawn: the page's own markup, then every text built below
+  applyDocument();
   ({ log = [], breakState = null } = await chrome.storage.local.get(['log', 'breakState']));
   try { names = Object.fromEntries(parseRules(settings.rulesText != null ? settings.rulesText : await loadDefaultRulesText()).rules.map((r) => [r.id, r.name])); } catch (e) { names = {}; }
 
@@ -147,7 +150,13 @@ async function init() {
     if (area !== 'local') return;
     if (changes.log) { log = changes.log.newValue || []; renderStatus(); if (!$('activity').hidden) renderActivity(); }
     if (changes.breakState) { breakState = changes.breakState.newValue || null; renderSettings(); if (!$('activity').hidden) renderActivity(); }
-    if (changes.settings) { settings = mergeSettings(changes.settings.newValue); renderStatus(); renderSettings(); }
+    if (changes.settings) {
+      const was = settings.language;
+      settings = mergeSettings(changes.settings.newValue);
+      if (settings.language === was) { renderStatus(); renderSettings(); return; }
+      // the language was changed on the settings page: say everything again in the new one
+      initLanguage(settings.language).then(() => { applyDocument(); renderStatus(); renderSettings(); if (!$('activity').hidden) renderActivity(); });
+    }
   });
 }
 

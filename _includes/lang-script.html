@@ -37,7 +37,7 @@
     if (target) {
       params.delete('lang');
       var rest = params.toString();
-      location.replace(target.getAttribute('href') + (rest ? '?' + rest : '') + location.hash);
+      location.replace(new URL(target.href, location.href).pathname + (rest ? '?' + rest : '') + location.hash);   // the path only: the alternates are absolute (for the search engines), a preview on another host stays on its host
     }
   }
   // a language picked in the list is remembered (a link to the page in that language does the rest)

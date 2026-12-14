@@ -1,0 +1,165 @@
+{
+ "site": {
+  "description": "目と耳を守るというアルスの司祭の精神にならった、YouTube向けのローカルなルール型コンテンツフィルターです。"
+ },
+ "layout": {
+  "skip": "本文へ移動",
+  "search": "検索",
+  "search_label": "ページやセクションを探す",
+  "pages": "ページ",
+  "back": "戻る",
+  "forward": "進む",
+  "download": "ダウンロード",
+  "language": "言語",
+  "credits": "背景：<a href=\"https://de.wikipedia.org/wiki/Tr%C3%A8s_Riches_Heures\">Très Riches Heures du duc de Berry</a>（パブリックドメイン）。アイコン：<a href=\"https://lucide.dev\">Lucide</a>（ISC）。"
+ },
+ "nav": {
+  "home": {
+   "title": "理念"
+  },
+  "features": {
+   "title": "機能",
+   "heading": "機能",
+   "about": "非表示にできるもの。"
+  },
+  "install": {
+   "title": "インストール",
+   "heading": "インストール",
+   "about": "デスクトップ版のChrome、Edge、Brave向け。"
+  },
+  "source": {
+   "title": "ソースコード"
+  }
+ },
+ "pages": {
+  "home": {
+   "description": "カトリック的でない内容を、単語リストとローカルAIモデル（Kev-0.6B）で非表示にし、YouTubeのおすすめを自分で管理できる、YouTube向けの無料のブラウザー拡張機能です。"
+  },
+  "features": {
+   "description": "Vianneyが非表示にできるもの。"
+  },
+  "install": {
+   "description": "Vianney Content Blockerを、コンピューターのChrome、Edge、Brave、Firefoxに、AndroidのBraveまたはFirefoxに、iPhoneのSafariにインストールします。"
+  }
+ },
+ "home": {
+  "intro": "Vianney Content Blockerは、YouTube向けの無料のブラウザー拡張機能です。カトリック的でない内容を、単語リストと<em>ローカル</em>のAIモデル（Kev-0.6B）で非表示にし、YouTubeのおすすめを自分で管理できるようにします。",
+  "quote": "私たちは目を節制しなければなりません。好奇心から何も見ないこと、<br>また、悪い思いにつながりかねないさまざまなものも見ないことです。",
+  "quote_by": "聖ヨハネ・マリア・ビアンネ、悔悛について",
+  "what": "できること"
+ },
+ "features": {
+  "hide": {
+   "title": "非表示",
+   "sub": "検出した動画・コメント・おすすめを、見る前に非表示",
+   "home": "検出した動画とコメントを非表示にします"
+  },
+  "rules": {
+   "title": "ルール",
+   "sub": "{n}件のルール、プレーンテキスト",
+   "home": "テキストで設定できるルールを使います"
+  },
+  "sensitivity": {
+   "title": "しきい値",
+   "sub": "ルールごとに独自のしきい値",
+   "home": "ルールごとのしきい値を設定できます"
+  },
+  "subtitles": {
+   "title": "字幕",
+   "sub": "検出した語をミュートまたはスキップ",
+   "home": "検出した語をミュートします"
+  },
+  "clean-up": {
+   "title": "画面の整理",
+   "sub": "Shorts、ゲーム、映画とテレビなど",
+   "home": "Shorts、ゲーム、映画とテレビを取り除きます"
+  },
+  "break-reminder": {
+   "title": "休憩リマインダー",
+   "sub": "休むようすすめる動画やコメント",
+   "home": "休憩をすすめます"
+  },
+  "images": {
+   "title": "画像",
+   "sub": "サムネイルを、このコンピューター上で判定",
+   "home": "サムネイルをチェックします"
+  },
+  "on-device-ai": {
+   "title": "オンデバイスAI",
+   "sub": "何もコンピューターの外に出ません",
+   "home": "ローカルAIモデルで判定します"
+  }
+ },
+ "features_page": {
+  "experimental": "実験的",
+  "rule_heading": "1つのルールの実際の記述"
+ },
+ "shots": {
+  "break-card": {
+   "alt": "動画の横に並ぶ、おすすめ動画の一覧。2番目が休憩リマインダーで、動画の形に描かれています。画像とチャンネル画像は聖ヨハネ・マリア・ビアンネの肖像、チャンネル名は「Vianney Content Blocker」、休憩をすすめる素直なタイトルがあり、再生回数の場所に「Watching for 1 hour 7 minutes」と表示されています。"
+  },
+  "break-comment": {
+   "alt": "動画の下、2つのコメントのあいだに、「Vianney Content Blocker」のコメントがあります。画像は聖ヨハネ・マリア・ビアンネの肖像で、どれだけ視聴したかと、今が休憩によいタイミングであることが書かれています。"
+  },
+  "cleanup-sidebar": {
+   "alt": "「画面の整理」をオンにしたYouTubeのサイドバー。「Home」「Subscriptions」「You」「History」が残り、「Shorts」、「Explore」セクション、「More from YouTube」は消えています。"
+  },
+  "comment-blur": {
+   "alt": "動画の下の3つのコメント。2番目は神の名を感嘆の言葉として使っているため、ぼかされていて、その上に理由と「Show」ボタンが表示されています。"
+  },
+  "media-tiles": {
+   "alt": "画像が判定されたおすすめ動画。1つは黒いタイル、もう1つはぼかされていて、それぞれ検出したルールと「Show」ボタンが付いています。タイトルはそのまま残っています。"
+  },
+  "related-dim": {
+   "alt": "動画の横に並ぶ、おすすめ動画の一覧。2本は薄く表示され、検出したルール「Occult and New Age」と「Fortune telling」のラベルが付いています。"
+  },
+  "subtitles-mask": {
+   "alt": "動画の下部と字幕。ルールが検出した語が、ブロックで伏せられています。"
+  }
+ },
+ "js": {
+  "nothing_matches": "一致するものはありません。",
+  "copied": "コピーしました",
+  "copy_failed": "Chromeでは、ウェブサイトからChrome自身のページを開けません。新しいタブを開き、{address}と入力してEnterキーを押してください。"
+ },
+ "install": {
+  "chrome_store": "Chrome ウェブストア",
+  "open": "開く",
+  "version": "バージョン{version}",
+  "kb": "{kb} KB",
+  "download": "ダウンロード",
+  "checksum": "チェックサム",
+  "copy_sha": "SHA-256をコピー",
+  "steps": "手順",
+  "step1": "<a href=\"chrome://extensions\" data-copy=\"chrome://extensions\" data-hint=\"{hint}\">chrome://extensions</a>を開く",
+  "hint_chrome": "Chromeでは、ウェブサイトからChrome自身のページを開けないため、アドレスをコピーしました。新しいタブを開き、{key}を押して貼り付け、Enterキーを押してください。",
+  "step2": "「デベロッパー モード」をオンにする",
+  "step3": "zipファイルをそのページにドロップする",
+  "step4": "1日ほどたったら、<a href=\"{activity_url}\">アクティビティ</a>を確認する",
+  "step5": "<a href=\"{settings_url}\">設定を調整</a>し、<a href=\"https://github.com/drugi-obieg/vianney/issues\">問題を報告</a>する",
+  "update_note": "更新するには、先に古いバージョンを削除してください。",
+  "firefox": "Firefox",
+  "signed": "Mozillaが署名済み",
+  "add_firefox": "Firefoxに追加",
+  "brave_desktop": "お使いのBraveは、広告とトラッカーを標準でブロックします（設定、Shields）。この拡張機能は広告を取り除きません。ご自身で避けると決めたものを非表示にします。",
+  "brave_android": "Android版Brave",
+  "brave_only": "Brave BetaまたはNightlyのみ",
+  "a1": "Google PlayからBrave BetaまたはNightlyを入手する",
+  "a2": "<a href=\"brave://flags/#brave-android-extensions\" data-copy=\"brave://flags/#brave-android-extensions\" data-hint=\"{hint}\">brave://flags/#brave-android-extensions</a>を開いて有効にし、再起動する",
+  "hint_brave": "ウェブサイトからBrave自身のページは開けないため、アドレスをコピーしました。アドレスバーに貼り付けてください。",
+  "a3": "ダウンロードしたファイルを展開し、brave://extensionsを開いて「デベロッパー モード」をオンにする",
+  "a4": "「パッケージ化されていない拡張機能を読み込む」を選び、展開したフォルダーを指定する",
+  "android_note": "通常版のBraveには、Androidではまだ拡張機能がありません。これらの手順は、スマートフォンではまだ試していません。",
+  "brave_note": "Braveは広告とトラッカーを標準でブロックします（設定、Brave Shieldsとプライバシー、トラッカーと広告のブロック）。この拡張機能は広告を取り除きません。ご自身で避けると決めたものを非表示にします。",
+  "firefox_android": "Android版Firefox",
+  "not_published": "まだ公開されていません",
+  "mozilla_signs": "先にMozillaの署名が必要です",
+  "chrome_android": "Android版Chromeには拡張機能がありません。",
+  "ios_title": "iPhoneとiPad",
+  "safari": "Safari",
+  "get_app": "アプリを入手",
+  "no_app": "アプリはまだApp Storeにありません",
+  "ios_note": "単語でフィルターします：タイトル、チャンネル、字幕。画像のチェックは、iPhone版にはまだありません。",
+  "other": "別の端末ですか？<a href=\"?platform=desktop\">コンピューター</a> · <a href=\"?platform=android\">Android</a> · <a href=\"?platform=ios\">iPhone</a>"
+ }
+}

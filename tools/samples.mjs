@@ -14,8 +14,11 @@ import { readSample, writeSample } from '../extension/src/core/rules.js';
 import { isStored } from '../extension/src/core/stored.js';
 
 const root = new URL('../', import.meta.url);
-export const RULE_FILES = ['extension/rules/vianney.en.rules', 'extension/rules/vianney.media.en.rules'];
-export const LEXICON_FILES = readdirSync(new URL('extension/lexicon/', root)).filter((f) => f.endsWith('.txt')).sort().map((f) => `extension/lexicon/${f}`);
+// Every rule file and word list of the extension, whatever its language (vianney.de.rules, lexicon/de/…): a language added later is covered without a change here.
+const walk = (dir, ext) => readdirSync(new URL(dir, root), { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))
+  .flatMap((e) => (e.isDirectory() ? walk(`${dir}${e.name}/`, ext) : e.name.endsWith(ext) ? [`${dir}${e.name}`] : []));
+export const RULE_FILES = walk('extension/rules/', '.rules');
+export const LEXICON_FILES = walk('extension/lexicon/', '.txt');
 export const FILES = [...RULE_FILES, ...LEXICON_FILES];
 const SAMPLE = /^(\s+)(example|spared):\s*(.*?)\s*$/;
 const ENTRY = /^(\s*)(\d*\.?\d+\s*\|\s*)(.+?)\s*$/;                  // a word-list line: `weight | entry` (a comment starts with #, so it never matches)

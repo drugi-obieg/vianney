@@ -1,0 +1,4 @@
+{%- comment -%}The address of a page in a language. Parameters: page (home, features, install), lang (a code of _data/languages.yml; the language of the page that is drawn when it is not given). English is the root of the site, every other language has its own folder: /de/, /de/install.html. Capture it: {% capture u %}{% include page-url.html page="install" %}{% endcapture %}{%- endcomment -%}
+{%- assign _page = include.page -%}
+{%- assign _lang = include.lang | default: page.lang | default: 'en' -%}
+{%- if _lang == 'en' -%}{%- if _page == 'home' -%}/{%- else -%}/{{ _page }}.html{%- endif -%}{%- else -%}{%- if _page == 'home' -%}/{{ _lang }}/{%- else -%}/{{ _lang }}/{{ _page }}.html{%- endif -%}{%- endif -%}

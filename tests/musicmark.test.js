@@ -36,11 +36,11 @@ test('the option: off until switched on (the one switch that stays off in the se
   for (const k of ['shorts', 'games', 'movies', 'explore', 'more', 'banners', 'shortsAsVideos']) assert.equal(CLEANUP_DEFAULTS[k], true, k);
   const html = read('extension/src/options/options.html');
   const cleanup = html.slice(html.indexOf('id="cleanup"'), html.indexOf('id="ai"'));
-  assert.match(cleanup, /<div class="label">Music videos <span data-help="[^"]*note[^"]*official artist[^"]*"><\/span><\/div><div class="control"><label class="switch"><input type="checkbox" id="cl-music">/);
+  assert.match(cleanup, /<div class="label"><span data-i18n>Music videos<\/span> <span data-help="[^"]*note[^"]*official artist[^"]*" data-i18n-attr="data-help"><\/span><\/div><div class="control"><label class="switch"><input type="checkbox" id="cl-music">/);
   const js = read('extension/src/options/options.js');
   assert.match(js, /'banners', 'music'\]/, 'bound with the others');
   assert.match(js, /key === 'music' \? settings\.cleanup\.music === true : settings\.cleanup\[key\] !== false/, 'the one that is off by default');
-  assert.match(js, /mark: "YouTube's music mark"/, 'the Activity page says what a mark is');
+  assert.match(js, /mark: N_\("YouTube's music mark"\)/, 'the Activity page says what a mark is');
   const feed = read('extension/src/content/feed.js');
   assert.match(feed, /if \(s\.cleanup && s\.cleanup\.music === true && meta\.music\) return \{ action: 'hide', reason: 'Music video', via: 'mark' \};/);
   assert.ok(feed.indexOf("listed === 'allow'") < feed.indexOf('s.cleanup.music'), 'a video or channel on the allow list is never hidden for being music');

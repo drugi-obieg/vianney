@@ -198,7 +198,7 @@ class Env:
         if shipped:
             self.settings(debug=True)
         else:
-            self.settings(debug=True, media={'enabled': False}, ruleEnabled={})
+            self.settings(debug=True, media={'enabled': False}, ruleEnabled={}, language='en')   # English, whatever the language of the machine that runs the test (a phone emulation does not carry --accept-lang)
 
     def open_page(self, url, ready_js, timeout=25):
         s = Session().__enter__()
@@ -951,6 +951,7 @@ def scenario_mobile(env):
     Measured in a phone emulation on the real site (research/mobile.md); the cards of the mobile site are <ytm-...> elements that the card finder was never told about."""
     print('\n== mobile site: cards, titles and channels, the rules, Clean up, the video page (phone emulation, German)')
     env.reset(shipped=True)
+    env.settings(language='en')   # the emulated phone asks for German, and the extension follows the browser: these checks read the English texts
     env.settings(debug=True, subtitles={'autoCaptions': False}, cleanup=clean())
     manifest = json.load(open(os.path.join(EXT_DIR, 'manifest.json'), encoding='utf-8'))
     scripts = manifest['content_scripts']
@@ -1045,6 +1046,7 @@ def scenario_break_mobile(env):
     (a finger has no hover, so they are always there) and a tap on them opens the menu; "Dismiss" takes the item away and moves the next reminder out."""
     print('\n== break on the mobile site: the card in the list, the three dots, the menu by a tap')
     env.reset(shipped=True)
+    env.settings(language='en')   # the emulated phone asks for German, and the extension follows the browser: these checks read the English texts
     env.settings(debug=True, subtitles={'autoCaptions': False}, cleanup=clean())
     HOST = '[data-vianney-ui^="break-"]'
     due = lambda: env.storage_set(breakState={'periodKey': 'session', 'accumSeconds': 4000, 'lastPlayMs': int(time.time() * 1000), 'nextDueSeconds': 60})
@@ -1084,6 +1086,7 @@ def scenario_comments_mobile(env):
     As in scenario_comments the TEXT of a comment is replaced in the page and the extension's real code judges it."""
     print('\n== mobile site: comments (the teaser of the top comment, the sheet of all comments)')
     env.reset(shipped=True)
+    env.settings(language='en')   # the emulated phone asks for German, and the extension follows the browser: these checks read the English texts
     env.settings(debug=True, subtitles={'autoCaptions': False}, surfaces=dict(SURFACES_ALL))
     p = phone_page('/watch?v=dQw4w9WgXcQ', wait=7)
     have = wait_for(p, "!!document.querySelector('comments-entry-point-teaser-view-model')", 15)
@@ -1162,6 +1165,7 @@ def scenario_player_mobile(env):
     of the video are read, a flagged span of them mutes the video, and what the captions show on the screen is masked."""
     print('\n== mobile site: the player (the next video, captions, muting, masking)')
     env.reset(shipped=True)
+    env.settings(language='en')   # the emulated phone asks for German, and the extension follows the browser: these checks read the English texts
     env.settings(debug=True, subtitles={'autoCaptions': False})
     p = phone_page('/watch?v=dQw4w9WgXcQ', wait=8)
     sn = wait_for(p, "document.querySelector('video') ? 1 : 0", 15)
@@ -1189,6 +1193,7 @@ def scenario_player_mobile(env):
 
     # flagged captions: the same pipeline as the desktop scenario, on the mobile player
     env.reset(shipped=True)
+    env.settings(language='en')   # the emulated phone asks for German, and the extension follows the browser: these checks read the English texts
     env.settings(debug=True, subtitles={'autoCaptions': False})
     p = phone_page('/watch?v=dQw4w9WgXcQ', wait=8)
     for _ in range(30):
@@ -1644,7 +1649,7 @@ def scenario_media_options(env):
     page = o.eval("document.getElementById('media').innerText")
     check('the section has no sound settings, no votes, no "Chrome\'s own model", and no "Accuracy & fallback" block', not any(w in page for w in ('Audio', 'Gemini', 'Chrome\'s own', 'votes', 'Accuracy', 'refusal')), page[:300])
     marked = o.eval("[...document.querySelectorAll('#rule-list .rule-row')].filter(r => r.querySelector('.pill.exp')).map(r => r.querySelector('.title').textContent)")
-    check('the two picture rules are listed and marked experimental', len(marked) == 2 and all('picture model' in m for m in marked), str(marked))
+    check('the two picture rules are listed and marked experimental', len(marked) == 2 and sorted(m.replace('Experimental', '') for m in marked) == ['Gore in thumbnails', 'Indecent pictures'], str(marked))
     summary = o.eval("document.getElementById('rules-summary').textContent")
     enabled = rule_count('enabled')
     check('while the feature is off, the rule count says that those rules are inactive', f'{enabled} of {rule_count()} on' in summary and 'inactive until Images is on' in summary, summary)
@@ -2090,6 +2095,9 @@ def scenario_site(env):
         print('   (SITE_URL is not set: skipped)')
         return
     base = base.rstrip('/') + '/'
+    _s = Session().__enter__()                      # a language that an earlier run left in the browser's storage would send the English pages elsewhere
+    _s.call('Storage.clearDataForOrigin', {'origin': '{u.scheme}://{u.netloc}'.format(u=urlparse(base)), 'storageTypes': 'local_storage'})
+    _s.__exit__(None, None, None)
 
     def phone(width=390, height=844, scheme='light'):
         s = Session().__enter__()
@@ -2362,6 +2370,55 @@ def scenario_site(env):
         s.__exit__(None, None, None)
     else:
         print(f'   (the manifest of {EXT_DIR} does not name {u.scheme}://{u.hostname}/*: the clicks on the links into the extension are skipped; see the docstring)')
+
+
+    # ---- the language of the site: ?lang= and the browser's languages choose, a choice is remembered, and every language has its pages
+    print('   -- languages')
+    import re
+    from urllib.parse import urlparse as _up
+    origin = '{u.scheme}://{u.netloc}'.format(u=_up(base))
+    def fresh():
+        s = Session().__enter__()
+        s.call('Emulation.setDeviceMetricsOverride', {'width': 1100, 'height': 800, 'deviceScaleFactor': 1, 'mobile': False})
+        s.call('Storage.clearDataForOrigin', {'origin': origin, 'storageTypes': 'local_storage'})
+        return s
+    s = fresh()
+    s.goto(base + 'install.html', wait=1.2)
+    check('an English page stays English when the browser asks for English', s.eval("location.pathname") == '/install.html' and s.eval("document.documentElement.lang") == 'en', s.eval("location.pathname"))
+    alts = s.eval("[...document.querySelectorAll('link[rel=alternate][hreflang]')].map((l) => [l.hreflang, new URL(l.href).pathname])")
+    check('it names the same page in the 17 languages, and x-default', len(alts) == 18 and ['x-default', '/install.html'] in alts and ['pt-BR', '/br/install.html'] in alts and ['zh-Hans', '/zh/install.html'] in alts, json.dumps(alts))
+    s.goto(base + 'install.html?lang=de&month=3', wait=1.6)
+    check('?lang=de goes to the German page and keeps the rest of the address', s.eval("location.pathname + location.search") == '/de/install.html?month=3' and s.eval("document.documentElement.lang") == 'de', s.eval("location.href"))
+    check('and the choice is remembered', s.eval("localStorage.getItem('vianney-lang')") == 'de')
+    s.goto(base + 'features.html', wait=1.6)
+    check('a remembered choice takes the English page of another address to the German one', s.eval("location.pathname") == '/de/features.html', s.eval("location.pathname"))
+    s.eval("document.querySelector('.sidebar details.langs a[data-set-lang=en]').click()")
+    time.sleep(1.2)
+    check('the list of languages: English is chosen again, and stays', s.eval("location.pathname") == '/features.html' and s.eval("localStorage.getItem('vianney-lang')") == 'en', s.eval("location.pathname"))
+    s.goto(base + 'install.html', wait=1.2)
+    check('English chosen on purpose is not sent away by the browser either', s.eval("location.pathname") == '/install.html')
+    s.__exit__(None, None, None)
+    s = fresh()
+    s.call('Emulation.setUserAgentOverride', {'userAgent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36', 'acceptLanguage': 'pt-BR,pt;q=0.9,en;q=0.8'})
+    s.goto(base + 'install.html', wait=1.6)
+    check('a browser that asks for Brazilian Portuguese gets /br/', s.eval("location.pathname") == '/br/install.html' and s.eval("document.documentElement.lang") == 'pt-BR', s.eval("location.pathname + ' ' + navigator.languages"))
+    s.__exit__(None, None, None)
+    for code, tag, direction in [('de', 'de', 'ltr'), ('fr', 'fr', 'ltr'), ('pl', 'pl', 'ltr'), ('br', 'pt-BR', 'ltr'), ('es', 'es', 'ltr'), ('it', 'it', 'ltr'), ('ru', 'ru', 'ltr'), ('tr', 'tr', 'ltr'), ('el', 'el', 'ltr'), ('ar', 'ar', 'rtl'), ('tl', 'tl', 'ltr'), ('zh', 'zh-Hans', 'ltr'), ('ko', 'ko', 'ltr'), ('ja', 'ja', 'ltr'), ('ro', 'ro', 'ltr'), ('pt', 'pt-PT', 'ltr')]:
+        for width in (1100, 412):
+            s = fresh()
+            s.call('Emulation.setDeviceMetricsOverride', {'width': width, 'height': 800, 'deviceScaleFactor': 1, 'mobile': width < 600})
+            for page, ready in (('', ".intro"), ('features.html', '.feature'), ('install.html', '.platform')):
+                s.goto(f'{base}{code}/{page}', wait=1.0)
+                info = s.eval("({lang: document.documentElement.lang, dir: document.documentElement.dir, over: document.documentElement.scrollWidth - document.documentElement.clientWidth, path: location.pathname, title: document.title, h1: (document.querySelector('.pane-head h1, .pane-head.hero h1') || {}).textContent || '', words: document.querySelector('.pane').innerText.length, rtl: !!document.querySelector('.sidebar') })")
+                ok = info['lang'] == tag and info['dir'] == direction and info['path'].startswith(f'/{code}/') and info['over'] <= 1 and info['words'] > 100
+                check(f'{code}{"/" + page if page else "/"} at {width}: its language and direction, its own address, no sideways overflow', ok, json.dumps(info, ensure_ascii=False))
+                if page == '' and width == 1100:
+                    en_intro = None
+                    intro = s.eval("document.querySelector('.intro').textContent")
+                    check(f'{code}: the home sentence is not the English one', 'free browser extension' not in intro and 'Vianney' in intro, intro[:120])
+            s.__exit__(None, None, None)
+    s = fresh()
+    s.__exit__(None, None, None)
 
 
 # Counts the frames in which a card with the searched words was really painted: it samples in a timeout that runs right after
@@ -3019,7 +3076,7 @@ def scenario_pictures_ui(env):
         env.ctrl.eval("chrome.storage.local.set({log: [{surface: 'thumbnail', id: 'dQw4w9WgXcQ', title: 'A harmless video', channel: 'Some channel', ps: {nsfw_pictures: 0.91}, flagged: ['nsfw_pictures'], uncertain: [], action: 'blackout', via: 'classifier', model: 'adamcodd-vit-384', n: 1, t: Date.now(), t0: Date.now()}]})")
         o.goto(f'chrome-extension://{env.ext}/src/options/options.html#log', wait=2)
         item = wait_for(o, "(() => { const li = document.querySelector('#log-list li'); return li ? li.textContent : ''; })()", 20, 0.3)
-        check('the Activity row names the picture model, the rule, the action and the score', 'AdamCodd ViT' in item and 'Indecent pictures (picture model)' in item and 'Black out' in item and '91%' in item, str(item))
+        check('the Activity row names the picture model, the rule, the action and the score', 'AdamCodd ViT' in item and 'Indecent pictures' in item and 'Black out' in item and '91%' in item, str(item))
         wrong = o.eval("(() => { const b = document.querySelector('#log-list button[data-wrong]'); return b ? [b.textContent, b.dataset.wrong] : null; })()")
         check('it has the button "This was wrong" next to the allow buttons', wrong == ['This was wrong', 'no'], str(wrong))
         check('(the button is clicked)', click(o, '#log-list button[data-wrong]'))
@@ -3183,7 +3240,103 @@ def scenario_defaults(env):
         p.__exit__(None, None, None)
 
 
-SCENARIOS = {'smoke': scenario_smoke, 'feed': scenario_feed, 'slider': scenario_slider, 'break': scenario_break,
+def scenario_i18n(env):
+    """The extension in every language: the settings page (words, direction, no sideways overflow on a phone), the popup, the break reminder on YouTube, and the choice of
+    the language. Needs the catalogs (extension/src/i18n/<code>.js) to be complete: a text without a translation is a failed check."""
+    print('\n== i18n: the settings page, the pop-up and the break reminder in each of the 17 languages')
+    LANGS = [('de', 'de', 'ltr'), ('fr', 'fr', 'ltr'), ('pl', 'pl', 'ltr'), ('br', 'pt-BR', 'ltr'), ('es', 'es', 'ltr'), ('it', 'it', 'ltr'), ('ru', 'ru', 'ltr'), ('tr', 'tr', 'ltr'),
+             ('el', 'el', 'ltr'), ('ar', 'ar', 'rtl'), ('tl', 'tl', 'ltr'), ('zh', 'zh-Hans', 'ltr'), ('ko', 'ko', 'ltr'), ('ja', 'ja', 'ltr'), ('ro', 'ro', 'ltr'), ('pt', 'pt-PT', 'ltr')]
+    for code, tag, direction in LANGS:
+        env.reset()
+        env.settings(language=code)
+        for width, label in ((1100, 'desktop'), (412, 'phone')):
+            o = Session().__enter__()
+            o.call('Emulation.setDeviceMetricsOverride', {'width': width, 'height': 900, 'deviceScaleFactor': 1, 'mobile': width < 600})
+            try:
+                o.goto(f'chrome-extension://{env.ext}/src/options/options.html', wait=2)
+                wait_for(o, "document.querySelectorAll('#rule-list .rule-row').length > 50", 20)
+                info = o.eval("({lang: document.documentElement.lang, dir: document.documentElement.dir, rows: document.querySelectorAll('#rule-list .rule-row').length, select: document.getElementById('language').value, over: document.documentElement.scrollWidth - window.innerWidth})")
+                check(f'{code} {label}: the page is {tag}, {direction}, and has drawn its {rule_count()} rules', info['lang'] == tag and info['dir'] == direction and info['rows'] == rule_count() and info['select'] == code, json.dumps(info))
+                check(f'{code} {label}: nothing sticks out sideways', info['over'] <= 1, str(info['over']))
+                if label == 'desktop':
+                    first = o.eval("document.querySelector('#rule-list .rule-row .name, #rule-list .rule-row .title') ? document.querySelector('#rule-list .rule-row .name, #rule-list .rule-row .title').textContent : ''")
+                    check(f'{code}: the first rule is named in the language, not in English', bool(first) and first not in ('Lewdness and immodesty',) and first != '', first)
+                    if direction == 'rtl':
+                        side = o.eval("(() => { const r = document.querySelector('.sidebar').getBoundingClientRect(); return r.left > window.innerWidth / 2; })()")
+                        check(f'{code}: the sidebar is on the right of a right-to-left page', side is True)
+            finally:
+                o.__exit__(None, None, None)
+    # the texts of the pages against the catalog: nothing that the page shows is missing from it
+    o = Session().__enter__()
+    o.call('Emulation.setDeviceMetricsOverride', {'width': 1100, 'height': 900, 'deviceScaleFactor': 1, 'mobile': False})
+    try:
+        for code, tag, direction in LANGS:
+            env.settings(language=code)
+            o.goto(f'chrome-extension://{env.ext}/src/options/options.html', wait=2)
+            wait_for(o, "document.querySelectorAll('#rule-list .rule-row').length > 50", 20)
+            res = o.eval(f"""(() => {{ const out = {{}}; window.__k = null;
+              import(chrome.runtime.getURL('src/i18n/{code}.js')).then((mod) => {{
+                const cat = mod.default;
+                const els = [...document.querySelectorAll('[data-i18n]')];
+                const miss = [...new Set(els.map((e) => e.dataset.i18nSrc).filter((k) => k && !(k in cat)))];
+                const changed = els.filter((e) => e.dataset.i18nSrc && e.textContent.replace(/\\s+/g, ' ').trim() !== e.dataset.i18nSrc.replace(/\\s+/g, ' ').trim()).length;
+                window.__k = {{total: els.length, miss: miss.slice(0, 6), missCount: miss.length, changed}};
+              }});
+              return true; }})()""")
+            wait_for(o, "window.__k !== null", 10)
+            k = o.eval("window.__k")
+            check(f'{code}: every text of the settings page has a translation, and the page shows them', k['total'] > 60 and k['missCount'] == 0 and k['changed'] >= 0.8 * k['total'], json.dumps(k))
+    finally:
+        o.__exit__(None, None, None)
+    # the pop-up
+    env.reset()
+    env.settings(language='de')
+    o = Session().__enter__()
+    o.call('Emulation.setDeviceMetricsOverride', {'width': 400, 'height': 800, 'deviceScaleFactor': 1, 'mobile': False})
+    try:
+        o.goto(f'chrome-extension://{env.ext}/src/popup/popup.html', wait=2)
+        labels = o.eval("[...document.querySelectorAll('#settings .row .label')].map((e) => e.textContent)")
+        check('the pop-up speaks German (the switches are not the English ones)', len(labels) == 13 and 'Games' not in labels and 'Movies & TV' not in labels, str(labels))
+        check('and its page is German', o.eval("document.documentElement.lang") == 'de')
+    finally:
+        o.__exit__(None, None, None)
+    # the language is chosen on the settings page: it is stored, and the page is drawn again in it
+    env.reset()
+    o = Session().__enter__()
+    o.call('Emulation.setDeviceMetricsOverride', {'width': 1100, 'height': 900, 'deviceScaleFactor': 1, 'mobile': False})
+    try:
+        o.goto(f'chrome-extension://{env.ext}/src/options/options.html', wait=2)
+        wait_for(o, "document.querySelectorAll('#rule-list .rule-row').length > 50", 20)
+        check('the language starts as "automatic" and the page is English (the test browser asks for English)', o.eval("document.getElementById('language').value") == 'auto' and o.eval("document.documentElement.lang") == 'en')
+        o.eval("(() => { const s = document.getElementById('language'); s.value = 'it'; s.dispatchEvent(new Event('change', {bubbles: true})); })()")
+        wait_for(o, "document.documentElement.lang === 'it' && document.querySelectorAll('#rule-list .rule-row').length > 50", 20)
+        st = env.ctrl.eval("chrome.storage.local.get('settings').then((r) => r.settings)")
+        check('picking Italian stores it, and the page is drawn again in Italian', st.get('language') == 'it' and o.eval("document.getElementById('language').value") == 'it', json.dumps(st.get('language')))
+        o.eval("(() => { const s = document.getElementById('language'); s.value = 'auto'; s.dispatchEvent(new Event('change', {bubbles: true})); })()")
+        wait_for(o, "document.documentElement.lang === 'en'", 20)
+        check('and "automatic" goes back to the language of the browser', o.eval("document.documentElement.lang") == 'en')
+    finally:
+        o.__exit__(None, None, None)
+    # YouTube: the break reminder in German, with the channel name that no language changes
+    env.reset()
+    env.settings(language='de')
+    p = env.open_page('https://www.youtube.com/watch?v=dQw4w9WgXcQ', "!!document.querySelector('video') && document.querySelectorAll('#related yt-lockup-view-model').length > 4")
+    try:
+        env.storage_set(breakState={'periodKey': 'session', 'accumSeconds': 4000, 'lastPlayMs': int(time.time() * 1000), 'nextDueSeconds': 60})
+        wait_for(p, "document.documentElement.hasAttribute('data-vianney-armed')", 8)
+        for index in range(1, 8):
+            cmd(p, 'break', {'kind': 'video', 'index': index, 'title': 0, 'caption': 0})
+            if p.eval("!!document.querySelector('[data-vianney-ui=\"break-video\"]')"):
+                break
+        shown = p.eval("""(() => { const b = document.querySelector('[data-vianney-ui="break-video"]'); if (!b) return null; const r = b.shadowRoot; return {title: r.querySelector('.title').textContent, channel: r.querySelector('.channel').textContent, stats: r.querySelector('.stats').textContent, cap: r.querySelector('.cap') ? r.querySelector('.cap').textContent : '', label: b.getAttribute('aria-label') || ''}; })()""")
+        check('the break reminder on YouTube is German: its title, its caption and what it says about the time', bool(shown) and shown['title'] != "You've been watching for 1 hour 7 minutes. How about a BREAK?" and 'watching' not in shown['title'] and 'Watching' not in shown['stats'], json.dumps(shown, ensure_ascii=False))
+        check('and the channel is "Vianney Content Blocker" in every language', bool(shown) and shown['channel'] == 'Vianney Content Blocker', json.dumps(shown, ensure_ascii=False))
+    finally:
+        p.__exit__(None, None, None)
+        env.settings(language='en')   # leave the profile in English for the scenarios that run after this one
+
+
+SCENARIOS = {'i18n': scenario_i18n, 'smoke': scenario_smoke, 'feed': scenario_feed, 'slider': scenario_slider, 'break': scenario_break,
              'subtitles': scenario_subtitles, 'subtitles-masked': scenario_subtitles_masked, 'live-captions': scenario_live_captions, 'falsepos': scenario_falsepos, 'positives': scenario_positives, 'watchmeta': scenario_watchmeta, 'options': scenario_options,
              'searchflow': scenario_searchflow, 'hoverpreview': scenario_hoverpreview, 'media-options': scenario_media_options, 'media-thumbnails': scenario_media_thumbnails,
              'cleanup': scenario_cleanup, 'popup': scenario_popup, 'comments': scenario_comments, 'site': scenario_site, 'resets': scenario_resets, 'kev': scenario_kev, 'music': scenario_music, 'pictures': scenario_pictures, 'pictures-ui': scenario_pictures_ui, 'pictures-page': scenario_pictures_page, 'defaults': scenario_defaults, 'mobile': scenario_mobile, 'comments-mobile': scenario_comments_mobile, 'break-mobile': scenario_break_mobile, 'player-mobile': scenario_player_mobile, 'pictures-mobile': lambda env: scenario_pictures_page(env, mobile=True)}
@@ -3193,6 +3346,7 @@ if __name__ == '__main__':
     env = Env()
     print('extension id:', env.ext)
     env.reset()
+    env.settings(language='en')   # the language is never reset (a person's choice survives "Reset to defaults"): a profile that an earlier run left in German would make every text check fail
     try:
         for name in wanted:
             SCENARIOS[name](env)

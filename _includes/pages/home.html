@@ -1,0 +1,17 @@
+{%- comment -%}The Idea page, in the language of the page that includes it (page.lang). The texts are in _data/i18n/<language>.json, "home" and "features".{%- endcomment -%}
+{%- assign t = site.data.i18n[page.lang] -%}
+{%- comment -%}Liquid ends a variable at the first "}", so the placeholders of the catalog are written here once, in tags.{%- endcomment -%}
+{%- assign ph_n = '{n}' -%}
+{%- capture features_url %}{% include page-url.html page='features' %}{% endcapture -%}
+<p class="intro">{{ t.home.intro }}</p>
+<figure class="quote">
+  <blockquote>{{ t.home.quote }}</blockquote>
+  <figcaption>{{ t.home.quote_by }}</figcaption>
+</figure>
+
+<div class="group-title">{{ t.home.what }}</div>
+<div class="group">
+  {%- for f in site.data.features %}
+  <a class="row" href="{{ features_url | relative_url }}#{{ f.id }}"><span class="tile c-{{ f.color }}">{% include icon.html name=f.icon size=16 %}</span><div class="label"><span class="title">{{ t.features[f.id].home | replace: ph_n, site.data.rules.count }}{% if f.experimental %} <span class="pill exp">{{ t.features_page.experimental }}</span>{% endif %}</span></div><span class="chev">{% include icon.html name="chevron-right" size=16 %}</span></a>
+  {%- endfor %}
+</div>

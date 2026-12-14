@@ -5,6 +5,7 @@ import { parseJson3, buildSpans, findActive } from '../core/captions.js';
 import { listVerdict } from '../core/lists.js';
 import { setMuteLock } from './actions.js';
 import { onNavigated, onNavigating } from '../shared/nav.js';
+import { t, N_, direction } from '../shared/i18n.js';
 
 const getVideo = () => document.querySelector('video.html5-main-video') || document.querySelector('video');
 const currentVideoId = () => new URL(location.href).searchParams.get('v');
@@ -86,14 +87,16 @@ function createOverlay({ title, reason, onWatch, onLeave }) {
       button { font:600 14px system-ui, sans-serif; padding:9px 16px; border-radius:6px; border:1px solid #e3a0a5; background:transparent; color:#e3a0a5; cursor:pointer; }
       button.primary { background:#e3a0a5; color:#1a1210; }
     </style>
-    <div class="box" role="alertdialog" aria-label="Vianney Content Blocker">
+    <div class="box" role="alertdialog" aria-label="Vianney Content Blocker" dir="${direction()}">
       <div class="tag">Vianney Content Blocker</div>
       <h2></h2>
       <p class="why"></p>
-      <div class="row"><button class="primary leave">Leave</button><button class="watch">Watch anyway</button></div>
+      <div class="row"><button class="primary leave"></button><button class="watch"></button></div>
     </div>`;
   root.querySelector('h2').textContent = title;
   root.querySelector('.why').textContent = reason;
+  root.querySelector('.leave').textContent = t('Leave');
+  root.querySelector('.watch').textContent = t('Watch anyway');
   root.querySelector('.leave').addEventListener('click', onLeave);
   root.querySelector('.watch').addEventListener('click', onWatch);
   return host;
@@ -178,7 +181,7 @@ export class WatchGuard {
     if (this.listed === 'allow') return; // on the allow list: no check at all, not even of the subtitles
     if (this.listed === 'deny') {
       this.log({ surface: 'watch-meta', id: v.id, title: v.title, channel: v.author, ps: {}, flagged: [], uncertain: [], action: 'warn-overlay', via: 'list' });
-      this.showWarning({ title: 'Blocked by you', p: 1, flagAt: 1 }, 'This video or its channel is on your block list.');
+      this.showWarning({ title: N_('Blocked by you'), p: 1, flagAt: 1 }, t('This video or its channel is on your block list.'));
       return;
     }
     if (s.subtitles && s.subtitles.autoCaptions) this.enableCaptionsSoon();
@@ -208,8 +211,8 @@ export class WatchGuard {
       Object.assign(this.overlay.style, { top: r.top + 'px', left: r.left + 'px', width: r.width + 'px', height: r.height + 'px' });
     };
     this.overlay = createOverlay({
-      title: top.title,
-      reason: reason || `Flagged by “${top.title}” at ${Math.round(top.p * 100)}% confidence (threshold ${Math.round(top.flagAt * 100)}%).`,
+      title: t(top.title),   // i18n-dynamic: the name of a rule (rules/*.rules), or 'Blocked by you'
+      reason: reason || t('Flagged by “{title}” at {p}% confidence (threshold {flagAt}%).', { title: t(top.title), p: Math.round(top.p * 100), flagAt: Math.round(top.flagAt * 100) }),   // i18n-dynamic: the inner t() is the name of a rule
       onWatch: () => { this.removeOverlay(); const v = getVideo(); if (v) v.play().catch(() => {}); },
       onLeave: () => { this.removeOverlay(); if (history.length > 1) history.back(); else location.href = 'https://www.youtube.com/'; },
     });

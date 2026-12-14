@@ -5,6 +5,9 @@
   var root = document.documentElement;
   var nav = document.getElementById('nav');
   var search = document.getElementById('search');
+  // the texts the script writes: the page puts them in <script type="application/json" id="i18n"> in its language (the layout, from _data/i18n); English if that is missing
+  var words = { nothing_matches: 'Nothing matches.', copied: 'Copied', copy_failed: 'Chrome does not let a website open its own pages. Open a new tab, enter {address} and press Enter.' };
+  try { var given = JSON.parse(document.getElementById('i18n').textContent); for (var key in given) if (typeof given[key] === 'string') words[key] = given[key]; } catch (e) { /* English */ }
   var mobile = window.matchMedia('(max-width: 640px)');
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -13,7 +16,7 @@
     var items = Array.prototype.slice.call(nav.querySelectorAll('.nav-item'));
     var empty = document.createElement('div');
     empty.className = 'no-hit';
-    empty.textContent = 'Nothing matches.';
+    empty.textContent = words.nothing_matches;
     empty.hidden = true;
     nav.appendChild(empty);
     var norm = function (s) { return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
@@ -78,10 +81,10 @@
     var explain = function (copied) {
       if (!hint) return;
       if (copied) { hint.innerHTML = button.getAttribute('data-hint').replace('{key}', keys); return; }
-      hint.textContent = 'Chrome does not let a website open its own pages. Open a new tab, enter ' + button.getAttribute('data-copy') + ' and press Enter.';
+      hint.textContent = words.copy_failed.replace('{address}', button.getAttribute('data-copy'));
     };
     var done = function () {
-      button.textContent = 'Copied';
+      button.textContent = words.copied;
       setTimeout(function () { button.textContent = label; }, 1800);
       explain(true);
     };

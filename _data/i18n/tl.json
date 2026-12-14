@@ -1,0 +1,165 @@
+{
+ "site": {
+  "description": "Isang lokal na filter ng nilalaman para sa YouTube na batay sa mga panuntunan, ayon sa diwa ng Curé d'Ars sa pagbabantay ng mga mata at tainga."
+ },
+ "layout": {
+  "skip": "Lumaktaw sa nilalaman",
+  "search": "Maghanap",
+  "search_label": "Maghanap ng pahina o seksyon",
+  "pages": "Mga pahina",
+  "back": "Bumalik",
+  "forward": "Pasulong",
+  "download": "I-download",
+  "language": "Wika",
+  "credits": "Larawan sa likuran: <a href=\"https://de.wikipedia.org/wiki/Tr%C3%A8s_Riches_Heures\">Très Riches Heures du duc de Berry</a> (public domain). Mga icon: <a href=\"https://lucide.dev\">Lucide</a> (ISC)."
+ },
+ "nav": {
+  "home": {
+   "title": "Ideya"
+  },
+  "features": {
+   "title": "Mga tampok",
+   "heading": "Mga tampok",
+   "about": "Ang kaya nitong itago."
+  },
+  "install": {
+   "title": "I-install",
+   "heading": "I-install",
+   "about": "Para sa Chrome, Edge at Brave sa desktop."
+  },
+  "source": {
+   "title": "Source code"
+  }
+ },
+ "pages": {
+  "home": {
+   "description": "Isang libreng browser extension para sa YouTube na nagtatago ng nilalamang hindi Katoliko gamit ang mga listahan ng salita at isang lokal na modelo ng AI (Kev-0.6B), at hinahayaan kayong kontrolin ang inirerekomenda ng YouTube."
+  },
+  "features": {
+   "description": "Ang kayang itago ng Vianney."
+  },
+  "install": {
+   "description": "I-install ang Vianney Content Blocker sa Chrome, Edge, Brave o Firefox sa computer, sa Brave o Firefox sa Android, o sa Safari sa iPhone."
+  }
+ },
+ "home": {
+  "intro": "Ang Vianney Content Blocker ay isang libreng browser extension para sa YouTube. Itinatago nito ang nilalamang hindi Katoliko gamit ang mga listahan ng salita at isang <em>lokal</em> na modelo ng AI (Kev-0.6B), at hinahayaan kayong kontrolin ang inirerekomenda ng YouTube.",
+  "quote": "Dapat nating supilin ang ating mga mata: huwag tumingin sa anuman dahil sa pag-uusisa,<br>ni sa iba't ibang bagay na maaaring umakay sa atin sa ilang masasamang kaisipan.",
+  "quote_by": "San Jean-Marie Vianney, tungkol sa penitensya",
+  "what": "Ano ang ginagawa nito"
+ },
+ "features": {
+  "hide": {
+   "title": "Itago",
+   "sub": "Mga na-flag na video, komento at rekomendasyon, bago makita",
+   "home": "Itinatago ang na-flag na video at komento"
+  },
+  "rules": {
+   "title": "Mga panuntunan",
+   "sub": "{n} panuntunan, sa payak na teksto",
+   "home": "Naglalapat ng mga panuntunang nakabatay sa teksto"
+  },
+  "sensitivity": {
+   "title": "Sensitibidad",
+   "sub": "May sariling sensitibidad ang bawat panuntunan",
+   "home": "Hinahayaan kayong itakda ang sensitibidad"
+  },
+  "subtitles": {
+   "title": "Mga subtitle",
+   "sub": "I-mute o laktawan ang mga na-flag na salita",
+   "home": "Minu-mute ang mga na-flag na salita"
+  },
+  "clean-up": {
+   "title": "Paglilinis",
+   "sub": "Shorts, Mga laro, Mga pelikula at TV, at iba pa",
+   "home": "Inaalis ang Shorts, Mga laro, Mga pelikula at TV"
+  },
+  "break-reminder": {
+   "title": "Paalala sa pahinga",
+   "sub": "Video o komentong nagmumungkahing magpahinga",
+   "home": "Nagpapaalala na magpahinga"
+  },
+  "images": {
+   "title": "Mga larawan",
+   "sub": "Mga thumbnail, hinuhusgahan sa computer na ito",
+   "home": "Sinusuri ang mga thumbnail"
+  },
+  "on-device-ai": {
+   "title": "AI sa device",
+   "sub": "Walang lumalabas sa inyong computer",
+   "home": "Humuhusga gamit ang lokal na modelo ng AI"
+  }
+ },
+ "features_page": {
+  "experimental": "Pang-eksperimento",
+  "rule_heading": "Isang panuntunan, ayon sa pagkakasulat"
+ },
+ "shots": {
+  "break-card": {
+   "alt": "Ang listahan ng mga inirerekomendang video sa tabi ng isang video. Ang pangalawa ay ang paalala sa pahinga, na ginawang kamukha ng isang video: ang larawan ni San Jean-Marie Vianney bilang thumbnail at larawan ng channel, ang channel na \"Vianney Content Blocker\", isang payak na pamagat na nag-aanyayang magpahinga, at \"Watching for 1 hour 7 minutes\" sa lugar kung saan karaniwang nakalagay ang bilang ng panonood."
+  },
+  "break-comment": {
+   "alt": "Sa ilalim ng isang video, sa pagitan ng dalawang komento, may komento mula sa \"Vianney Content Blocker\" na may larawan ni San Jean-Marie Vianney: kung gaano na katagal kayong nanonood, at na magandang pagkakataon ito para magpahinga."
+  },
+  "cleanup-sidebar": {
+   "alt": "Ang sidebar ng YouTube na naka-on ang Paglilinis: \"Home\", \"Subscriptions\", \"You\" at \"History\". Wala na ang \"Shorts\", ang seksyong \"Explore\" at ang \"More from YouTube\"."
+  },
+  "comment-blur": {
+   "alt": "Tatlong komento sa ilalim ng isang video. Ang pangalawa, na gumagamit ng pangalan ng Diyos bilang bulalas, ay naka-blur, at nasa ibabaw nito ang dahilan at isang button na \"Show\"."
+  },
+  "media-tiles": {
+   "alt": "Mga inirerekomendang video na hinusgahan ang larawan. Ang isa ay itim na tile at ang isa ay naka-blur, bawat isa ay may panuntunang nag-flag dito at button na \"Show\". Nananatili ang mga pamagat."
+  },
+  "related-dim": {
+   "alt": "Ang listahan ng mga inirerekomendang video sa tabi ng isang video. Dalawa ang pinadilim at nilagyan ng label ng panuntunang nag-flag sa kanila: \"Occult and New Age\" at \"Fortune telling\"."
+  },
+  "subtitles-mask": {
+   "alt": "Ang ibaba ng isang video na may caption. Ang mga salitang na-flag ng isang panuntunan ay natatakpan ng mga bloke."
+  }
+ },
+ "js": {
+  "nothing_matches": "Walang tumutugma.",
+  "copied": "Nakopya",
+  "copy_failed": "Hindi pinapayagan ng Chrome ang isang website na buksan ang sarili nitong mga pahina. Magbukas ng bagong tab, ilagay ang {address} at pindutin ang Enter."
+ },
+ "install": {
+  "chrome_store": "Chrome Web Store",
+  "open": "Buksan",
+  "version": "Bersyon {version}",
+  "kb": "{kb} KB",
+  "download": "I-download",
+  "checksum": "Checksum",
+  "copy_sha": "Kopyahin ang SHA-256",
+  "steps": "Mga hakbang",
+  "step1": "Buksan ang <a href=\"chrome://extensions\" data-copy=\"chrome://extensions\" data-hint=\"{hint}\">chrome://extensions</a>",
+  "hint_chrome": "Hindi pinapayagan ng Chrome ang isang website na buksan ang sarili nitong mga pahina, kaya kinopya ang address. Magbukas ng bagong tab, pindutin ang {key}, i-paste ito at pindutin ang Enter.",
+  "step2": "I-on ang Mode ng developer (Developer mode)",
+  "step3": "I-drop ang zip sa pahina",
+  "step4": "Tingnan ang <a href=\"{activity_url}\">Aktibidad</a> pagkaraan ng mga isang araw",
+  "step5": "<a href=\"{settings_url}\">Ayusin ang mga setting</a> at <a href=\"https://github.com/drugi-obieg/vianney/issues\">mag-ulat ng mga problema</a>",
+  "update_note": "Para mag-update, alisin muna ang lumang bersyon.",
+  "firefox": "Firefox",
+  "signed": "Pinirmahan ng Mozilla",
+  "add_firefox": "Idagdag sa Firefox",
+  "brave_desktop": "Gumagamit kayo ng Brave, na kusa nang nagba-block ng mga ad at tracker: Mga setting, Shields. Hindi inaalis ng extension na ito ang mga ad; itinatago nito ang ayaw ninyong makita.",
+  "brave_android": "Brave para sa Android",
+  "brave_only": "Brave Beta o Nightly lamang",
+  "a1": "Kunin ang Brave Beta o Nightly mula sa Google Play",
+  "a2": "Buksan ang <a href=\"brave://flags/#brave-android-extensions\" data-copy=\"brave://flags/#brave-android-extensions\" data-hint=\"{hint}\">brave://flags/#brave-android-extensions</a>, i-enable ito at i-restart",
+  "hint_brave": "Hindi mabubuksan ng isang website ang sariling mga pahina ng Brave, kaya kinopya ang address. I-paste ito sa address bar.",
+  "a3": "I-unzip ang download, buksan ang brave://extensions at i-on ang Mode ng developer (Developer mode)",
+  "a4": "Piliin ang I-load ang naka-unpack (Load unpacked) at piliin ang na-unzip na folder",
+  "android_note": "Wala pang mga extension ang karaniwang Brave sa Android. Hindi pa namin nasusubukan ang mga hakbang na ito sa telepono.",
+  "brave_note": "Kusa nang nagba-block ng mga ad at tracker ang Brave: Mga setting, Brave Shields &amp; privacy, Trackers &amp; ads blocking. Hindi inaalis ng extension na ito ang mga ad; itinatago nito ang ayaw ninyong makita.",
+  "firefox_android": "Firefox para sa Android",
+  "not_published": "Hindi pa nailalathala",
+  "mozilla_signs": "Kailangan munang pirmahan ito ng Mozilla",
+  "chrome_android": "Walang mga extension ang Chrome para sa Android.",
+  "ios_title": "iPhone at iPad",
+  "safari": "Safari",
+  "get_app": "Kunin ang app",
+  "no_app": "Wala pa ang app sa App Store",
+  "ios_note": "Nagsasala ito batay sa mga salita: mga pamagat, channel at subtitle. Wala pa sa bersyon para sa iPhone ang pagsusuri ng larawan.",
+  "other": "Ibang device? <a href=\"?platform=desktop\">Computer</a> · <a href=\"?platform=android\">Android</a> · <a href=\"?platform=ios\">iPhone</a>"
+ }
+}

@@ -5,6 +5,7 @@
 import { Engine } from '../core/engine.js';
 import { isDue } from '../core/breaktimer.js';
 import { loadSettings, loadPack, mergeSettings } from '../shared/config.js';
+import { initLanguage } from '../shared/i18n.js';
 import { FeedFilter } from './feed.js';
 import { WatchGuard } from './watch.js';
 import { BreakUI } from './breakcard.js';
@@ -30,6 +31,9 @@ export async function start() {
   window.__vianneyStarted = true;
 
   let settings = await loadSettings();
+  // The language first: every component below draws its words with t() at the moment it draws them, so the catalog must be loaded before any of them is made.
+  // (initLanguage never throws: a catalog that cannot be loaded leaves the words in English.)
+  await initLanguage(settings.language);
   let pack = await loadPack(settings);
 
   // The models live in the service worker (and the offscreen document it opens); this is a thin proxy.
@@ -120,6 +124,7 @@ export async function start() {
     if (changes.settings) {
       const prev = settings;
       settings = mergeSettings(changes.settings.newValue);
+      if (prev.language !== settings.language) await initLanguage(settings.language);   // the badges are drawn again below (refilter, refresh), in the new language
       if (prev.rulesText !== settings.rulesText) {
         pack = await loadPack(settings);
         engine = makeEngine();

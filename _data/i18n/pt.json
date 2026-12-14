@@ -1,0 +1,165 @@
+{
+ "site": {
+  "description": "Um filtro de conteúdos local, baseado em regras, para o YouTube, no espírito do Cura d'Ars sobre guardar os olhos e os ouvidos."
+ },
+ "layout": {
+  "skip": "Saltar para o conteúdo",
+  "search": "Pesquisar",
+  "search_label": "Encontrar uma página ou uma secção",
+  "pages": "Páginas",
+  "back": "Recuar",
+  "forward": "Avançar",
+  "download": "Transferir",
+  "language": "Idioma",
+  "credits": "Fundo: <a href=\"https://de.wikipedia.org/wiki/Tr%C3%A8s_Riches_Heures\">Très Riches Heures du duc de Berry</a> (domínio público). Ícones: <a href=\"https://lucide.dev\">Lucide</a> (ISC)."
+ },
+ "nav": {
+  "home": {
+   "title": "Ideia"
+  },
+  "features": {
+   "title": "Funções",
+   "heading": "Funcionalidades",
+   "about": "O que consegue ocultar."
+  },
+  "install": {
+   "title": "Instalar",
+   "heading": "Instalar",
+   "about": "Para o Chrome, o Edge e o Brave no computador."
+  },
+  "source": {
+   "title": "Código-fonte"
+  }
+ },
+ "pages": {
+  "home": {
+   "description": "Uma extensão de navegador gratuita para o YouTube que oculta conteúdo não católico com listas de palavras e um modelo de IA local (Kev-0.6B), e permite controlar o que o YouTube recomenda."
+  },
+  "features": {
+   "description": "O que o Vianney consegue ocultar."
+  },
+  "install": {
+   "description": "Instalar o Vianney Content Blocker no Chrome, no Edge, no Brave ou no Firefox num computador, no Brave ou no Firefox no Android, ou no Safari num iPhone."
+  }
+ },
+ "home": {
+  "intro": "O Vianney Content Blocker é uma extensão de navegador gratuita para o YouTube. Oculta conteúdo não católico com listas de palavras e um modelo de IA <em>local</em> (Kev-0.6B), e permite controlar o que o YouTube recomenda.",
+  "quote": "Devemos mortificar os nossos olhos: não olhar para nada por curiosidade,<br>nem para os diversos objetos que nos poderiam levar a ter alguns maus pensamentos.",
+  "quote_by": "São Jean-Marie Vianney, sobre a penitência",
+  "what": "O que faz"
+ },
+ "features": {
+  "hide": {
+   "title": "Ocultar",
+   "sub": "Vídeos, comentários e recomendações assinalados, antes de os ver",
+   "home": "Oculta vídeos e comentários assinalados"
+  },
+  "rules": {
+   "title": "Regras",
+   "sub": "{n} regras, em texto simples",
+   "home": "Aplica regras configuráveis, baseadas em texto"
+  },
+  "sensitivity": {
+   "title": "Sensibilidade",
+   "sub": "Cada regra tem a sua sensibilidade",
+   "home": "Permite ajustar a sensibilidade das regras"
+  },
+  "subtitles": {
+   "title": "Legendas",
+   "sub": "Silenciar ou saltar palavras assinaladas",
+   "home": "Silencia palavras assinaladas"
+  },
+  "clean-up": {
+   "title": "Limpeza",
+   "sub": "Shorts, Jogos, Filmes e TV e mais",
+   "home": "Remove Shorts, Jogos, Filmes e TV"
+  },
+  "break-reminder": {
+   "title": "Lembrete de pausa",
+   "sub": "Um vídeo ou comentário que sugere descansar",
+   "home": "Sugere fazer uma pausa"
+  },
+  "images": {
+   "title": "Imagens",
+   "sub": "Miniaturas, avaliadas neste computador",
+   "home": "Verifica miniaturas"
+  },
+  "on-device-ai": {
+   "title": "IA local",
+   "sub": "Nada sai do seu computador",
+   "home": "Avalia com um modelo de IA local"
+  }
+ },
+ "features_page": {
+  "experimental": "Experimental",
+  "rule_heading": "Uma regra, tal como está escrita"
+ },
+ "shots": {
+  "break-card": {
+   "alt": "A lista de vídeos recomendados ao lado de um vídeo. O segundo é o lembrete de pausa, desenhado como um vídeo: o retrato de São Jean-Marie Vianney como imagem do vídeo e do canal, o canal «Vianney Content Blocker», um título simples que convida a fazer uma pausa e «Watching for 1 hour 7 minutes» no lugar das visualizações."
+  },
+  "break-comment": {
+   "alt": "Por baixo de um vídeo, entre dois comentários, um comentário de «Vianney Content Blocker» com o retrato de São Jean-Marie Vianney como imagem: há quanto tempo se está a ver vídeos e que esta é uma boa altura para fazer uma pausa."
+  },
+  "cleanup-sidebar": {
+   "alt": "A barra lateral do YouTube com a Limpeza ativada: «Home», «Subscriptions», «You» e «History». Os Shorts, a secção «Explore» e «More from YouTube» desapareceram."
+  },
+  "comment-blur": {
+   "alt": "Três comentários por baixo de um vídeo. O segundo, que usa o nome de Deus como exclamação, está desfocado, com o motivo e um botão «Show» por cima."
+  },
+  "media-tiles": {
+   "alt": "Vídeos recomendados em que a imagem foi avaliada. Um é um bloco preto e outro está desfocado, cada um com a regra que o assinalou e um botão «Show». Os títulos mantêm-se."
+  },
+  "related-dim": {
+   "alt": "A lista de vídeos recomendados ao lado de um vídeo. Dois estão atenuados e etiquetados com a regra que os assinalou: «Occult and New Age» e «Fortune telling»."
+  },
+  "subtitles-mask": {
+   "alt": "A parte inferior de um vídeo com a sua legenda. As palavras que uma regra assinalou estão mascaradas com blocos."
+  }
+ },
+ "js": {
+  "nothing_matches": "Nada corresponde.",
+  "copied": "Copiado",
+  "copy_failed": "O Chrome não deixa um site abrir as suas próprias páginas. Abra um novo separador, introduza {address} e prima Enter."
+ },
+ "install": {
+  "chrome_store": "Chrome Web Store",
+  "open": "Abrir",
+  "version": "Versão {version}",
+  "kb": "{kb} KB",
+  "download": "Transferir",
+  "checksum": "Soma de verificação",
+  "copy_sha": "Copiar SHA-256",
+  "steps": "Passos",
+  "step1": "Abrir <a href=\"chrome://extensions\" data-copy=\"chrome://extensions\" data-hint=\"{hint}\">chrome://extensions</a>",
+  "hint_chrome": "O Chrome não deixa um site abrir as suas próprias páginas, por isso o endereço foi copiado. Abra um novo separador, prima {key}, cole-o e prima Enter.",
+  "step2": "Ativar o Modo de programador",
+  "step3": "Arrastar o ficheiro zip para a página",
+  "step4": "Consultar a <a href=\"{activity_url}\">Atividade</a> passado um dia, mais ou menos",
+  "step5": "<a href=\"{settings_url}\">Ajustar as definições</a> e <a href=\"https://github.com/drugi-obieg/vianney/issues\">comunicar problemas</a>",
+  "update_note": "Para atualizar, remova primeiro a versão antiga.",
+  "firefox": "Firefox",
+  "signed": "Assinado pela Mozilla",
+  "add_firefox": "Adicionar ao Firefox",
+  "brave_desktop": "Utiliza o Brave, que bloqueia anúncios e rastreadores por si só: Definições, Shields. Esta extensão não remove anúncios; oculta o que decidiu evitar.",
+  "brave_android": "Brave para Android",
+  "brave_only": "Só o Brave Beta ou o Nightly",
+  "a1": "Obter o Brave Beta ou o Nightly na Google Play",
+  "a2": "Abrir <a href=\"brave://flags/#brave-android-extensions\" data-copy=\"brave://flags/#brave-android-extensions\" data-hint=\"{hint}\">brave://flags/#brave-android-extensions</a>, ativá-lo e reiniciar",
+  "hint_brave": "Um site não pode abrir as páginas do Brave, por isso o endereço foi copiado. Cole-o na barra de endereços.",
+  "a3": "Descompactar a transferência, abrir brave://extensions e ativar o Modo de programador",
+  "a4": "Escolher Carregar descompactada e selecionar a pasta descompactada",
+  "android_note": "O Brave normal ainda não tem extensões no Android. Não experimentámos estes passos num telemóvel.",
+  "brave_note": "O Brave bloqueia anúncios e rastreadores por si só: Definições, Brave Shields e privacidade, Bloqueio de rastreadores e anúncios. Esta extensão não remove anúncios; oculta o que decidiu evitar.",
+  "firefox_android": "Firefox para Android",
+  "not_published": "Ainda não publicado",
+  "mozilla_signs": "A Mozilla tem de a assinar primeiro",
+  "chrome_android": "O Chrome para Android não tem extensões.",
+  "ios_title": "iPhone e iPad",
+  "safari": "Safari",
+  "get_app": "Obter a aplicação",
+  "no_app": "A aplicação ainda não está na App Store",
+  "ios_note": "Filtra por palavras: títulos, canais e legendas. A verificação de imagens ainda não está na versão para iPhone.",
+  "other": "Outro dispositivo? <a href=\"?platform=desktop\">Computador</a> · <a href=\"?platform=android\">Android</a> · <a href=\"?platform=ios\">iPhone</a>"
+ }
+}

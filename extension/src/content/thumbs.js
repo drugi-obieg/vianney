@@ -13,6 +13,7 @@ import { extractMeta } from './discover.js';
 import { applyThumbAction, clearThumb, markThumbsSeen, THUMB_IMG } from './actions.js';
 import { listVerdict } from '../core/lists.js';
 import { onNavigated } from '../shared/nav.js';
+import { t } from '../shared/i18n.js';
 
 const CONCURRENCY = 2;
 const NEAR_MARGIN = '700px 0px';
@@ -209,7 +210,8 @@ export class ThumbnailGuard {
     const v = k.verdict;
     el.removeAttribute('data-vianney-pending');
     if (v && v.top && v.action) {
-      applyThumbAction(el, v.action, `Image: ${v.top.title}`, { revealed: !!k.revealed, onToggle: (shown) => { k.revealed = shown; } });
+      const label = t('Image: {title}', { title: t(v.top.title) });   // i18n-dynamic: the inner t() is the name of a rule (rules/*.rules)
+      applyThumbAction(el, v.action, `Image: ${v.top.title}`, { revealed: !!k.revealed, label, onToggle: (shown) => { k.revealed = shown; } });   // the reason stays English (data-vianney-thumb-reason)
     } else {
       k.revealed = false;
       clearThumb(el);

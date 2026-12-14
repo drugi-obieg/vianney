@@ -4,6 +4,7 @@ import { findCards, extractMeta, cardSurface } from './discover.js';
 import { applyCardAction, clearCard, ensureStyle, setCardTags, DEFAULT_CARD_TAGS } from './actions.js';
 import { listVerdict } from '../core/lists.js';
 import { onNavigated } from '../shared/nav.js';
+import { N_ } from '../shared/i18n.js';
 
 // When a scan runs. NOT a debounce: later changes join the scan that is already due instead of postponing it, because YouTube
 // changes its page continuously while it renders, and a debounce then never fires (cards that should have been hidden stayed
@@ -13,6 +14,9 @@ import { onNavigated } from '../shared/nav.js';
 const HIDDEN_TAB_MS = 250; // requestAnimationFrame does not run in a hidden tab
 const HEARTBEAT_MS = 1500;
 const CONCURRENCY = 3;
+
+// The reasons that decide() gives, besides the name of a rule. They stay English in data-vianney-reason; the badge that shows one calls t() on it (actions.js). Marked here for the translation tools.
+export const REASONS = [N_('Blocked'), N_('Music video')];
 
 export class FeedFilter {
   /**

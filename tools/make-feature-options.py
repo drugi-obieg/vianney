@@ -1,7 +1,8 @@
 """Take the option blocks of the Features page of the website from the real settings page of the extension, as HTML.
 
-Needs the test browser (tools/e2e-chrome.sh, port 9333). Run: python3 tools/make-feature-options.py [name ...]
-Writes _data/options.json: for each block a description (the page gives it to screen readers) and its HTML. The HTML is the markup of the groups of the settings
+Needs the test browser (tools/e2e-chrome.sh, port 9333). Run: python3 tools/make-feature-options.py [--lang de|all] [name ...]
+Writes _data/options/<language>.json (English without --lang; `--lang all` makes every language of the site, one after the other): for each block a description (the page
+gives it to screen readers) and its HTML, with the page in that language (the setting "language" of the extension is set, so the texts are the ones its catalog gives). The HTML is the markup of the groups of the settings
 page as the page itself has built it, with the state the page shows (switches on or off, the numbers, the entry a popup shows), and cleaned of what only works inside
 the extension: ids, popovers, "?" buttons, handlers. It is real text, not a picture, so it stays the size of the text of the page at any width, can be searched,
 and follows light and dark by itself. Its CSS comes from the settings page too: tools/make-options-css.mjs writes assets/options-view.css from options.css.
@@ -20,29 +21,29 @@ os.environ.setdefault('CDP_PORT', '9333')
 import e2e  # noqa: E402  (the harness: Env, Session)
 from e2e import Env, Session  # noqa: E402
 
-DATA = os.path.join(ROOT, '_data', 'options.json')
+DATA_DIR = os.path.join(ROOT, '_data', 'options')
 
 
-def group(title):
-    """JavaScript for the group of rules that has this heading in the list of rules (found by its title: the order of the groups can change)."""
-    return f"document.querySelectorAll('#rule-list .rule-group')[0] && [...document.querySelectorAll('#rule-list .rule-group')].find((g) => g.querySelector('.group-title').textContent.trim() === {json.dumps(title)})"
+def group(group_id):
+    """JavaScript for the group of rules in the list of rules (by its id, not its heading: the heading is in the language of the page, and the order of the groups can change)."""
+    return f"document.querySelector('#rule-list .rule-group[data-group={json.dumps(group_id)[1:-1]}]')"
 
 
 # name, route in the settings page, JavaScript that returns the elements to take (their markup, one after the other, is the block), and, if there is one,
 # JavaScript that prepares the page first (the Test rules page is filled in and run)
 TARGETS = [
     ('scope', '#subtitles', "[document.querySelector('#subtitles .group')]"),
-    ('belief', '#rules', f"[{group('Unbelief and other religions')}]"),
-    ('anticatholic', '#rules', f"[{group('Anti-Catholicism')}]"),
-    ('swearing', '#rules', f"[{group('Swearing and cursing')}]"),
-    ('people', '#rules', f"[{group('Talk about other people')}]"),
-    ('purity', '#rules', f"[{group('Lewdness and immodesty')}]"),
-    ('leisure', '#rules', f"[{group('Games, shows and excess')}]"),
+    ('belief', '#rules', f"[{group('belief')}]"),
+    ('anticatholic', '#rules', f"[{group('anticatholic')}]"),
+    ('swearing', '#rules', f"[{group('speech')}]"),
+    ('people', '#rules', f"[{group('people')}]"),
+    ('purity', '#rules', f"[{group('purity')}]"),
+    ('leisure', '#rules', f"[{group('leisure')}]"),
     ('sensitivity', '#rules/coarse_words', "[...document.querySelectorAll('#rule-detail .group-title')].slice(1, 3).concat([...document.querySelectorAll('#rule-detail > .group')].slice(1, 3))"),
     ('subtitles', '#subtitles', "[...document.querySelectorAll('#subtitles .group, #subtitles .group-title')].slice(1)"),
     ('cleanup', '#cleanup', "[...document.querySelectorAll('#cleanup .group, #cleanup .group-title')]"),
     ('break', '#break', "[...document.querySelectorAll('#break .group')]"),
-    ('media', '#rules', f"[{group('Images (experimental)')}]"),
+    ('media', '#rules', f"[{group('pictures')}]"),
     # the first row of the pane only ("Use on-device AI"): the rows under it (which models, availability) are for the settings page, and the model row is the next block
     ('private', '#ai', "[(() => { const g = document.querySelector('#ai .group').cloneNode(true); [...g.children].slice(1).forEach((r) => r.remove()); return g; })()]"),
     # the model row of the On-device AI pane, as a computer shows it that has not downloaded the model yet ("Not downloaded", by itself in a fresh profile).
@@ -83,15 +84,19 @@ TAKE_JS = """((finder) => {
 })"""
 
 
-def main():
-    only = set(sys.argv[1:])
-    env = Env()
+def languages():
+    """The codes of the languages of the site, from _data/languages.yml."""
+    return re.findall(r'^- \{ code: ([a-z]+),', open(os.path.join(ROOT, '_data', 'languages.yml'), encoding='utf-8').read(), re.M)
+
+
+def make(env, code, only):
+    path = os.path.join(DATA_DIR, f'{code}.json')
     env.reset(shipped=True)      # the blocks show what a new install has
-    env.settings(debug=False)
-    out = json.load(open(DATA, encoding='utf-8')) if os.path.exists(DATA) else {}
+    env.settings(debug=False, language=code)
+    out = json.load(open(path, encoding='utf-8')) if os.path.exists(path) else {}
     o = Session().__enter__()
     o.call('Emulation.setDeviceMetricsOverride', {'width': 1100, 'height': 1400, 'deviceScaleFactor': 1, 'mobile': False})
-    o.call('Emulation.setLocaleOverride', {'locale': 'en-US'})      # numbers as 0.12, not as 0,12
+    o.call('Emulation.setLocaleOverride', {'locale': 'en-US'})      # numbers as 0.12, not as 0,12 (the page writes them in the language of the setting, not of the browser)
     o.goto(f'chrome-extension://{env.ext}/src/options/options.html', wait=2.0)
     for name, route, finder, *rest in TARGETS:
         if only and name not in only:
@@ -103,15 +108,29 @@ def main():
             time.sleep(1.6)
         info = o.eval(f"({TAKE_JS})({finder})")
         if not info:
-            raise SystemExit(f'nothing to take for {name} ({route})')
+            raise SystemExit(f'nothing to take for {name} ({route}) in {code}')
         html = re.sub(r'>\s+<', '><', info['html']).strip()
         out[name] = {'alt': info['text'][:300], 'html': html}
-        print(f'{name}: {len(html):,} characters of HTML')
+        print(f'{code} {name}: {len(html):,} characters of HTML')
     o.__exit__(None, None, None)
+    os.makedirs(DATA_DIR, exist_ok=True)
+    json.dump(dict(sorted(out.items())), open(path, 'w', encoding='utf-8'), indent=2, ensure_ascii=False)
+    open(path, 'a').write('\n')
+    print('wrote', path)
+
+
+def main():
+    args = sys.argv[1:]
+    code = 'en'
+    if '--lang' in args:
+        i = args.index('--lang')
+        code = args[i + 1]
+        args = args[:i] + args[i + 2:]
+    only = set(args)
+    env = Env()
+    for c in (languages() if code == 'all' else [code]):
+        make(env, c, only)
     env.close()
-    json.dump(dict(sorted(out.items())), open(DATA, 'w', encoding='utf-8'), indent=2, ensure_ascii=False)
-    open(DATA, 'a').write('\n')
-    print('wrote', DATA)
 
 
 if __name__ == '__main__':

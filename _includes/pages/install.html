@@ -1,0 +1,110 @@
+{%- comment -%}The Install page, in the language of the page that includes it (page.lang): the steps of each device. The texts are in _data/i18n/<language>.json, "install"; a few have {placeholders} that are filled in here.{%- endcomment -%}
+{%- assign t = site.data.i18n[page.lang] -%}
+{%- comment -%}Liquid ends a variable at the first "}", so the placeholders of the catalog are written here once, in tags.{%- endcomment -%}
+{%- assign ph_version = '{version}' -%}
+{%- assign ph_kb = '{kb}' -%}
+{%- assign ph_hint = '{hint}' -%}
+{%- assign ph_activity_url = '{activity_url}' -%}
+{%- assign ph_settings_url = '{settings_url}' -%}
+{%- assign ti = t.install -%}
+{%- assign hint_chrome = ti.hint_chrome | replace: '"', '&quot;' -%}
+{%- assign hint_brave = ti.hint_brave | replace: '"', '&quot;' -%}
+{%- assign activity_url = 'chrome-extension://' | append: site.data.extension.id | append: '/' | append: site.data.extension.settings | append: '#log' -%}
+{%- assign settings_url = 'chrome-extension://' | append: site.data.extension.id | append: '/' | append: site.data.extension.settings -%}
+{%- assign store_chrome = site.data.stores.chrome | default: "" %}
+{%- assign store_ios = site.data.stores.ios.url | default: "" %}
+<div class="platform" data-for="desktop">
+<div class="group">
+  {%- if store_chrome != "" %}
+  <div class="row">
+    <span class="tile c-blue">{% include icon.html name="download" size=16 %}</span>
+    <div class="label"><span class="title">{{ ti.chrome_store }}</span></div>
+    <a class="btn primary" href="{{ store_chrome }}">{{ ti.open }}</a>
+  </div>
+  {%- endif %}
+  <div class="row">
+    <span class="tile c-blue">{% include icon.html name="download" size=16 %}</span>
+    <div class="label"><span class="title">{{ ti.version | replace: ph_version, site.data.release.version }}</span><span class="sub">{{ ti.kb | replace: ph_kb, site.data.release.kilobytes }}</span></div>
+    <a class="btn primary" href="{{ '/downloads/' | append: site.data.release.latest | relative_url }}">{{ ti.download }}</a>
+  </div>
+  <div class="row"><div class="label">{{ ti.checksum }}</div><button class="btn small" type="button" data-copy="{{ site.data.release.sha256 }}">{{ ti.copy_sha }}</button></div>
+</div>
+
+<div class="group-title">{{ ti.steps }}</div>
+<div class="group">
+  <div class="row top"><span class="num">1</span><div class="label"><span class="title">{{ ti.step1 | replace: ph_hint, hint_chrome }}</span><span class="copy-hint" role="status"></span></div></div>
+  <div class="row top"><span class="num">2</span><div class="label"><span class="title">{{ ti.step2 }}</span></div></div>
+  <div class="row top"><span class="num">3</span><div class="label"><span class="title">{{ ti.step3 }}</span></div></div>
+  <div class="row top"><span class="num">4</span><div class="label"><span class="title">{{ ti.step4 | replace: ph_activity_url, activity_url }}</span></div></div>
+  <div class="row top"><span class="num">5</span><div class="label"><span class="title">{{ ti.step5 | replace: ph_settings_url, settings_url }}</span></div></div>
+</div>
+<p class="note">{{ ti.update_note }}</p>
+
+{%- if site.data.release.firefox %}
+<div class="group-title">{{ ti.firefox }}</div>
+<div class="group">
+  <div class="row">
+    <span class="tile c-orange">{% include icon.html name="download" size=16 %}</span>
+    <div class="label"><span class="title">{{ ti.version | replace: ph_version, site.data.release.firefox.version }}</span><span class="sub">{{ ti.signed }}</span></div>
+    <a class="btn primary" href="{{ '/downloads/' | append: site.data.release.firefox.file | relative_url }}">{{ ti.add_firefox }}</a>
+  </div>
+</div>
+{%- endif %}
+<p class="note brave-note brave-desktop">{{ ti.brave_desktop }}</p>
+</div>
+
+<div class="platform" data-for="android">
+<div class="group-title">{{ ti.brave_android }}</div>
+<div class="group">
+  {%- if store_chrome != "" %}
+  <div class="row">
+    <span class="tile c-blue">{% include icon.html name="download" size=16 %}</span>
+    <div class="label"><span class="title">{{ ti.chrome_store }}</span></div>
+    <a class="btn primary" href="{{ store_chrome }}">{{ ti.open }}</a>
+  </div>
+  {%- endif %}
+  <div class="row">
+    <span class="tile c-blue">{% include icon.html name="download" size=16 %}</span>
+    <div class="label"><span class="title">{{ ti.version | replace: ph_version, site.data.release.version }}</span><span class="sub">{{ ti.brave_only }}</span></div>
+    <a class="btn primary" href="{{ '/downloads/' | append: site.data.release.latest | relative_url }}">{{ ti.download }}</a>
+  </div>
+  <div class="row top"><span class="num">1</span><div class="label"><span class="title">{{ ti.a1 }}</span></div></div>
+  <div class="row top"><span class="num">2</span><div class="label"><span class="title">{{ ti.a2 | replace: ph_hint, hint_brave }}</span><span class="copy-hint" role="status"></span></div></div>
+  <div class="row top"><span class="num">3</span><div class="label"><span class="title">{{ ti.a3 }}</span></div></div>
+  <div class="row top"><span class="num">4</span><div class="label"><span class="title">{{ ti.a4 }}</span></div></div>
+</div>
+<p class="note">{{ ti.android_note }}</p>
+<p class="note brave-note">{{ ti.brave_note }}</p>
+
+<div class="group-title">{{ ti.firefox_android }}</div>
+<div class="group">
+  <div class="row">
+    <span class="tile c-orange">{% include icon.html name="download" size=16 %}</span>
+    {%- if site.data.release.firefox %}
+    <div class="label"><span class="title">{{ ti.version | replace: ph_version, site.data.release.firefox.version }}</span><span class="sub">{{ ti.signed }}</span></div>
+    <a class="btn primary" href="{{ '/downloads/' | append: site.data.release.firefox.file | relative_url }}">{{ ti.add_firefox }}</a>
+    {%- else %}
+    <div class="label"><span class="title">{{ ti.not_published }}</span><span class="sub">{{ ti.mozilla_signs }}</span></div>
+    {%- endif %}
+  </div>
+</div>
+<p class="note">{{ ti.chrome_android }}</p>
+</div>
+
+<div class="platform" data-for="ios">
+<div class="group-title">{{ ti.ios_title }}</div>
+<div class="group">
+  <div class="row">
+    <span class="tile c-blue">{% include icon.html name="download" size=16 %}</span>
+    {%- if store_ios != "" %}
+    <div class="label"><span class="title">{{ ti.safari }}</span><span class="sub">{{ site.data.stores.ios.label }}</span></div>
+    <a class="btn primary" href="{{ store_ios }}">{{ ti.get_app }}</a>
+    {%- else %}
+    <div class="label"><span class="title">{{ ti.safari }}</span><span class="sub">{{ ti.no_app }}</span></div>
+    {%- endif %}
+  </div>
+</div>
+<p class="note">{{ ti.ios_note }}</p>
+</div>
+
+<p class="note platform-other">{{ ti.other }}</p>

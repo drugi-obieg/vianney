@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "Vianney Content Blocker",
+    "description": "The name of the extension (not translated)."
+  },
+  "extDescription": {
+    "message": "Oculta el contenido de YouTube que usted descarta, con reglas escritas en texto sin formato. Todo se ejecuta en su equipo.",
+    "description": "What the extension does, in a sentence (the stores show it; at most 132 characters)."
+  }
+}

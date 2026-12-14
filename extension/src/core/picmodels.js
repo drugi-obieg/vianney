@@ -9,6 +9,9 @@
 //  - labels, input size, mean and standard deviation are the ones in each model's own config.json / preprocessor_config.json / model card (`source` says where).
 // The weights are not code. The runtime that reads them (Transformers.js with ONNX Runtime) is vendored in extension/vendor/ (vendor/README.md), never downloaded.
 // Pure data and functions: no extension API, so the engine and the tests can import it.
+// The wordings that a person reads (`plain`, `source` and the licence note; the label of a set of files is not shown as it is: picinfo.js shows its last part) are marked with N_(): they are English here and shown through t() (core/picinfo.js does it).
+
+import { N_ } from '../shared/i18n.js';
 
 const HOST = 'https://huggingface.co';
 
@@ -27,8 +30,8 @@ export const PIC_MODELS = Object.freeze([
     license: 'Apache-2.0',
     baseModel: 'google/vit-base-patch16-384',
     // what it is for, in the card's own words where there are some
-    plain: 'Counts cleavage or a lot of bare skin as indecent, and nudity, drawn or photographed. The author says it was trained to be restrictive: "if the image shows cleavage or too much skin, it will be classified as NSFW".',
-    source: 'https://huggingface.co/AdamCodd/vit-base-nsfw-detector (model card; accuracy 0.9654 on the author\'s own evaluation set, 0.86 on generated images)',
+    plain: N_('Counts cleavage or a lot of bare skin as indecent, and nudity, drawn or photographed. The author says it was trained to be restrictive: "if the image shows cleavage or too much skin, it will be classified as NSFW".'),
+    source: N_('https://huggingface.co/AdamCodd/vit-base-nsfw-detector (model card; accuracy 0.9654 on the author\'s own evaluation set, 0.86 on generated images)'),
     labels: ['sfw', 'nsfw'],
     output: 'logits',
     categories: { nsfw: ['nsfw'] },
@@ -49,10 +52,10 @@ export const PIC_MODELS = Object.freeze([
     short: 'Falconsai ViT',
     repo: 'onnx-community/nsfw_image_detection-ONNX',
     commit: '1ceb3c7fe1e9f3f2507e6df577437f23a9149fd5',
-    license: 'Apache-2.0 (the upstream model, Falconsai/nsfw_image_detection; this ONNX copy states no licence)',
+    license: N_('Apache-2.0 (the upstream model, Falconsai/nsfw_image_detection; this ONNX copy states no licence)'),
     baseModel: 'google/vit-base-patch16-224-in21k',
-    plain: 'Explicit content only. The most downloaded one, and the least strict: another vendor\'s table has it finding 31 % of mildly revealing pictures and 79 % of medium ones. A baseline to compare the others with.',
-    source: 'https://huggingface.co/Falconsai/nsfw_image_detection (model card; accuracy 0.98 on the author\'s data); the ONNX copy: https://huggingface.co/onnx-community/nsfw_image_detection-ONNX',
+    plain: N_('Explicit content only. The most downloaded one, and the least strict: another vendor\'s table has it finding 31 % of mildly revealing pictures and 79 % of medium ones. A baseline to compare the others with.'),
+    source: N_('https://huggingface.co/Falconsai/nsfw_image_detection (model card; accuracy 0.98 on the author\'s data); the ONNX copy: https://huggingface.co/onnx-community/nsfw_image_detection-ONNX'),
     labels: ['normal', 'nsfw'],
     output: 'logits',
     categories: { nsfw: ['nsfw'] },
@@ -75,8 +78,8 @@ export const PIC_MODELS = Object.freeze([
     commit: '8edc47eedf74b30fd379673bc202fe3b754b1538',
     license: 'Apache-2.0',
     baseModel: 'timm/vit_tiny_patch16_384.augreg_in21k_ft_in1k',
-    plain: 'The smallest accurate one: 22 MB, single precision. It is Marqo\'s model (98.56 % on their own 20,000 pictures) converted to ONNX by a third party, who reports that the converted graph gives the same answers as the original to 1e-6. Nothing is said about swimwear or underwear.',
-    source: 'https://huggingface.co/Marqo/nsfw-image-detection-384 (the model); https://huggingface.co/KanariKanaru/nsfw-image-detection-384-onnx (the ONNX file: manifest.json names the input 384x384, mean and std 0.5, output `logits`, labels nsfw / safe; the input is called `input`, found by running it)',
+    plain: N_('The smallest accurate one: 22 MB, single precision. It is Marqo\'s model (98.56 % on their own 20,000 pictures) converted to ONNX by a third party, who reports that the converted graph gives the same answers as the original to 1e-6. Nothing is said about swimwear or underwear.'),
+    source: N_('https://huggingface.co/Marqo/nsfw-image-detection-384 (the model); https://huggingface.co/KanariKanaru/nsfw-image-detection-384-onnx (the ONNX file: manifest.json names the input 384x384, mean and std 0.5, output `logits`, labels nsfw / safe; the input is called `input`, found by running it)'),
     labels: ['nsfw', 'safe'],
     output: 'logits',
     categories: { nsfw: ['nsfw'] },
@@ -99,8 +102,8 @@ export const PIC_MODELS = Object.freeze([
     commit: '2b33625727f94d117e9896bec2521d8fa030caa2',
     license: 'MIT',
     baseModel: 'timm/swiftformer_xs.dist_in1k (Apache-2.0)',
-    plain: 'Three classes: indecent ("pornographic or highly suggestive"), gory, and safe. 13 MB, the smallest, and the only one here that knows gore. A 2026 model by one author; its accuracy (97.76 %) is on his own 320,000 scraped pictures, which were labelled with the help of Marqo\'s model.',
-    source: 'https://huggingface.co/OwenElliott/image-safety-classifier-xs (model card: input 224x224 in the range 0 to 255, normalisation and softmax are in the graph; the input is called `image`; classes NSFL, NSFW, SFW)',
+    plain: N_('Three classes: indecent ("pornographic or highly suggestive"), gory, and safe. 13 MB, the smallest, and the only one here that knows gore. A 2026 model by one author; its accuracy (97.76 %) is on his own 320,000 scraped pictures, which were labelled with the help of Marqo\'s model.'),
+    source: N_('https://huggingface.co/OwenElliott/image-safety-classifier-xs (model card: input 224x224 in the range 0 to 255, normalisation and softmax are in the graph; the input is called `image`; classes NSFL, NSFW, SFW)'),
     labels: ['NSFL', 'NSFW', 'SFW'],
     output: 'probs',
     categories: { nsfw: ['NSFW'], gore: ['NSFL'] },

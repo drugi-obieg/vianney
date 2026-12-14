@@ -1,0 +1,165 @@
+{
+ "site": {
+  "description": "Un filtru local de conținut pentru YouTube, bazat pe reguli, în spiritul Parohului din Ars privind paza ochilor și a urechilor."
+ },
+ "layout": {
+  "skip": "Salt la conținut",
+  "search": "Căutare",
+  "search_label": "Găsiți o pagină sau o secțiune",
+  "pages": "Pagini",
+  "back": "Înapoi",
+  "forward": "Înainte",
+  "download": "Descărcare",
+  "language": "Limbă",
+  "credits": "Fundal: <a href=\"https://de.wikipedia.org/wiki/Tr%C3%A8s_Riches_Heures\">Très Riches Heures du duc de Berry</a> (domeniu public). Pictograme: <a href=\"https://lucide.dev\">Lucide</a> (ISC)."
+ },
+ "nav": {
+  "home": {
+   "title": "Ideea"
+  },
+  "features": {
+   "title": "Funcții",
+   "heading": "Funcții",
+   "about": "Ce poate ascunde."
+  },
+  "install": {
+   "title": "Instalare",
+   "heading": "Instalare",
+   "about": "Pentru Chrome, Edge și Brave pe computer."
+  },
+  "source": {
+   "title": "Sursă"
+  }
+ },
+ "pages": {
+  "home": {
+   "description": "O extensie gratuită de browser pentru YouTube, care ascunde conținutul necatolic cu ajutorul listelor de cuvinte și al unui model IA local (Kev-0.6B) și permite controlul asupra a ceea ce recomandă YouTube."
+  },
+  "features": {
+   "description": "Ce poate ascunde Vianney."
+  },
+  "install": {
+   "description": "Instalați Vianney Content Blocker în Chrome, Edge, Brave sau Firefox pe un computer, în Brave sau Firefox pe Android ori în Safari pe un iPhone."
+  }
+ },
+ "home": {
+  "intro": "Vianney Content Blocker este o extensie gratuită de browser pentru YouTube. Ascunde conținutul necatolic cu ajutorul listelor de cuvinte și al unui model IA <em>local</em> (Kev-0.6B) și permite controlul asupra a ceea ce recomandă YouTube.",
+  "quote": "Trebuie să ne mortificăm ochii: să nu privim nimic din curiozitate,<br>nici diferitele obiecte care ne-ar putea face să avem unele gânduri rele.",
+  "quote_by": "Sfântul Jean-Marie Vianney, despre pocăință",
+  "what": "Ce face"
+ },
+ "features": {
+  "hide": {
+   "title": "Ascundere",
+   "sub": "Videoclipuri, comentarii și recomandări semnalate, înainte să le vedeți",
+   "home": "Ascunde videoclipurile și comentariile semnalate"
+  },
+  "rules": {
+   "title": "Reguli",
+   "sub": "{n} de reguli, în text simplu",
+   "home": "Aplică reguli configurabile, bazate pe text"
+  },
+  "sensitivity": {
+   "title": "Sensibilitate",
+   "sub": "Fiecare regulă are sensibilitatea ei",
+   "home": "Permite reglarea sensibilității fiecărei reguli"
+  },
+  "subtitles": {
+   "title": "Subtitrări",
+   "sub": "Cuvintele semnalate: fără sunet sau sărite",
+   "home": "Oprește sunetul cuvintelor semnalate"
+  },
+  "clean-up": {
+   "title": "Curățare",
+   "sub": "Shorts, Jocuri, Filme și TV și altele",
+   "home": "Elimină Shorts, Jocuri, Filme și TV"
+  },
+  "break-reminder": {
+   "title": "Reamintire de pauză",
+   "sub": "Un videoclip sau un comentariu care invită la odihnă",
+   "home": "Reamintește să faceți o pauză"
+  },
+  "images": {
+   "title": "Imagini",
+   "sub": "Miniaturi, judecate pe acest computer",
+   "home": "Verifică miniaturile"
+  },
+  "on-device-ai": {
+   "title": "IA pe dispozitiv",
+   "sub": "Nimic nu părăsește computerul dvs.",
+   "home": "Judecă cu un model IA local"
+  }
+ },
+ "features_page": {
+  "experimental": "Experimental",
+  "rule_heading": "O regulă, așa cum este scrisă"
+ },
+ "shots": {
+  "break-card": {
+   "alt": "Lista videoclipurilor recomandate de lângă un videoclip. Al doilea este reamintirea de pauză, desenată ca un videoclip: portretul Sfântului Jean-Marie Vianney ca imagine și ca imagine a canalului, canalul „Vianney Content Blocker”, un titlu simplu care invită la o pauză și „Watching for 1 hour 7 minutes” în locul numărului de vizionări."
+  },
+  "break-comment": {
+   "alt": "Sub un videoclip, între două comentarii, un comentariu de la „Vianney Content Blocker”, cu portretul Sfântului Jean-Marie Vianney ca imagine: cât timp s-a vizionat și faptul că este un moment bun pentru o pauză."
+  },
+  "cleanup-sidebar": {
+   "alt": "Bara laterală a YouTube cu Curățarea activată: „Home”, „Subscriptions”, „You” și „History”. Shorts, secțiunea „Explore” și „More from YouTube” au dispărut."
+  },
+  "comment-blur": {
+   "alt": "Trei comentarii sub un videoclip. Al doilea, care folosește numele lui Dumnezeu ca exclamație, este încețoșat, cu motivul și un buton „Show” deasupra."
+  },
+  "media-tiles": {
+   "alt": "Videoclipuri recomandate ale căror imagini au fost judecate. Unul este un cadru negru și unul este încețoșat, fiecare cu regula care l-a semnalat și un buton „Show”. Titlurile rămân."
+  },
+  "related-dim": {
+   "alt": "Lista videoclipurilor recomandate de lângă un videoclip. Două sunt estompate și etichetate cu regula care le-a semnalat: „Occult and New Age” și „Fortune telling”."
+  },
+  "subtitles-mask": {
+   "alt": "Partea de jos a unui videoclip, cu subtitrarea lui. Cuvintele semnalate de o regulă sunt mascate cu blocuri."
+  }
+ },
+ "js": {
+  "nothing_matches": "Nicio potrivire.",
+  "copied": "Copiat",
+  "copy_failed": "Chrome nu permite unui site web să deschidă propriile pagini. Deschideți o filă nouă, introduceți {address} și apăsați Enter."
+ },
+ "install": {
+  "chrome_store": "Chrome Web Store",
+  "open": "Deschidere",
+  "version": "Versiunea {version}",
+  "kb": "{kb} KB",
+  "download": "Descărcare",
+  "checksum": "Sumă de control",
+  "copy_sha": "Copiere SHA-256",
+  "steps": "Pași",
+  "step1": "Deschideți <a href=\"chrome://extensions\" data-copy=\"chrome://extensions\" data-hint=\"{hint}\">chrome://extensions</a>",
+  "hint_chrome": "Chrome nu permite unui site web să deschidă propriile pagini, așa că adresa a fost copiată. Deschideți o filă nouă, apăsați {key}, lipiți adresa și apăsați Enter.",
+  "step2": "Activați modul dezvoltator",
+  "step3": "Trageți fișierul zip pe pagină",
+  "step4": "Verificați <a href=\"{activity_url}\">Activitatea</a> după cam o zi",
+  "step5": "<a href=\"{settings_url}\">Ajustați setările</a> și <a href=\"https://github.com/drugi-obieg/vianney/issues\">raportați problemele</a>",
+  "update_note": "Pentru actualizare, eliminați mai întâi versiunea veche.",
+  "firefox": "Firefox",
+  "signed": "Semnat de Mozilla",
+  "add_firefox": "Adăugare la Firefox",
+  "brave_desktop": "Folosiți Brave, care blochează singur reclamele și elementele de urmărire: Setări, Shields. Această extensie nu elimină reclamele; ascunde ceea ce ați hotărât să evitați.",
+  "brave_android": "Brave pentru Android",
+  "brave_only": "Numai Brave Beta sau Nightly",
+  "a1": "Obțineți Brave Beta sau Nightly din Google Play",
+  "a2": "Deschideți <a href=\"brave://flags/#brave-android-extensions\" data-copy=\"brave://flags/#brave-android-extensions\" data-hint=\"{hint}\">brave://flags/#brave-android-extensions</a>, activați opțiunea și reporniți",
+  "hint_brave": "Un site web nu poate deschide paginile proprii ale Brave, așa că adresa a fost copiată. Lipiți-o în bara de adrese.",
+  "a3": "Dezarhivați fișierul descărcat, deschideți brave://extensions și activați modul dezvoltator",
+  "a4": "Alegeți „Încărcați extensia despachetată” și selectați dosarul dezarhivat",
+  "android_note": "Brave obișnuit nu are încă extensii pe Android. Nu am încercat acești pași pe un telefon.",
+  "brave_note": "Brave blochează singur reclamele și elementele de urmărire: Setări, Brave Shields și confidențialitate, Blocarea elementelor de urmărire și a reclamelor. Această extensie nu elimină reclamele; ascunde ceea ce ați hotărât să evitați.",
+  "firefox_android": "Firefox pentru Android",
+  "not_published": "Încă nepublicat",
+  "mozilla_signs": "Mozilla trebuie să o semneze mai întâi",
+  "chrome_android": "Chrome pentru Android nu are extensii.",
+  "ios_title": "iPhone și iPad",
+  "safari": "Safari",
+  "get_app": "Obțineți aplicația",
+  "no_app": "Aplicația nu este încă în App Store",
+  "ios_note": "Filtrează după cuvinte: titluri, canale și subtitrări. Verificarea imaginilor nu este încă inclusă în versiunea pentru iPhone.",
+  "other": "Alt dispozitiv? <a href=\"?platform=desktop\">Computer</a> · <a href=\"?platform=android\">Android</a> · <a href=\"?platform=ios\">iPhone</a>"
+ }
+}

@@ -1,0 +1,165 @@
+{
+ "site": {
+  "description": "YouTube를 위한, 규칙에 따라 이 컴퓨터에서 작동하는 콘텐츠 필터입니다. 눈과 귀를 지키라는 아르스의 본당 신부의 가르침을 따랐습니다."
+ },
+ "layout": {
+  "skip": "본문으로 건너뛰기",
+  "search": "검색",
+  "search_label": "페이지나 섹션 찾기",
+  "pages": "페이지",
+  "back": "뒤로",
+  "forward": "앞으로",
+  "download": "다운로드",
+  "language": "언어",
+  "credits": "배경: <a href=\"https://de.wikipedia.org/wiki/Tr%C3%A8s_Riches_Heures\">Très Riches Heures du duc de Berry</a>(퍼블릭 도메인). 아이콘: <a href=\"https://lucide.dev\">Lucide</a>(ISC)."
+ },
+ "nav": {
+  "home": {
+   "title": "소개"
+  },
+  "features": {
+   "title": "기능",
+   "heading": "기능",
+   "about": "숨길 수 있는 것들."
+  },
+  "install": {
+   "title": "설치",
+   "heading": "설치",
+   "about": "데스크톱의 Chrome, Edge, Brave용."
+  },
+  "source": {
+   "title": "소스 코드"
+  }
+ },
+ "pages": {
+  "home": {
+   "description": "단어 목록과 로컬 AI 모델(Kev-0.6B)로 가톨릭 신앙에 맞지 않는 콘텐츠를 숨기고, YouTube가 무엇을 추천할지 직접 조절하게 해 주는 무료 YouTube용 브라우저 확장 프로그램입니다."
+  },
+  "features": {
+   "description": "Vianney가 숨길 수 있는 것들."
+  },
+  "install": {
+   "description": "컴퓨터의 Chrome, Edge, Brave, Firefox, Android의 Brave나 Firefox, iPhone의 Safari에 Vianney Content Blocker를 설치합니다."
+  }
+ },
+ "home": {
+  "intro": "Vianney Content Blocker는 YouTube용 무료 브라우저 확장 프로그램입니다. 단어 목록과 <em>로컬</em> AI 모델(Kev-0.6B)로 가톨릭 신앙에 맞지 않는 콘텐츠를 숨기고, YouTube가 무엇을 추천할지 직접 조절하게 해 줍니다.",
+  "quote": "우리는 눈을 절제해야 합니다. 호기심으로 아무것도 바라보지 말고,<br>나쁜 생각을 품게 할 수 있는 여러 대상도 바라보지 말아야 합니다.",
+  "quote_by": "성 요한 마리아 비안네, 참회에 관하여",
+  "what": "하는 일"
+ },
+ "features": {
+  "hide": {
+   "title": "숨기기",
+   "sub": "탐지된 동영상, 댓글, 추천을 보기 전에",
+   "home": "탐지된 동영상과 댓글을 숨깁니다"
+  },
+  "rules": {
+   "title": "규칙",
+   "sub": "일반 텍스트로 된 규칙 {n}개",
+   "home": "텍스트로 설정하는 규칙을 적용합니다"
+  },
+  "sensitivity": {
+   "title": "민감도",
+   "sub": "규칙마다 따로 정하는 민감도",
+   "home": "규칙마다 민감도를 정할 수 있습니다"
+  },
+  "subtitles": {
+   "title": "자막",
+   "sub": "탐지된 단어를 음소거하거나 건너뜀",
+   "home": "탐지된 단어를 음소거합니다"
+  },
+  "clean-up": {
+   "title": "화면 정리",
+   "sub": "Shorts, 게임, 영화 및 TV 등",
+   "home": "Shorts, 게임, 영화 및 TV를 없앱니다"
+  },
+  "break-reminder": {
+   "title": "휴식 알림",
+   "sub": "쉬라고 알려 주는 동영상이나 댓글",
+   "home": "쉬어 가라고 알려 줍니다"
+  },
+  "images": {
+   "title": "이미지",
+   "sub": "이 컴퓨터에서 판단하는 썸네일",
+   "home": "썸네일을 검사합니다"
+  },
+  "on-device-ai": {
+   "title": "온디바이스 AI",
+   "sub": "컴퓨터 밖으로 나가는 것은 없습니다",
+   "home": "로컬 AI 모델로 판단합니다"
+  }
+ },
+ "features_page": {
+  "experimental": "실험적",
+  "rule_heading": "규칙 하나, 적힌 그대로"
+ },
+ "shots": {
+  "break-card": {
+   "alt": "동영상 옆의 추천 동영상 목록. 두 번째 항목은 동영상처럼 그려진 휴식 알림입니다. 성 요한 마리아 비안네의 초상이 이미지와 채널 사진으로 쓰였고, 채널은 “Vianney Content Blocker”, 제목은 휴식을 권하는 담백한 문장이며, 조회수가 있을 자리에 “Watching for 1 hour 7 minutes”라고 적혀 있습니다."
+  },
+  "break-comment": {
+   "alt": "동영상 아래, 두 댓글 사이에 “Vianney Content Blocker”의 댓글이 있습니다. 성 요한 마리아 비안네의 초상이 프로필 이미지로 쓰였고, 얼마나 오래 시청했는지와 지금이 쉬어 가기 좋은 때라는 내용이 적혀 있습니다."
+  },
+  "cleanup-sidebar": {
+   "alt": "‘화면 정리’를 켠 YouTube 사이드바. “Home”, “Subscriptions”, “You”, “History”만 남고 Shorts, 탐색 섹션, YouTube 더보기는 사라졌습니다."
+  },
+  "comment-blur": {
+   "alt": "동영상 아래의 댓글 세 개. 하느님의 이름을 감탄사로 쓴 두 번째 댓글은 흐리게 처리되어 있고, 그 위에 이유와 “Show” 버튼이 보입니다."
+  },
+  "media-tiles": {
+   "alt": "이미지가 판정된 추천 동영상들. 하나는 검은 타일로, 하나는 흐리게 처리되어 있으며, 각각 탐지한 규칙의 이름과 “Show” 버튼이 붙어 있습니다. 제목은 그대로 보입니다."
+  },
+  "related-dim": {
+   "alt": "동영상 옆의 추천 동영상 목록. 두 개가 연하게 처리되어 있고, 탐지한 규칙의 이름이 붙어 있습니다. “Occult and New Age”와 “Fortune telling”입니다."
+  },
+  "subtitles-mask": {
+   "alt": "자막이 나오는 동영상의 아래쪽. 규칙이 탐지한 단어가 블록으로 가려져 있습니다."
+  }
+ },
+ "js": {
+  "nothing_matches": "일치하는 항목이 없습니다.",
+  "copied": "복사됨",
+  "copy_failed": "Chrome은 웹사이트가 Chrome 자체 페이지를 열도록 허용하지 않습니다. 새 탭을 열고 다음 주소를 입력한 뒤 Enter 키를 누르세요: {address}"
+ },
+ "install": {
+  "chrome_store": "Chrome 웹 스토어",
+  "open": "열기",
+  "version": "버전 {version}",
+  "kb": "{kb} KB",
+  "download": "다운로드",
+  "checksum": "체크섬",
+  "copy_sha": "SHA-256 복사",
+  "steps": "단계",
+  "step1": "<a href=\"chrome://extensions\" data-copy=\"chrome://extensions\" data-hint=\"{hint}\">chrome://extensions</a> 열기",
+  "hint_chrome": "Chrome은 웹사이트가 Chrome 자체 페이지를 열도록 허용하지 않으므로 주소를 복사했습니다. 새 탭을 열고 붙여넣기({key})를 한 뒤 Enter 키를 누르세요.",
+  "step2": "개발자 모드 켜기",
+  "step3": "zip 파일을 페이지에 끌어다 놓기",
+  "step4": "하루쯤 뒤에 <a href=\"{activity_url}\">활동</a> 확인하기",
+  "step5": "<a href=\"{settings_url}\">설정 조정</a>하고 <a href=\"https://github.com/drugi-obieg/vianney/issues\">문제 신고</a>하기",
+  "update_note": "업데이트하려면 먼저 이전 버전을 제거하세요.",
+  "firefox": "Firefox",
+  "signed": "Mozilla 서명 완료",
+  "add_firefox": "Firefox에 추가",
+  "brave_desktop": "Brave를 사용하고 계시네요. Brave는 광고와 추적기를 스스로 차단합니다: 설정, Shields. 이 확장 프로그램은 광고를 없애지 않고, 원하지 않는 것을 숨깁니다.",
+  "brave_android": "Android용 Brave",
+  "brave_only": "Brave Beta 또는 Nightly만 해당",
+  "a1": "Google Play에서 Brave Beta 또는 Nightly 받기",
+  "a2": "<a href=\"brave://flags/#brave-android-extensions\" data-copy=\"brave://flags/#brave-android-extensions\" data-hint=\"{hint}\">brave://flags/#brave-android-extensions</a> 열기: 활성화하고 다시 시작하기",
+  "hint_brave": "웹사이트는 Brave 자체 페이지를 열 수 없으므로 주소를 복사했습니다. 주소창에 붙여넣으세요.",
+  "a3": "다운로드한 파일의 압축을 풀고 brave://extensions를 열어 개발자 모드 켜기",
+  "a4": "‘압축해제된 확장 프로그램을 로드합니다’를 선택하고 압축을 푼 폴더 지정하기",
+  "android_note": "일반 Brave에는 아직 Android용 확장 프로그램 기능이 없습니다. 이 단계들을 휴대전화에서 직접 해 보지는 않았습니다.",
+  "brave_note": "Brave는 광고와 추적기를 스스로 차단합니다: 설정, Shields 및 개인 정보 보호, 추적기 및 광고 차단. 이 확장 프로그램은 광고를 없애지 않고, 원하지 않는 것을 숨깁니다.",
+  "firefox_android": "Android용 Firefox",
+  "not_published": "아직 게시되지 않음",
+  "mozilla_signs": "먼저 Mozilla의 서명이 필요합니다",
+  "chrome_android": "Android용 Chrome에는 확장 프로그램이 없습니다.",
+  "ios_title": "iPhone과 iPad",
+  "safari": "Safari",
+  "get_app": "앱 받기",
+  "no_app": "앱이 아직 App Store에 없습니다",
+  "ios_note": "단어로 걸러냅니다: 제목, 채널, 자막. 이미지 검사는 iPhone 버전에 아직 없습니다.",
+  "other": "다른 기기인가요? <a href=\"?platform=desktop\">컴퓨터</a> · <a href=\"?platform=android\">Android</a> · <a href=\"?platform=ios\">iPhone</a>"
+ }
+}

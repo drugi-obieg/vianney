@@ -30,3 +30,4 @@ defaults:
       path: ""
     values:
       layout: default
+      lang: en
