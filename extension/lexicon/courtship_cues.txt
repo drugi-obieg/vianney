@@ -1,29 +1,29 @@
-0.75 | dating show
-0.75 | love island
-0.75 | /\bpick[- ]?up (lines?|artist)\b/
-0.75 | situationship*
-0.75 | friends with benefits
-0.50 | dating app*
-0.50 | blind date*
-0.50 | first date*
-0.50 | speed dating
-0.50 | flirt*
-0.50 | hookup*
-0.50 | hook up
-0.50 | how to seduce
-0.50 | how to get a girl
-0.50 | how to get a guy
-0.50 | dating coach*
-0.50 | rizz
-0.50 | making out
-0.50 | make out
-0.50 | tinder
-0.50 | bachelorette
-0.50 | the bachelor
-0.15 | bumble
-0.15 | dating
-0.15 | boyfriend
-0.15 | girlfriend
-0.15 | crush
-0.15 | romance
-0.15 | relationship advice
+0.75 | b64:ZGF0aW5nIHNob3c=
+0.75 | b64:bG92ZSBpc2xhbmQ=
+0.75 | b64:L1xicGlja1stIF0/dXAgKGxpbmVzP3xhcnRpc3QpXGIv
+0.75 | b64:c2l0dWF0aW9uc2hpcCo=
+0.75 | b64:ZnJpZW5kcyB3aXRoIGJlbmVmaXRz
+0.50 | b64:ZGF0aW5nIGFwcCo=
+0.50 | b64:YmxpbmQgZGF0ZSo=
+0.50 | b64:Zmlyc3QgZGF0ZSo=
+0.50 | b64:c3BlZWQgZGF0aW5n
+0.50 | b64:ZmxpcnQq
+0.50 | b64:aG9va3VwKg==
+0.50 | b64:aG9vayB1cA==
+0.50 | b64:aG93IHRvIHNlZHVjZQ==
+0.50 | b64:aG93IHRvIGdldCBhIGdpcmw=
+0.50 | b64:aG93IHRvIGdldCBhIGd1eQ==
+0.50 | b64:ZGF0aW5nIGNvYWNoKg==
+0.50 | b64:cml6eg==
+0.50 | b64:bWFraW5nIG91dA==
+0.50 | b64:bWFrZSBvdXQ=
+0.50 | b64:dGluZGVy
+0.50 | b64:YmFjaGVsb3JldHRl
+0.50 | b64:dGhlIGJhY2hlbG9y
+0.15 | b64:YnVtYmxl
+0.15 | b64:ZGF0aW5n
+0.15 | b64:Ym95ZnJpZW5k
+0.15 | b64:Z2lybGZyaWVuZA==
+0.15 | b64:Y3J1c2g=
+0.15 | b64:cm9tYW5jZQ==
+0.15 | b64:cmVsYXRpb25zaGlwIGFkdmljZQ==

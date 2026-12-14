@@ -155,9 +155,6 @@
 .xopt .rule-row .title {
   font-size: 13.5px;  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
 }
-.xopt .rule-row.off .title {
-  opacity: .6;
-}
 .xopt .sens {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
 }

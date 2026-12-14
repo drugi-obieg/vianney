@@ -142,11 +142,20 @@
 
     <!-- ===================================================== Images & Audio -->
     <section class="pane" id="media" data-title="Images &amp; Audio" data-icon="image" data-color="pink" data-about="Experimental. Analyzes thumbnails and audio on this computer."
-             data-help="Uses Chrome's on-device model. It is slow and can flag wrongly or miss. Allow &amp; Block lists always take precedence.">
+             data-help="Uses Chrome's on-device model, or a small picture model that this extension downloads. It can flag wrongly or miss. Allow &amp; Block lists always take precedence.">
       <div class="group">
         <div class="row"><div class="label">Enable</div><div class="control"><label class="switch"><input type="checkbox" id="media-enabled"><span class="knob"></span></label></div></div>
         <div class="row"><div class="label">Compatibility <span id="media-help"></span><div class="sub" id="media-status"></div></div><div class="control"><button id="media-recheck">Recheck</button></div></div>
       </div>
+
+      <div class="group-title">Picture model <span data-help="Which model looks at thumbnails. Chrome's own model is large (about 11 GB) and only some computers can run it. The small models are 13 to 58 MB, run on any computer, and answer one question: is this picture indecent? (one of them also knows gore). Try one, browse, and compare the models under What each model did. A flagged thumbnail is blacked out; the rule can be changed under Rules."></span></div>
+      <div class="group">
+        <div class="row"><div class="label">Model for thumbnails <div class="sub" id="pic-model-note"></div></div><div class="control"><select id="pic-model"></select></div></div>
+      </div>
+      <div id="pic-models" class="models"></div>
+
+      <div class="group-title">What each model did <span data-help="Counted for months, to compare the models: how many thumbnails each one looked at, how many it flags at the level of its rule now, and how many you marked as wrong in Activity (This was wrong). A thumbnail it missed is not counted: nothing tells the extension about it."></span></div>
+      <div id="pic-stats" class="models"></div>
 
       <div class="group-title">Thumbnails <span data-help="Each thumbnail is checked once per rule and prompt. Results are cached for 30 days."></span></div>
       <div class="group">

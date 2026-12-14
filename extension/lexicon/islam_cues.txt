@@ -2,46 +2,46 @@
 # 0.95 = a recitation, a lecture, a sermon or a call to convert: content of that kind by itself.
 # 0.75 = a term that news, history and Catholic replies also use (it waits for the on-device model, or for a lower slider).
 # 0.50 = a broader word; 0.15 = ambiguous. No names of persons (the bare name Muhammad is left out on purpose), no derogatory names.
-0.95 | /\b(?:quran|koran|qur'?an) recitations?\b/
-0.95 | /\brecitation of (?:the )?(?:holy )?(?:quran|koran|qur'?an)\b/
-0.95 | /\btafs(?:i|ee)r\b/
-0.95 | /\bkhutb(?:ah|a)\b/
-0.95 | dawah
-0.95 | da'wah
-0.95 | /\bislamic (?:lecture|lectures|sermon|sermons|reminder|reminders|lesson|lessons|talk|talks|class|classes|course)\b/
-0.95 | /\bhow to (?:convert|revert) to islam\b/
-0.95 | /\bwhy (?:you should|i) (?:convert|converted|revert|reverted) to islam\b/
-0.95 | /\bramadan (?:reminder|reminders|lecture|lectures|sermon|series|dua|duas)\b/
-0.95 | taraweeh
-0.95 | /\bayat(?: al| ul|ul) kursi\b/
-0.75 | quran*
-0.75 | koran*
-0.75 | qur'an*
-0.75 | hadith*
-0.75 | sunnah
-0.75 | /\bsharia(?:h)?\b/
-0.75 | allah
-0.75 | allahu akbar
-0.75 | imam*
-0.75 | hajj
-0.75 | umrah
-0.75 | kaaba
-0.75 | surah
-0.75 | nasheed*
-0.75 | adhan
-0.75 | prophet muhammad
-0.75 | peace be upon him
-0.75 | pbuh
-0.75 | why islam
-0.75 | /\b(?:convert|converts|converting|converted|revert|reverts|reverting|reverted) to islam\b/
-0.75 | islamic studies
-0.75 | /\bislam (?:vs|versus|and|or) (?:christianity|catholicism|the bible)\b/
-0.50 | islam
-0.50 | islamic
-0.50 | muslim*
-0.50 | mosque*
-0.50 | masjid*
-0.50 | ramadan
-0.50 | sufi*
-0.50 | bismillah
-0.15 | /\b(?:halal|inshallah)\b/
+0.95 | b64:L1xiKD86cXVyYW58a29yYW58cXVyJz9hbikgcmVjaXRhdGlvbnM/XGIv
+0.95 | b64:L1xicmVjaXRhdGlvbiBvZiAoPzp0aGUgKT8oPzpob2x5ICk/KD86cXVyYW58a29yYW58cXVyJz9hbilcYi8=
+0.95 | b64:L1xidGFmcyg/Oml8ZWUpclxiLw==
+0.95 | b64:L1xia2h1dGIoPzphaHxhKVxiLw==
+0.95 | b64:ZGF3YWg=
+0.95 | b64:ZGEnd2Fo
+0.95 | b64:L1xiaXNsYW1pYyAoPzpsZWN0dXJlfGxlY3R1cmVzfHNlcm1vbnxzZXJtb25zfHJlbWluZGVyfHJlbWluZGVyc3xsZXNzb258bGVzc29uc3x0YWxrfHRhbGtzfGNsYXNzfGNsYXNzZXN8Y291cnNlKVxiLw==
+0.95 | b64:L1xiaG93IHRvICg/OmNvbnZlcnR8cmV2ZXJ0KSB0byBpc2xhbVxiLw==
+0.95 | b64:L1xid2h5ICg/OnlvdSBzaG91bGR8aSkgKD86Y29udmVydHxjb252ZXJ0ZWR8cmV2ZXJ0fHJldmVydGVkKSB0byBpc2xhbVxiLw==
+0.95 | b64:L1xicmFtYWRhbiAoPzpyZW1pbmRlcnxyZW1pbmRlcnN8bGVjdHVyZXxsZWN0dXJlc3xzZXJtb258c2VyaWVzfGR1YXxkdWFzKVxiLw==
+0.95 | b64:dGFyYXdlZWg=
+0.95 | b64:L1xiYXlhdCg/OiBhbHwgdWx8dWwpIGt1cnNpXGIv
+0.75 | b64:cXVyYW4q
+0.75 | b64:a29yYW4q
+0.75 | b64:cXVyJ2FuKg==
+0.75 | b64:aGFkaXRoKg==
+0.75 | b64:c3VubmFo
+0.75 | b64:L1xic2hhcmlhKD86aCk/XGIv
+0.75 | b64:YWxsYWg=
+0.75 | b64:YWxsYWh1IGFrYmFy
+0.75 | b64:aW1hbSo=
+0.75 | b64:aGFqag==
+0.75 | b64:dW1yYWg=
+0.75 | b64:a2FhYmE=
+0.75 | b64:c3VyYWg=
+0.75 | b64:bmFzaGVlZCo=
+0.75 | b64:YWRoYW4=
+0.75 | b64:cHJvcGhldCBtdWhhbW1hZA==
+0.75 | b64:cGVhY2UgYmUgdXBvbiBoaW0=
+0.75 | b64:cGJ1aA==
+0.75 | b64:d2h5IGlzbGFt
+0.75 | b64:L1xiKD86Y29udmVydHxjb252ZXJ0c3xjb252ZXJ0aW5nfGNvbnZlcnRlZHxyZXZlcnR8cmV2ZXJ0c3xyZXZlcnRpbmd8cmV2ZXJ0ZWQpIHRvIGlzbGFtXGIv
+0.75 | b64:aXNsYW1pYyBzdHVkaWVz
+0.75 | b64:L1xiaXNsYW0gKD86dnN8dmVyc3VzfGFuZHxvcikgKD86Y2hyaXN0aWFuaXR5fGNhdGhvbGljaXNtfHRoZSBiaWJsZSlcYi8=
+0.50 | b64:aXNsYW0=
+0.50 | b64:aXNsYW1pYw==
+0.50 | b64:bXVzbGltKg==
+0.50 | b64:bW9zcXVlKg==
+0.50 | b64:bWFzamlkKg==
+0.50 | b64:cmFtYWRhbg==
+0.50 | b64:c3VmaSo=
+0.50 | b64:YmlzbWlsbGFo
+0.15 | b64:L1xiKD86aGFsYWx8aW5zaGFsbGFoKVxiLw==

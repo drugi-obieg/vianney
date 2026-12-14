@@ -1,23 +1,23 @@
-0.95 | prank
-0.95 | pranks
-0.95 | pranked
-0.95 | pranking
-0.75 | hoax*
-0.75 | april fools
-0.75 | /\bapril fool'?s\b/
-0.50 | social experiment*
-0.50 | hidden camera
-0.50 | tricked
-0.50 | tricking
-0.50 | scare prank*
-0.50 | caught on hidden camera
-0.15 | gotcha
-0.15 | fooled
-0.15 | lied to
-0.15 | lying to
-0.15 | gone wrong
-0.15 | trick
-0.15 | fake
-0.15 | faked
-0.15 | faking
-0.15 | /\bon my (mom|dad|girlfriend|boyfriend|wife|husband|roommate|sister|brother|teacher|friend|friends|parents)\b/
+0.95 | b64:cHJhbms=
+0.95 | b64:cHJhbmtz
+0.95 | b64:cHJhbmtlZA==
+0.95 | b64:cHJhbmtpbmc=
+0.75 | b64:aG9heCo=
+0.75 | b64:YXByaWwgZm9vbHM=
+0.75 | b64:L1xiYXByaWwgZm9vbCc/c1xiLw==
+0.50 | b64:c29jaWFsIGV4cGVyaW1lbnQq
+0.50 | b64:aGlkZGVuIGNhbWVyYQ==
+0.50 | b64:dHJpY2tlZA==
+0.50 | b64:dHJpY2tpbmc=
+0.50 | b64:c2NhcmUgcHJhbmsq
+0.50 | b64:Y2F1Z2h0IG9uIGhpZGRlbiBjYW1lcmE=
+0.15 | b64:Z290Y2hh
+0.15 | b64:Zm9vbGVk
+0.15 | b64:bGllZCB0bw==
+0.15 | b64:bHlpbmcgdG8=
+0.15 | b64:Z29uZSB3cm9uZw==
+0.15 | b64:dHJpY2s=
+0.15 | b64:ZmFrZQ==
+0.15 | b64:ZmFrZWQ=
+0.15 | b64:ZmFraW5n
+0.15 | b64:L1xib24gbXkgKG1vbXxkYWR8Z2lybGZyaWVuZHxib3lmcmllbmR8d2lmZXxodXNiYW5kfHJvb21tYXRlfHNpc3Rlcnxicm90aGVyfHRlYWNoZXJ8ZnJpZW5kfGZyaWVuZHN8cGFyZW50cylcYi8=

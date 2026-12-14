@@ -2,40 +2,40 @@
 # Source category: Sur le deuxieme Commandement ("profaner son saint nom"; "jurer: prendre le bon Dieu a temoin").
 # DRAFT. Tiers are placeholders until calibrated: 0.95 / 0.75 / 0.50 / 0.15.
 
-0.95 | omg
-0.95 | oh my god
-0.95 | oh my christ
-0.95 | jesus h christ
-0.95 | holy christ
-0.95 | christ almighty
-0.95 | for christ's sake
-0.95 | for christ sake
-0.95 | for god's sake
-0.95 | for god sake
-0.95 | goddamn*
-0.95 | goddam
-0.95 | god damn
-0.95 | god dammit
+0.95 | b64:b21n
+0.95 | b64:b2ggbXkgZ29k
+0.95 | b64:b2ggbXkgY2hyaXN0
+0.95 | b64:amVzdXMgaCBjaHJpc3Q=
+0.95 | b64:aG9seSBjaHJpc3Q=
+0.95 | b64:Y2hyaXN0IGFsbWlnaHR5
+0.95 | b64:Zm9yIGNocmlzdCdzIHNha2U=
+0.95 | b64:Zm9yIGNocmlzdCBzYWtl
+0.95 | b64:Zm9yIGdvZCdzIHNha2U=
+0.95 | b64:Zm9yIGdvZCBzYWtl
+0.95 | b64:Z29kZGFtbio=
+0.95 | b64:Z29kZGFt
+0.95 | b64:Z29kIGRhbW4=
+0.95 | b64:Z29kIGRhbW1pdA==
 
-0.75 | jesus christ
-0.75 | oh jesus
-0.75 | oh god
-0.75 | my god
-0.75 | good god
-0.75 | oh my lord
-0.75 | sweet jesus
-0.75 | holy jesus
-0.75 | jesus mary and joseph
-0.75 | for the love of god
-0.75 | swear to god
-0.75 | swear to jesus
-0.75 | i swear on my
-0.75 | as god is my witness
+0.75 | b64:amVzdXMgY2hyaXN0
+0.75 | b64:b2ggamVzdXM=
+0.75 | b64:b2ggZ29k
+0.75 | b64:bXkgZ29k
+0.75 | b64:Z29vZCBnb2Q=
+0.75 | b64:b2ggbXkgbG9yZA==
+0.75 | b64:c3dlZXQgamVzdXM=
+0.75 | b64:aG9seSBqZXN1cw==
+0.75 | b64:amVzdXMgbWFyeSBhbmQgam9zZXBo
+0.75 | b64:Zm9yIHRoZSBsb3ZlIG9mIGdvZA==
+0.75 | b64:c3dlYXIgdG8gZ29k
+0.75 | b64:c3dlYXIgdG8gamVzdXM=
+0.75 | b64:aSBzd2VhciBvbiBteQ==
+0.75 | b64:YXMgZ29kIGlzIG15IHdpdG5lc3M=
 
-0.50 | dear god
-0.50 | god almighty
-0.50 | oh lord
-0.50 | good lord
-0.50 | thank god
-0.50 | so help me god
-0.50 | god help me
+0.50 | b64:ZGVhciBnb2Q=
+0.50 | b64:Z29kIGFsbWlnaHR5
+0.50 | b64:b2ggbG9yZA==
+0.50 | b64:Z29vZCBsb3Jk
+0.50 | b64:dGhhbmsgZ29k
+0.50 | b64:c28gaGVscCBtZSBnb2Q=
+0.50 | b64:Z29kIGhlbHAgbWU=

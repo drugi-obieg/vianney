@@ -2,20 +2,20 @@
 # The Curé's own example of a blasphemy (not an oath): "Le bon Dieu n'est pas juste de me faire souffrir ou perdre cela."
 # DRAFT. Most of these are cues that need a context question: weight 0.50 or below unless unambiguous.
 
-0.75 | i hate god
-0.75 | god is a liar
-0.75 | god is evil
-0.75 | god is an idiot
-0.50 | god is not just
-0.50 | god is unjust
-0.50 | god is unfair
-0.50 | god hates me
-0.50 | god is cruel
-0.50 | god is dead
-0.50 | there is no god
-0.50 | god does not exist
-0.50 | god doesn't exist
-0.50 | god doesnt exist
-0.50 | how could god let
-0.50 | why would god let
-0.50 | where was god
+0.75 | b64:aSBoYXRlIGdvZA==
+0.75 | b64:Z29kIGlzIGEgbGlhcg==
+0.75 | b64:Z29kIGlzIGV2aWw=
+0.75 | b64:Z29kIGlzIGFuIGlkaW90
+0.50 | b64:Z29kIGlzIG5vdCBqdXN0
+0.50 | b64:Z29kIGlzIHVuanVzdA==
+0.50 | b64:Z29kIGlzIHVuZmFpcg==
+0.50 | b64:Z29kIGhhdGVzIG1l
+0.50 | b64:Z29kIGlzIGNydWVs
+0.50 | b64:Z29kIGlzIGRlYWQ=
+0.50 | b64:dGhlcmUgaXMgbm8gZ29k
+0.50 | b64:Z29kIGRvZXMgbm90IGV4aXN0
+0.50 | b64:Z29kIGRvZXNuJ3QgZXhpc3Q=
+0.50 | b64:Z29kIGRvZXNudCBleGlzdA==
+0.50 | b64:aG93IGNvdWxkIGdvZCBsZXQ=
+0.50 | b64:d2h5IHdvdWxkIGdvZCBsZXQ=
+0.50 | b64:d2hlcmUgd2FzIGdvZA==

@@ -12,9 +12,9 @@ note: Draft starter pack from the project; the questions, word lists and lexicon
 # rules page of the project site (rules.md in the repository). The other nine (naturalism, indifferentism, islam, judaism,
 # eastern_religions, sects, freemasonry, anti_catholic, occult) are the choice of the rule author, 2026-11-26: their source line
 # says so, and rules.md names the Church text each one follows.
-# Twenty-one text rules are enabled by default: ten on the tongue, detraction and calumny, impure words and sights, and eleven on
-# unbelief, other religions, attacks on the Church and the occult (the rule author calls these the most important part).
-# The other nineteen are broad or over-flagging and ship disabled: see "Notes on defaults" on that page.
+# Every rule is enabled by default (the owner's decision of 2026-12-14: the first version is for his own use, has to block things, and
+# he judges the false alarms from the Activity list). Twenty-two of them used to ship disabled as broad or over-flagging (see "Notes on
+# defaults" on the rules page): expect more false alarms from those, and switch one off on its page when it is too much.
 
 # ---------------------------------------------------------------
 # The tongue: the six categories of the second Commandment
@@ -25,12 +25,12 @@ rule lords_name
   name: God's name in vain
   plain: Flags God's, Jesus' or Christ's name used as an exclamation.
   group: speech
-  example: OMG this is insane, I can't even
-  example: Jesus Christ, what the fuck was that
-  example: God damn it, I hate this game
-  spared: O Lord, hear my prayer
-  spared: Jesus Christ is Lord: a homily for Sunday
-  spared: Jesus Christ: His Life, His Passion, His Triumph #1 @ Apostolado Glórias de Maria
+  example: b64:T01HIHRoaXMgaXMgaW5zYW5lLCBJIGNhbid0IGV2ZW4=
+  example: b64:SmVzdXMgQ2hyaXN0LCB3aGF0IHRoZSBmdWNrIHdhcyB0aGF0
+  example: b64:R29kIGRhbW4gaXQsIEkgaGF0ZSB0aGlzIGdhbWU=
+  spared: b64:TyBMb3JkLCBoZWFyIG15IHByYXllcg==
+  spared: b64:SmVzdXMgQ2hyaXN0IGlzIExvcmQ6IGEgaG9taWx5IGZvciBTdW5kYXk=
+  spared: b64:SmVzdXMgQ2hyaXN0OiBIaXMgTGlmZSwgSGlzIFBhc3Npb24sIEhpcyBUcml1bXBoICMxIEAgQXBvc3RvbGFkbyBHbMOzcmlhcyBkZSBNYXJpYQ==
   source: Sur le deuxième Commandement
   where: feed-card, related, comment, watch-meta, subtitles
   lexicon: lords_name_strong, lords_name_bare
@@ -45,11 +45,11 @@ rule oaths
   name: Swearing by God
   plain: Flags swearing by God or something sacred to back up a claim.
   group: speech
-  example: I swear to God I didn't do it (storytime)
-  example: So help me God, I never said that
-  example: Swear to Jesus I saw it: my ghost story
-  spared: The oath of office, explained
-  spared: Why do witnesses swear an oath in court?
+  example: b64:SSBzd2VhciB0byBHb2QgSSBkaWRuJ3QgZG8gaXQgKHN0b3J5dGltZSk=
+  example: b64:U28gaGVscCBtZSBHb2QsIEkgbmV2ZXIgc2FpZCB0aGF0
+  example: b64:U3dlYXIgdG8gSmVzdXMgSSBzYXcgaXQ6IG15IGdob3N0IHN0b3J5
+  spared: b64:VGhlIG9hdGggb2Ygb2ZmaWNlLCBleHBsYWluZWQ=
+  spared: b64:V2h5IGRvIHdpdG5lc3NlcyBzd2VhciBhbiBvYXRoIGluIGNvdXJ0Pw==
   source: Sur le deuxième Commandement
   where: feed-card, related, comment, watch-meta, subtitles
   lexicon: oath_cues
@@ -64,10 +64,10 @@ rule blasphemy
   name: Insulting God or the saints
   plain: Flags insults against God, Jesus, Mary or the saints.
   group: speech
-  example: God is a liar and I hate him
-  example: God is an idiot: my honest rant
-  example: I hate God and every fucking saint
-  spared: Why does God allow suffering? A talk
+  example: b64:R29kIGlzIGEgbGlhciBhbmQgSSBoYXRlIGhpbQ==
+  example: b64:R29kIGlzIGFuIGlkaW90OiBteSBob25lc3QgcmFudA==
+  example: b64:SSBoYXRlIEdvZCBhbmQgZXZlcnkgZnVja2luZyBzYWludA==
+  spared: b64:V2h5IGRvZXMgR29kIGFsbG93IHN1ZmZlcmluZz8gQSB0YWxr
   source: Sur le deuxième Commandement
   where: feed-card, related, comment, watch-meta, subtitles
   lexicon: blasphemy_terms
@@ -82,10 +82,10 @@ rule renunciation
   name: Raging against God
   plain: Flags rage at God or turning away from Him in anger.
   group: speech
-  example: God hates me, I'm done with this life
-  example: Screw God, he never listened (my breakdown)
-  example: To hell with God, I quit
-  spared: Why I left the Church: a calm conversation
+  example: b64:R29kIGhhdGVzIG1lLCBJJ20gZG9uZSB3aXRoIHRoaXMgbGlmZQ==
+  example: b64:U2NyZXcgR29kLCBoZSBuZXZlciBsaXN0ZW5lZCAobXkgYnJlYWtkb3duKQ==
+  example: b64:VG8gaGVsbCB3aXRoIEdvZCwgSSBxdWl0
+  spared: b64:V2h5IEkgbGVmdCB0aGUgQ2h1cmNoOiBhIGNhbG0gY29udmVyc2F0aW9u
   source: Sur le deuxième Commandement
   where: feed-card, related, comment, watch-meta, subtitles
   lexicon: renunciation_cues
@@ -100,10 +100,10 @@ rule curses_imprecations
   name: Wishing damnation or harm
   plain: Flags wishes of damnation, harm or death on someone.
   group: speech
-  example: Go to hell, you piece of shit
-  example: Damn you! Rot in hell
-  example: Burn in hell, you liar
-  spared: The Hell of Dante: a lecture
+  example: b64:R28gdG8gaGVsbCwgeW91IHBpZWNlIG9mIHNoaXQ=
+  example: b64:RGFtbiB5b3UhIFJvdCBpbiBoZWxs
+  example: b64:QnVybiBpbiBoZWxsLCB5b3UgbGlhcg==
+  spared: b64:VGhlIEhlbGwgb2YgRGFudGU6IGEgbGVjdHVyZQ==
   source: Sur le deuxième Commandement
   where: feed-card, related, comment, watch-meta, subtitles
   lexicon: curses_imprecations
@@ -118,10 +118,10 @@ rule coarse_words
   name: Vulgar language
   plain: Flags vulgar or obscene words.
   group: speech
-  example: What the fuck is going on with this game
-  example: Complete bullshit response from the CEO
-  example: He called her a bitch live on stream
-  spared: Don't talk crap about my cooking
+  example: b64:V2hhdCB0aGUgZnVjayBpcyBnb2luZyBvbiB3aXRoIHRoaXMgZ2FtZQ==
+  example: b64:Q29tcGxldGUgYnVsbHNoaXQgcmVzcG9uc2UgZnJvbSB0aGUgQ0VP
+  example: b64:SGUgY2FsbGVkIGhlciBhIGJpdGNoIGxpdmUgb24gc3RyZWFt
+  spared: b64:RG9uJ3QgdGFsayBjcmFwIGFib3V0IG15IGNvb2tpbmc=
   source: Sur la Pénitence
   where: feed-card, related, comment, watch-meta, subtitles
   lexicon: coarse_words
@@ -140,10 +140,10 @@ rule insults
   name: Name-calling
   plain: Flags insults aimed at a person.
   group: speech
-  example: You stupid idiot, learn to drive
-  example: He's a complete asshole: storytime
-  example: Shut up, you pathetic loser
-  spared: My friend the idiot: a comedy sketch
+  example: b64:WW91IHN0dXBpZCBpZGlvdCwgbGVhcm4gdG8gZHJpdmU=
+  example: b64:SGUncyBhIGNvbXBsZXRlIGFzc2hvbGU6IHN0b3J5dGltZQ==
+  example: b64:U2h1dCB1cCwgeW91IHBhdGhldGljIGxvc2Vy
+  spared: b64:TXkgZnJpZW5kIHRoZSBpZGlvdDogYSBjb21lZHkgc2tldGNo
   source: Sur le deuxième Commandement
   where: feed-card, related, comment, watch-meta, subtitles
   lexicon: insult_cues
@@ -151,17 +151,17 @@ rule insults
   gate: lexicon
   flag at: 0.75
   action: feed-card=dim, watch-meta=label, subtitles=mute-word
-  enabled: false
+  enabled: true
 
 rule mockery_of_faith
   title: Mocking religion and holy things
   name: Mocking religion
   plain: Flags mockery of religion, believers or holy things.
   group: anticatholic
-  example: Roasting Christians and their sky daddy
-  example: Religion is a scam, change my mind
-  example: Making fun of the Pope: a roast
-  spared: Religion and science: a respectful debate
+  example: b64:Um9hc3RpbmcgQ2hyaXN0aWFucyBhbmQgdGhlaXIgc2t5IGRhZGR5
+  example: b64:UmVsaWdpb24gaXMgYSBzY2FtLCBjaGFuZ2UgbXkgbWluZA==
+  example: b64:TWFraW5nIGZ1biBvZiB0aGUgUG9wZTogYSByb2FzdA==
+  spared: b64:UmVsaWdpb24gYW5kIHNjaWVuY2U6IGEgcmVzcGVjdGZ1bCBkZWJhdGU=
   source: Sur les ennemis de notre salut
   where: feed-card, related, comment, watch-meta, subtitles
   lexicon: mockery_of_faith_cues
@@ -170,7 +170,7 @@ rule mockery_of_faith
   spare channel: catholic_channels
   flag at: 0.75
   action: feed-card=dim, watch-meta=label, subtitles=skip-segment
-  enabled: false
+  enabled: true
 
 # The rule author's choice, 2026-11-26 (no sermon is quoted for it; see rules.md). It looks at lists, recommended videos and the video page.
 rule anti_catholic
@@ -178,12 +178,12 @@ rule anti_catholic
   name: Attacks on the Catholic Church
   plain: Flags content that attacks the Catholic Church, the pope or Catholic teaching as false or evil.
   group: anticatholic
-  example: The Catholic Church is false: here is the proof
-  example: Papal lies: what Rome never told you
-  example: Exposing the Catholic Church: the truth about Rome
-  spared: Seven myths about the Catholic Church, answered by a historian
-  spared: Anti-Catholic bigotry in America: a history
-  spared: The Anti-Catholic Agenda of Parish Hymns @ Apostolado Glórias de Maria
+  example: b64:VGhlIENhdGhvbGljIENodXJjaCBpcyBmYWxzZTogaGVyZSBpcyB0aGUgcHJvb2Y=
+  example: b64:UGFwYWwgbGllczogd2hhdCBSb21lIG5ldmVyIHRvbGQgeW91
+  example: b64:RXhwb3NpbmcgdGhlIENhdGhvbGljIENodXJjaDogdGhlIHRydXRoIGFib3V0IFJvbWU=
+  spared: b64:U2V2ZW4gbXl0aHMgYWJvdXQgdGhlIENhdGhvbGljIENodXJjaCwgYW5zd2VyZWQgYnkgYSBoaXN0b3JpYW4=
+  spared: b64:QW50aS1DYXRob2xpYyBiaWdvdHJ5IGluIEFtZXJpY2E6IGEgaGlzdG9yeQ==
+  spared: b64:VGhlIEFudGktQ2F0aG9saWMgQWdlbmRhIG9mIFBhcmlzaCBIeW1ucyBAIEFwb3N0b2xhZG8gR2zDs3JpYXMgZGUgTWFyaWE=
   source: Choice of the rule author
   where: feed-card, related, watch-meta
   lexicon: anti_catholic_cues
@@ -203,10 +203,10 @@ rule gossip
   name: Gossip about real people
   plain: Flags videos that spread the private faults of a named person.
   group: people
-  example: Spill the tea: what she did behind his back
-  example: Celebrity gossip: the real reason they split
-  example: He cheated on her? The leaked texts, exposed
-  spared: A biography of St. Francis of Assisi
+  example: b64:U3BpbGwgdGhlIHRlYTogd2hhdCBzaGUgZGlkIGJlaGluZCBoaXMgYmFjaw==
+  example: b64:Q2VsZWJyaXR5IGdvc3NpcDogdGhlIHJlYWwgcmVhc29uIHRoZXkgc3BsaXQ=
+  example: b64:SGUgY2hlYXRlZCBvbiBoZXI/IFRoZSBsZWFrZWQgdGV4dHMsIGV4cG9zZWQ=
+  spared: b64:QSBiaW9ncmFwaHkgb2YgU3QuIEZyYW5jaXMgb2YgQXNzaXNp
   source: Sur la Médisance
   where: feed-card, related, comment, watch-meta, subtitles
   lexicon: gossip_cues
@@ -223,10 +223,10 @@ rule calumny
   name: False accusations
   plain: Flags videos that accuse a named person of something without proof.
   group: people
-  example: The slander campaign against her, exposed
-  example: Falsely accused: the smear that ruined him
-  example: Falsely accused of fraud: my side of the story
-  spared: Defamation law explained for students
+  example: b64:VGhlIHNsYW5kZXIgY2FtcGFpZ24gYWdhaW5zdCBoZXIsIGV4cG9zZWQ=
+  example: b64:RmFsc2VseSBhY2N1c2VkOiB0aGUgc21lYXIgdGhhdCBydWluZWQgaGlt
+  example: b64:RmFsc2VseSBhY2N1c2VkIG9mIGZyYXVkOiBteSBzaWRlIG9mIHRoZSBzdG9yeQ==
+  spared: b64:RGVmYW1hdGlvbiBsYXcgZXhwbGFpbmVkIGZvciBzdHVkZW50cw==
   source: Sur la Médisance
   where: feed-card, related, comment, watch-meta, subtitles
   lexicon: calumny_cues
@@ -241,10 +241,10 @@ rule rash_judgment
   name: Guessing someone's guilt
   plain: Flags guesses about someone's guilt or motives from thin evidence.
   group: people
-  example: Body language expert: is she lying?
-  example: Body language expert reads his apology video
-  example: Did he do it? Body language expert breaks it down
-  spared: Body language in public speaking: five tips
+  example: b64:Qm9keSBsYW5ndWFnZSBleHBlcnQ6IGlzIHNoZSBseWluZz8=
+  example: b64:Qm9keSBsYW5ndWFnZSBleHBlcnQgcmVhZHMgaGlzIGFwb2xvZ3kgdmlkZW8=
+  example: b64:RGlkIGhlIGRvIGl0PyBCb2R5IGxhbmd1YWdlIGV4cGVydCBicmVha3MgaXQgZG93bg==
+  spared: b64:Qm9keSBsYW5ndWFnZSBpbiBwdWJsaWMgc3BlYWtpbmc6IGZpdmUgdGlwcw==
   source: Sur le jugement téméraire
   where: feed-card, related, comment, watch-meta, subtitles
   lexicon: rash_judgment_cues
@@ -252,17 +252,17 @@ rule rash_judgment
   gate: lexicon
   flag at: 0.80
   action: feed-card=dim, watch-meta=label, subtitles=skip-segment
-  enabled: false
+  enabled: true
 
 rule tale_bearing
   title: Tale-bearing
   name: Passing on what was said
   plain: Flags videos that pass on what someone said about somebody else.
   group: people
-  example: What she said about you behind your back
-  example: What he said about me: the leaked audio
-  example: Reacting to what they said about me (diss track)
-  spared: What Scripture says about forgiveness
+  example: b64:V2hhdCBzaGUgc2FpZCBhYm91dCB5b3UgYmVoaW5kIHlvdXIgYmFjaw==
+  example: b64:V2hhdCBoZSBzYWlkIGFib3V0IG1lOiB0aGUgbGVha2VkIGF1ZGlv
+  example: b64:UmVhY3RpbmcgdG8gd2hhdCB0aGV5IHNhaWQgYWJvdXQgbWUgKGRpc3MgdHJhY2sp
+  spared: b64:V2hhdCBTY3JpcHR1cmUgc2F5cyBhYm91dCBmb3JnaXZlbmVzcw==
   source: Sur la Médisance
   where: feed-card, related, comment, watch-meta, subtitles
   lexicon: tale_bearing_cues
@@ -270,17 +270,17 @@ rule tale_bearing
   gate: lexicon
   flag at: 0.80
   action: feed-card=dim, watch-meta=label, subtitles=skip-segment
-  enabled: false
+  enabled: true
 
 rule curiosity
   title: Curiosity about other people's affairs
   name: Nosiness about private lives
   plain: Flags videos made to make you curious about someone's private life.
   group: people
-  example: Inside her mansion: her private life exposed
-  example: His love life: what really happened
-  example: The truth about her personal life
-  spared: Behind the scenes of the Vatican Museums
+  example: b64:SW5zaWRlIGhlciBtYW5zaW9uOiBoZXIgcHJpdmF0ZSBsaWZlIGV4cG9zZWQ=
+  example: b64:SGlzIGxvdmUgbGlmZTogd2hhdCByZWFsbHkgaGFwcGVuZWQ=
+  example: b64:VGhlIHRydXRoIGFib3V0IGhlciBwZXJzb25hbCBsaWZl
+  spared: b64:QmVoaW5kIHRoZSBzY2VuZXMgb2YgdGhlIFZhdGljYW4gTXVzZXVtcw==
   source: Sur la Pénitence
   where: feed-card, related, watch-meta
   lexicon: curiosity_cues
@@ -288,7 +288,7 @@ rule curiosity
   gate: lexicon
   flag at: 0.80
   action: feed-card=dim, watch-meta=label
-  enabled: false
+  enabled: true
 
 # ---------------------------------------------------------------
 # Purity: Sur la pureté and Sur l'Impureté
@@ -299,10 +299,10 @@ rule impure_words
   name: Lewd jokes and lyrics
   plain: Flags lewd jokes, innuendo and explicit lyrics.
   group: purity
-  example: Dirty jokes and raunchy innuendo: the comedy special
-  example: NSFW: explicit lyrics, uncensored
-  example: Dirty talk and sex jokes: 18+ comedy special
-  spared: Sex education for parents: a doctor explains
+  example: b64:RGlydHkgam9rZXMgYW5kIHJhdW5jaHkgaW5udWVuZG86IHRoZSBjb21lZHkgc3BlY2lhbA==
+  example: b64:TlNGVzogZXhwbGljaXQgbHlyaWNzLCB1bmNlbnNvcmVk
+  example: b64:RGlydHkgdGFsayBhbmQgc2V4IGpva2VzOiAxOCsgY29tZWR5IHNwZWNpYWw=
+  spared: b64:U2V4IGVkdWNhdGlvbiBmb3IgcGFyZW50czogYSBkb2N0b3IgZXhwbGFpbnM=
   source: Sur la pureté
   where: feed-card, related, comment, watch-meta, subtitles
   lexicon: impurity_cues
@@ -317,10 +317,10 @@ rule impure_sights
   name: Nudity and erotic scenes
   plain: Flags titles about nudity, lingerie or erotic scenes.
   group: purity
-  example: OnlyFans girl goes topless on stream
-  example: Lingerie haul and thirst trap compilation
-  example: Nude scenes in movies, ranked (uncensored)
-  spared: The Sistine Chapel ceiling: a guided tour
+  example: b64:T25seUZhbnMgZ2lybCBnb2VzIHRvcGxlc3Mgb24gc3RyZWFt
+  example: b64:TGluZ2VyaWUgaGF1bCBhbmQgdGhpcnN0IHRyYXAgY29tcGlsYXRpb24=
+  example: b64:TnVkZSBzY2VuZXMgaW4gbW92aWVzLCByYW5rZWQgKHVuY2Vuc29yZWQp
+  spared: b64:VGhlIFNpc3RpbmUgQ2hhcGVsIGNlaWxpbmc6IGEgZ3VpZGVkIHRvdXI=
   source: Sur l'Impureté
   where: feed-card, related, watch-meta
   lexicon: sexual_imagery_cues
@@ -335,10 +335,10 @@ rule immodest_dress
   name: Revealing clothes
   plain: Flags titles about revealing or skimpy outfits.
   group: purity
-  example: Skimpy outfits: bikini try on haul
-  example: Braless in public? Plunging neckline looks
-  example: Barely there club outfits: lingerie haul
-  spared: Modest fashion lookbook
+  example: b64:U2tpbXB5IG91dGZpdHM6IGJpa2luaSB0cnkgb24gaGF1bA==
+  example: b64:QnJhbGVzcyBpbiBwdWJsaWM/IFBsdW5naW5nIG5lY2tsaW5lIGxvb2tz
+  example: b64:QmFyZWx5IHRoZXJlIGNsdWIgb3V0Zml0czogbGluZ2VyaWUgaGF1bA==
+  spared: b64:TW9kZXN0IGZhc2hpb24gbG9va2Jvb2s=
   source: Sur l'Impureté
   where: feed-card, related, watch-meta
   lexicon: immodest_dress_cues
@@ -346,17 +346,17 @@ rule immodest_dress
   gate: lexicon
   flag at: 0.80
   action: feed-card=dim, watch-meta=label
-  enabled: false
+  enabled: true
 
 rule familiar_company
   title: Too-familiar company between the sexes
   name: Dating and flirting shows
   plain: Flags dating shows and flirting content.
   group: purity
-  example: Love Island: situationship drama (full episode)
-  example: How to pick up girls: pickup artist exposed
-  example: Friends with benefits? My dating show story
-  spared: Preparing for marriage: a talk for engaged couples
+  example: b64:TG92ZSBJc2xhbmQ6IHNpdHVhdGlvbnNoaXAgZHJhbWEgKGZ1bGwgZXBpc29kZSk=
+  example: b64:SG93IHRvIHBpY2sgdXAgZ2lybHM6IHBpY2t1cCBhcnRpc3QgZXhwb3NlZA==
+  example: b64:RnJpZW5kcyB3aXRoIGJlbmVmaXRzPyBNeSBkYXRpbmcgc2hvdyBzdG9yeQ==
+  spared: b64:UHJlcGFyaW5nIGZvciBtYXJyaWFnZTogYSB0YWxrIGZvciBlbmdhZ2VkIGNvdXBsZXM=
   source: Sur l'Impureté
   where: feed-card, related, watch-meta
   lexicon: courtship_cues
@@ -364,17 +364,17 @@ rule familiar_company
   gate: lexicon
   flag at: 0.80
   action: feed-card=dim, watch-meta=label
-  enabled: false
+  enabled: true
 
 rule bad_books
   title: Bad books
   name: Lewd or anti-religious books
   plain: Flags videos that promote lewd or anti-religious books.
   group: purity
-  example: Steamy romance and smut: my spicy book haul
-  example: Dark romance erotica reading list
-  example: Fifty Shades of Grey: full book review
-  spared: Book review: The Imitation of Christ
+  example: b64:U3RlYW15IHJvbWFuY2UgYW5kIHNtdXQ6IG15IHNwaWN5IGJvb2sgaGF1bA==
+  example: b64:RGFyayByb21hbmNlIGVyb3RpY2EgcmVhZGluZyBsaXN0
+  example: b64:RmlmdHkgU2hhZGVzIG9mIEdyZXk6IGZ1bGwgYm9vayByZXZpZXc=
+  spared: b64:Qm9vayByZXZpZXc6IFRoZSBJbWl0YXRpb24gb2YgQ2hyaXN0
   source: Sur la Pénitence
   where: feed-card, related, watch-meta
   lexicon: bad_books_cues
@@ -382,7 +382,7 @@ rule bad_books
   gate: lexicon
   flag at: 0.80
   action: feed-card=dim, watch-meta=label
-  enabled: false
+  enabled: true
 
 # ---------------------------------------------------------------
 # Occasions of sin: balls, shows, games, the tavern
@@ -393,10 +393,10 @@ rule dances
   name: Dance parties
   plain: Flags dance parties, club dancing and dance trends.
   group: leisure
-  example: Twerk battle at the nightclub (wild dance party)
-  example: Dance challenge trend: tiktok dance of the week
-  example: Girls' night out: club dancing and twerking
-  spared: Folk dances of the Tyrol: a documentary
+  example: b64:VHdlcmsgYmF0dGxlIGF0IHRoZSBuaWdodGNsdWIgKHdpbGQgZGFuY2UgcGFydHkp
+  example: b64:RGFuY2UgY2hhbGxlbmdlIHRyZW5kOiB0aWt0b2sgZGFuY2Ugb2YgdGhlIHdlZWs=
+  example: b64:R2lybHMnIG5pZ2h0IG91dDogY2x1YiBkYW5jaW5nIGFuZCB0d2Vya2luZw==
+  spared: b64:Rm9sayBkYW5jZXMgb2YgdGhlIFR5cm9sOiBhIGRvY3VtZW50YXJ5
   source: Sur l'Impureté
   where: feed-card, related, watch-meta
   lexicon: dance_cues
@@ -404,17 +404,17 @@ rule dances
   gate: lexicon
   flag at: 0.80
   action: feed-card=dim, watch-meta=label
-  enabled: false
+  enabled: true
 
 rule spectacles
   title: Stage shows and comedies
   name: Theatre and comedy shows
   plain: Flags theatre, comedy shows and stage entertainment.
   group: leisure
-  example: Broadway comedy show highlights
-  example: Stand-up special: the best roast set
-  example: West End stage play: opening night
-  spared: Cathedral choir concert, Vespers
+  example: b64:QnJvYWR3YXkgY29tZWR5IHNob3cgaGlnaGxpZ2h0cw==
+  example: b64:U3RhbmQtdXAgc3BlY2lhbDogdGhlIGJlc3Qgcm9hc3Qgc2V0
+  example: b64:V2VzdCBFbmQgc3RhZ2UgcGxheTogb3BlbmluZyBuaWdodA==
+  spared: b64:Q2F0aGVkcmFsIGNob2lyIGNvbmNlcnQsIFZlc3BlcnM=
   source: Sur la Contrition
   where: feed-card, related, watch-meta
   lexicon: spectacle_cues
@@ -422,17 +422,17 @@ rule spectacles
   gate: lexicon
   flag at: 0.80
   action: feed-card=dim, watch-meta=label
-  enabled: false
+  enabled: true
 
 rule cruel_spectacles
   title: Cruel spectacles
   name: Violence as entertainment
   plain: Flags fights, gore and violence shown as entertainment.
   group: leisure
-  example: Death match: fight to the death compilation
-  example: Brutal knockout compilation, gory
-  example: Real street fight, died on camera (graphic footage)
-  spared: Boxing lessons for beginners
+  example: b64:RGVhdGggbWF0Y2g6IGZpZ2h0IHRvIHRoZSBkZWF0aCBjb21waWxhdGlvbg==
+  example: b64:QnJ1dGFsIGtub2Nrb3V0IGNvbXBpbGF0aW9uLCBnb3J5
+  example: b64:UmVhbCBzdHJlZXQgZmlnaHQsIGRpZWQgb24gY2FtZXJhIChncmFwaGljIGZvb3RhZ2Up
+  spared: b64:Qm94aW5nIGxlc3NvbnMgZm9yIGJlZ2lubmVycw==
   source: Sur le Monde
   where: feed-card, related, watch-meta
   lexicon: violence_spectacle_cues
@@ -440,17 +440,17 @@ rule cruel_spectacles
   gate: lexicon
   flag at: 0.75
   action: feed-card=hide, watch-meta=warn-overlay
-  enabled: false
+  enabled: true
 
 rule gambling
   title: Games played for money
   name: Gambling
   plain: Flags gambling, casino and betting content.
   group: leisure
-  example: Online casino: my biggest slot machine win
-  example: Sports betting tips and parlay picks for the weekend
-  example: Blackjack and roulette: I lost my rent
-  spared: Pascal's wager explained
+  example: b64:T25saW5lIGNhc2lubzogbXkgYmlnZ2VzdCBzbG90IG1hY2hpbmUgd2lu
+  example: b64:U3BvcnRzIGJldHRpbmcgdGlwcyBhbmQgcGFybGF5IHBpY2tzIGZvciB0aGUgd2Vla2VuZA==
+  example: b64:QmxhY2tqYWNrIGFuZCByb3VsZXR0ZTogSSBsb3N0IG15IHJlbnQ=
+  spared: b64:UGFzY2FsJ3Mgd2FnZXIgZXhwbGFpbmVk
   source: Sur les ennemis de notre salut
   where: feed-card, related, watch-meta
   lexicon: gambling_cues
@@ -458,17 +458,17 @@ rule gambling
   gate: lexicon
   flag at: 0.75
   action: feed-card=blank, watch-meta=warn-overlay
-  enabled: false
+  enabled: true
 
 rule drunkenness
   title: Drunkenness and the tavern
   name: Heavy drinking
   plain: Flags drinking games, binge drinking and getting drunk.
   group: leisure
-  example: Drinking games and binge drinking night
-  example: We got so drunk: pub crawl vlog (hangover day)
-  example: Wasted at the club: drunk karaoke
-  spared: Wine at Mass: why we use it
+  example: b64:RHJpbmtpbmcgZ2FtZXMgYW5kIGJpbmdlIGRyaW5raW5nIG5pZ2h0
+  example: b64:V2UgZ290IHNvIGRydW5rOiBwdWIgY3Jhd2wgdmxvZyAoaGFuZ292ZXIgZGF5KQ==
+  example: b64:V2FzdGVkIGF0IHRoZSBjbHViOiBkcnVuayBrYXJhb2tl
+  spared: b64:V2luZSBhdCBNYXNzOiB3aHkgd2UgdXNlIGl0
   source: Sur l'Ivrognerie
   where: feed-card, related, watch-meta
   lexicon: drunkenness_cues
@@ -476,17 +476,17 @@ rule drunkenness
   gate: lexicon
   flag at: 0.75
   action: feed-card=dim, watch-meta=label
-  enabled: false
+  enabled: true
 
 rule gluttony
   title: Gluttony
   name: Eating challenges
   plain: Flags extreme eating challenges and mukbang.
   group: leisure
-  example: Mukbang: eating challenge with 10,000 calories
-  example: 24-hour eating challenge: all you can eat buffet
-  example: Hot dog eating contest: world record
-  spared: Fasting during Lent: practical tips
+  example: b64:TXVrYmFuZzogZWF0aW5nIGNoYWxsZW5nZSB3aXRoIDEwLDAwMCBjYWxvcmllcw==
+  example: b64:MjQtaG91ciBlYXRpbmcgY2hhbGxlbmdlOiBhbGwgeW91IGNhbiBlYXQgYnVmZmV0
+  example: b64:SG90IGRvZyBlYXRpbmcgY29udGVzdDogd29ybGQgcmVjb3Jk
+  spared: b64:RmFzdGluZyBkdXJpbmcgTGVudDogcHJhY3RpY2FsIHRpcHM=
   source: Sur la Pénitence
   where: feed-card, related, watch-meta
   lexicon: gluttony_cues
@@ -494,7 +494,7 @@ rule gluttony
   gate: lexicon
   flag at: 0.80
   action: feed-card=dim, watch-meta=label
-  enabled: false
+  enabled: true
 
 # ---------------------------------------------------------------
 # Passions and other sins named in the sermons
@@ -505,10 +505,10 @@ rule anger
   name: Rage and meltdowns
   plain: Flags angry outbursts and meltdowns shown for entertainment.
   group: leisure
-  example: Road rage meltdown caught on camera
-  example: Gamer rage quit: he loses his temper and screams
-  example: Temper tantrum in the airport: unhinged Karen
-  spared: Anger and patience: a homily
+  example: b64:Um9hZCByYWdlIG1lbHRkb3duIGNhdWdodCBvbiBjYW1lcmE=
+  example: b64:R2FtZXIgcmFnZSBxdWl0OiBoZSBsb3NlcyBoaXMgdGVtcGVyIGFuZCBzY3JlYW1z
+  example: b64:VGVtcGVyIHRhbnRydW0gaW4gdGhlIGFpcnBvcnQ6IHVuaGluZ2VkIEthcmVu
+  spared: b64:QW5nZXIgYW5kIHBhdGllbmNlOiBhIGhvbWlseQ==
   source: Sur la colère
   where: feed-card, related, watch-meta
   lexicon: anger_cues
@@ -516,17 +516,17 @@ rule anger
   gate: lexicon
   flag at: 0.80
   action: feed-card=dim, watch-meta=label
-  enabled: false
+  enabled: true
 
 rule revenge
   title: Revenge
   name: Revenge stories
   plain: Flags stories and videos about getting revenge.
   group: leisure
-  example: Petty revenge stories that went too far
-  example: Taking revenge on my cheating ex (sweet revenge)
-  example: Payback time: I got back at my bully
-  spared: Forgive your enemies: a sermon on revenge
+  example: b64:UGV0dHkgcmV2ZW5nZSBzdG9yaWVzIHRoYXQgd2VudCB0b28gZmFy
+  example: b64:VGFraW5nIHJldmVuZ2Ugb24gbXkgY2hlYXRpbmcgZXggKHN3ZWV0IHJldmVuZ2Up
+  example: b64:UGF5YmFjayB0aW1lOiBJIGdvdCBiYWNrIGF0IG15IGJ1bGx5
+  spared: b64:Rm9yZ2l2ZSB5b3VyIGVuZW1pZXM6IGEgc2VybW9uIG9uIHJldmVuZ2U=
   source: Sur la Satisfaction
   where: feed-card, related, comment, watch-meta, subtitles
   lexicon: revenge_cues
@@ -534,17 +534,17 @@ rule revenge
   gate: lexicon
   flag at: 0.80
   action: feed-card=dim, watch-meta=label, subtitles=skip-segment
-  enabled: false
+  enabled: true
 
 rule pranks
   title: Lies told to trick or amuse
   name: Pranks and hoaxes
   plain: Flags pranks, hoaxes and hidden-camera tricks.
   group: leisure
-  example: Extreme prank on my sister (she cried)
-  example: Pranked my whole family: hidden camera
-  example: Fake death prank gone wrong
-  spared: The history of April Fools' Day
+  example: b64:RXh0cmVtZSBwcmFuayBvbiBteSBzaXN0ZXIgKHNoZSBjcmllZCk=
+  example: b64:UHJhbmtlZCBteSB3aG9sZSBmYW1pbHk6IGhpZGRlbiBjYW1lcmE=
+  example: b64:RmFrZSBkZWF0aCBwcmFuayBnb25lIHdyb25n
+  spared: b64:VGhlIGhpc3Rvcnkgb2YgQXByaWwgRm9vbHMnIERheQ==
   source: Sur le Mensonge
   where: feed-card, related, watch-meta
   lexicon: prank_cues
@@ -552,17 +552,17 @@ rule pranks
   gate: lexicon
   flag at: 0.80
   action: feed-card=dim, watch-meta=label
-  enabled: false
+  enabled: true
 
 rule malicious_pleasure
   title: Malicious pleasure in another's misfortune
   name: Enjoying others' misfortune
   plain: Flags videos that cheer on someone else's downfall.
   group: leisure
-  example: Instant karma: he got what he deserved
-  example: Schadenfreude compilation: public meltdown, instant karma
-  example: She got what she deserved: caught in the act
-  spared: Karma in Buddhism: a lecture
+  example: b64:SW5zdGFudCBrYXJtYTogaGUgZ290IHdoYXQgaGUgZGVzZXJ2ZWQ=
+  example: b64:U2NoYWRlbmZyZXVkZSBjb21waWxhdGlvbjogcHVibGljIG1lbHRkb3duLCBpbnN0YW50IGthcm1h
+  example: b64:U2hlIGdvdCB3aGF0IHNoZSBkZXNlcnZlZDogY2F1Z2h0IGluIHRoZSBhY3Q=
+  spared: b64:S2FybWEgaW4gQnVkZGhpc206IGEgbGVjdHVyZQ==
   source: Sur l'Envie
   where: feed-card, related, watch-meta
   lexicon: malicious_pleasure_cues
@@ -570,18 +570,18 @@ rule malicious_pleasure
   gate: lexicon
   flag at: 0.80
   action: feed-card=dim, watch-meta=label
-  enabled: false
+  enabled: true
 
 rule divination
   title: Consulting diviners
   name: Fortune telling
   plain: Flags tarot, horoscopes, psychics and other fortune telling.
   group: anticatholic
-  example: Tarot reading for your week: pick a card
-  example: Your horoscope for December: Mercury retrograde
-  example: Psychic medium reading: angel numbers
-  spared: Stargazing: the winter constellations
-  spared: Ouija Boards @ Ascent of Mount Carmel
+  example: b64:VGFyb3QgcmVhZGluZyBmb3IgeW91ciB3ZWVrOiBwaWNrIGEgY2FyZA==
+  example: b64:WW91ciBob3Jvc2NvcGUgZm9yIERlY2VtYmVyOiBNZXJjdXJ5IHJldHJvZ3JhZGU=
+  example: b64:UHN5Y2hpYyBtZWRpdW0gcmVhZGluZzogYW5nZWwgbnVtYmVycw==
+  spared: b64:U3RhcmdhemluZzogdGhlIHdpbnRlciBjb25zdGVsbGF0aW9ucw==
+  spared: b64:T3VpamEgQm9hcmRzIEAgQXNjZW50IG9mIE1vdW50IENhcm1lbA==
   source: Sur la Satisfaction
   where: feed-card, related, watch-meta
   lexicon: divination_cues
@@ -590,7 +590,7 @@ rule divination
   spare channel: catholic_channels
   flag at: 0.75
   action: feed-card=blank, watch-meta=label
-  enabled: false
+  enabled: true
 
 # The rule author's choice, 2026-11-26 (no sermon is quoted for it; see rules.md). It looks at lists, recommended videos and the video page.
 rule occult
@@ -598,13 +598,13 @@ rule occult
   name: Occult and New Age
   plain: Flags witchcraft, spells, satanism, crystal healing, the law of attraction and other New Age practice.
   group: anticatholic
-  example: Crystal healing for beginners: reiki and chakra cleansing
-  example: Witchcraft for beginners: love spells and a full moon ritual
-  example: Law of attraction: how I manifested my dream life
-  spared: D&D spellcasting for new players: a beginner's guide
-  spared: Catholic exorcism: a priest explains the Church's rite
-  spared: NEW AGE AND PERENNIALISM - THE OUROBOROS OF MODERN HISTORY @ Apostolado Glórias de Maria
-  spared: Gradualism and Demonic Possession @ Ascent of Mount Carmel
+  example: b64:Q3J5c3RhbCBoZWFsaW5nIGZvciBiZWdpbm5lcnM6IHJlaWtpIGFuZCBjaGFrcmEgY2xlYW5zaW5n
+  example: b64:V2l0Y2hjcmFmdCBmb3IgYmVnaW5uZXJzOiBsb3ZlIHNwZWxscyBhbmQgYSBmdWxsIG1vb24gcml0dWFs
+  example: b64:TGF3IG9mIGF0dHJhY3Rpb246IGhvdyBJIG1hbmlmZXN0ZWQgbXkgZHJlYW0gbGlmZQ==
+  spared: b64:RCZEIHNwZWxsY2FzdGluZyBmb3IgbmV3IHBsYXllcnM6IGEgYmVnaW5uZXIncyBndWlkZQ==
+  spared: b64:Q2F0aG9saWMgZXhvcmNpc206IGEgcHJpZXN0IGV4cGxhaW5zIHRoZSBDaHVyY2gncyByaXRl
+  spared: b64:TkVXIEFHRSBBTkQgUEVSRU5OSUFMSVNNIC0gVEhFIE9VUk9CT1JPUyBPRiBNT0RFUk4gSElTVE9SWSBAIEFwb3N0b2xhZG8gR2zDs3JpYXMgZGUgTWFyaWE=
+  spared: b64:R3JhZHVhbGlzbSBhbmQgRGVtb25pYyBQb3NzZXNzaW9uIEAgQXNjZW50IG9mIE1vdW50IENhcm1lbA==
   source: Choice of the rule author
   where: feed-card, related, watch-meta
   lexicon: occult_cues
@@ -628,13 +628,13 @@ rule denial_of_god
   name: Atheism
   plain: Flags atheism and claims that there is no God.
   group: belief
-  example: There is no God: the proof
-  example: God does not exist, and here is why
-  example: Atheist debunks religion: God is a myth
-  spared: Does God exist? Five ways of St. Thomas Aquinas
-  spared: A priest answers the new atheism: a lecture
-  spared: Atheism is a Stupid Religion @ Ascent of Mount Carmel
-  spared: The Glacier Priest on Atheism @ Ascent of Mount Carmel
+  example: b64:VGhlcmUgaXMgbm8gR29kOiB0aGUgcHJvb2Y=
+  example: b64:R29kIGRvZXMgbm90IGV4aXN0LCBhbmQgaGVyZSBpcyB3aHk=
+  example: b64:QXRoZWlzdCBkZWJ1bmtzIHJlbGlnaW9uOiBHb2QgaXMgYSBteXRo
+  spared: b64:RG9lcyBHb2QgZXhpc3Q/IEZpdmUgd2F5cyBvZiBTdC4gVGhvbWFzIEFxdWluYXM=
+  spared: b64:QSBwcmllc3QgYW5zd2VycyB0aGUgbmV3IGF0aGVpc206IGEgbGVjdHVyZQ==
+  spared: b64:QXRoZWlzbSBpcyBhIFN0dXBpZCBSZWxpZ2lvbiBAIEFzY2VudCBvZiBNb3VudCBDYXJtZWw=
+  spared: b64:VGhlIEdsYWNpZXIgUHJpZXN0IG9uIEF0aGVpc20gQCBBc2NlbnQgb2YgTW91bnQgQ2FybWVs
   source: Sur la religion
   where: feed-card, related, comment, watch-meta, subtitles
   lexicon: denial_of_god_cues
@@ -650,13 +650,13 @@ rule naturalism
   name: Naturalism
   plain: Flags claims that nature is all there is, or that science rules out God, miracles or the soul.
   group: belief
-  example: Why miracles are impossible: a scientist explains
-  example: Science disproves God: the evidence
-  example: Secular humanism: living a good life without religion
-  spared: A Catholic physicist on the Big Bang and creation
-  spared: Faith and reason: why the Church loves science
-  spared: Materialism @ Ascent of Mount Carmel
-  spared: Humanistic Personalism and the Inversion of the Common Good #03 @ Apostolado Glórias de Maria
+  example: b64:V2h5IG1pcmFjbGVzIGFyZSBpbXBvc3NpYmxlOiBhIHNjaWVudGlzdCBleHBsYWlucw==
+  example: b64:U2NpZW5jZSBkaXNwcm92ZXMgR29kOiB0aGUgZXZpZGVuY2U=
+  example: b64:U2VjdWxhciBodW1hbmlzbTogbGl2aW5nIGEgZ29vZCBsaWZlIHdpdGhvdXQgcmVsaWdpb24=
+  spared: b64:QSBDYXRob2xpYyBwaHlzaWNpc3Qgb24gdGhlIEJpZyBCYW5nIGFuZCBjcmVhdGlvbg==
+  spared: b64:RmFpdGggYW5kIHJlYXNvbjogd2h5IHRoZSBDaHVyY2ggbG92ZXMgc2NpZW5jZQ==
+  spared: b64:TWF0ZXJpYWxpc20gQCBBc2NlbnQgb2YgTW91bnQgQ2FybWVs
+  spared: b64:SHVtYW5pc3RpYyBQZXJzb25hbGlzbSBhbmQgdGhlIEludmVyc2lvbiBvZiB0aGUgQ29tbW9uIEdvb2QgIzAzIEAgQXBvc3RvbGFkbyBHbMOzcmlhcyBkZSBNYXJpYQ==
   source: Choice of the rule author
   where: feed-card, related, watch-meta
   lexicon: naturalism_cues
@@ -672,11 +672,11 @@ rule indifferentism
   name: All religions are equal
   plain: Flags the claim that all religions are equally true, or that it does not matter which religion you follow.
   group: belief
-  example: All religions are the same: change my mind
-  example: It doesn't matter what religion you follow, just be kind
-  example: Spiritual but not religious: why I stopped going to church
-  spared: Are all religions the same? A Catholic answer
-  spared: Why Christ is the only way: a homily
+  example: b64:QWxsIHJlbGlnaW9ucyBhcmUgdGhlIHNhbWU6IGNoYW5nZSBteSBtaW5k
+  example: b64:SXQgZG9lc24ndCBtYXR0ZXIgd2hhdCByZWxpZ2lvbiB5b3UgZm9sbG93LCBqdXN0IGJlIGtpbmQ=
+  example: b64:U3Bpcml0dWFsIGJ1dCBub3QgcmVsaWdpb3VzOiB3aHkgSSBzdG9wcGVkIGdvaW5nIHRvIGNodXJjaA==
+  spared: b64:QXJlIGFsbCByZWxpZ2lvbnMgdGhlIHNhbWU/IEEgQ2F0aG9saWMgYW5zd2Vy
+  spared: b64:V2h5IENocmlzdCBpcyB0aGUgb25seSB3YXk6IGEgaG9taWx5
   source: Choice of the rule author
   where: feed-card, related, watch-meta
   lexicon: indifferentism_cues
@@ -692,14 +692,14 @@ rule protestantism
   name: Protestantism
   plain: Flags Protestant and evangelical teaching, pastors and televangelists.
   group: belief
-  example: Pastor's Sunday message: five steps to your breakthrough
-  example: Tent revival: healing and a prophetic word for America
-  example: Worship night live: praise and worship with the whole church
-  spared: St. John the Baptist, forerunner of the Lord: a homily
-  spared: Why Protestants become Catholic: a convert's story
-  spared: Protestantism: Origins and Impacts - EP 1 @ Apostolado Glórias de Maria
-  spared: Changing Validity of Protestant Baptisms @ Ascent of Mount Carmel
-  spared: The New American Bible is a Bad Protestant Bible - Part Thirteen @ Ascent of Mount Carmel
+  example: b64:UGFzdG9yJ3MgU3VuZGF5IG1lc3NhZ2U6IGZpdmUgc3RlcHMgdG8geW91ciBicmVha3Rocm91Z2g=
+  example: b64:VGVudCByZXZpdmFsOiBoZWFsaW5nIGFuZCBhIHByb3BoZXRpYyB3b3JkIGZvciBBbWVyaWNh
+  example: b64:V29yc2hpcCBuaWdodCBsaXZlOiBwcmFpc2UgYW5kIHdvcnNoaXAgd2l0aCB0aGUgd2hvbGUgY2h1cmNo
+  spared: b64:U3QuIEpvaG4gdGhlIEJhcHRpc3QsIGZvcmVydW5uZXIgb2YgdGhlIExvcmQ6IGEgaG9taWx5
+  spared: b64:V2h5IFByb3Rlc3RhbnRzIGJlY29tZSBDYXRob2xpYzogYSBjb252ZXJ0J3Mgc3Rvcnk=
+  spared: b64:UHJvdGVzdGFudGlzbTogT3JpZ2lucyBhbmQgSW1wYWN0cyAtIEVQIDEgQCBBcG9zdG9sYWRvIEdsw7NyaWFzIGRlIE1hcmlh
+  spared: b64:Q2hhbmdpbmcgVmFsaWRpdHkgb2YgUHJvdGVzdGFudCBCYXB0aXNtcyBAIEFzY2VudCBvZiBNb3VudCBDYXJtZWw=
+  spared: b64:VGhlIE5ldyBBbWVyaWNhbiBCaWJsZSBpcyBhIEJhZCBQcm90ZXN0YW50IEJpYmxlIC0gUGFydCBUaGlydGVlbiBAIEFzY2VudCBvZiBNb3VudCBDYXJtZWw=
   source: Sur la colère
   where: feed-card, related, watch-meta
   lexicon: protestantism_cues
@@ -715,12 +715,12 @@ rule islam
   name: Islam
   plain: Flags Islamic lectures, sermons, Quran recitation and calls to convert to Islam.
   group: belief
-  example: Quran recitation: Surah Al-Mulk, a beautiful voice
-  example: How to convert to Islam: a dawah talk
-  example: Why Islam? The Prophet Muhammad and the hadith explained
-  spared: Ramadan begins: millions of Muslims start the fast
-  spared: The Great Mosque of Cordoba: a history
-  spared: Questions Novus Ordo Catholics Can't Answer: Koran Kissing @ Ascent of Mount Carmel
+  example: b64:UXVyYW4gcmVjaXRhdGlvbjogU3VyYWggQWwtTXVsaywgYSBiZWF1dGlmdWwgdm9pY2U=
+  example: b64:SG93IHRvIGNvbnZlcnQgdG8gSXNsYW06IGEgZGF3YWggdGFsaw==
+  example: b64:V2h5IElzbGFtPyBUaGUgUHJvcGhldCBNdWhhbW1hZCBhbmQgdGhlIGhhZGl0aCBleHBsYWluZWQ=
+  spared: b64:UmFtYWRhbiBiZWdpbnM6IG1pbGxpb25zIG9mIE11c2xpbXMgc3RhcnQgdGhlIGZhc3Q=
+  spared: b64:VGhlIEdyZWF0IE1vc3F1ZSBvZiBDb3Jkb2JhOiBhIGhpc3Rvcnk=
+  spared: b64:UXVlc3Rpb25zIE5vdnVzIE9yZG8gQ2F0aG9saWNzIENhbid0IEFuc3dlcjogS29yYW4gS2lzc2luZyBAIEFzY2VudCBvZiBNb3VudCBDYXJtZWw=
   source: Choice of the rule author
   where: feed-card, related, watch-meta
   lexicon: islam_cues
@@ -736,14 +736,14 @@ rule judaism
   name: Judaism
   plain: Flags Jewish religious teaching, study and worship.
   group: belief
-  example: Torah portion of the week: a short lecture
-  example: Shabbat service live from the synagogue
-  example: Learn to light the Hanukkah candles: blessings with a rabbi
-  spared: Jesus the Jew: what the Gospels tell us about his Jewish roots
-  spared: The Last Supper was a Passover meal: a Catholic talk on the Old Testament
-  spared: Presentation of the book "The Synagogue and the Catholic Church" @ Apostolado Glórias de Maria
-  spared: Tikkun Olam in the Mishnah and in the Aleinu - 1 @ Apostolado Glórias de Maria
-  spared: Evolutionism and Kabbalah @ Apostolado Glórias de Maria
+  example: b64:VG9yYWggcG9ydGlvbiBvZiB0aGUgd2VlazogYSBzaG9ydCBsZWN0dXJl
+  example: b64:U2hhYmJhdCBzZXJ2aWNlIGxpdmUgZnJvbSB0aGUgc3luYWdvZ3Vl
+  example: b64:TGVhcm4gdG8gbGlnaHQgdGhlIEhhbnVra2FoIGNhbmRsZXM6IGJsZXNzaW5ncyB3aXRoIGEgcmFiYmk=
+  spared: b64:SmVzdXMgdGhlIEpldzogd2hhdCB0aGUgR29zcGVscyB0ZWxsIHVzIGFib3V0IGhpcyBKZXdpc2ggcm9vdHM=
+  spared: b64:VGhlIExhc3QgU3VwcGVyIHdhcyBhIFBhc3NvdmVyIG1lYWw6IGEgQ2F0aG9saWMgdGFsayBvbiB0aGUgT2xkIFRlc3RhbWVudA==
+  spared: b64:UHJlc2VudGF0aW9uIG9mIHRoZSBib29rICJUaGUgU3luYWdvZ3VlIGFuZCB0aGUgQ2F0aG9saWMgQ2h1cmNoIiBAIEFwb3N0b2xhZG8gR2zDs3JpYXMgZGUgTWFyaWE=
+  spared: b64:VGlra3VuIE9sYW0gaW4gdGhlIE1pc2huYWggYW5kIGluIHRoZSBBbGVpbnUgLSAxIEAgQXBvc3RvbGFkbyBHbMOzcmlhcyBkZSBNYXJpYQ==
+  spared: b64:RXZvbHV0aW9uaXNtIGFuZCBLYWJiYWxhaCBAIEFwb3N0b2xhZG8gR2zDs3JpYXMgZGUgTWFyaWE=
   source: Choice of the rule author
   where: feed-card, related, watch-meta
   lexicon: judaism_cues
@@ -759,11 +759,11 @@ rule eastern_religions
   name: Eastern religions
   plain: Flags Buddhist, Hindu, Sikh and Taoist teaching, chanting and meditation retreats.
   group: belief
-  example: Om Mani Padme Hum: 108 times, Tibetan chant
-  example: Vipassana retreat: ten days of silent meditation
-  example: Buddhism explained: the four noble truths and the dharma
-  spared: Zen 5 CPU review: benchmarks and temperatures
-  spared: Why Catholics should be careful with Eastern meditation: a priest explains
+  example: b64:T20gTWFuaSBQYWRtZSBIdW06IDEwOCB0aW1lcywgVGliZXRhbiBjaGFudA==
+  example: b64:VmlwYXNzYW5hIHJldHJlYXQ6IHRlbiBkYXlzIG9mIHNpbGVudCBtZWRpdGF0aW9u
+  example: b64:QnVkZGhpc20gZXhwbGFpbmVkOiB0aGUgZm91ciBub2JsZSB0cnV0aHMgYW5kIHRoZSBkaGFybWE=
+  spared: b64:WmVuIDUgQ1BVIHJldmlldzogYmVuY2htYXJrcyBhbmQgdGVtcGVyYXR1cmVz
+  spared: b64:V2h5IENhdGhvbGljcyBzaG91bGQgYmUgY2FyZWZ1bCB3aXRoIEVhc3Rlcm4gbWVkaXRhdGlvbjogYSBwcmllc3QgZXhwbGFpbnM=
   source: Choice of the rule author
   where: feed-card, related, watch-meta
   lexicon: eastern_religions_cues
@@ -779,11 +779,11 @@ rule sects
   name: Sects
   plain: Flags teaching and promotion by Mormons, Jehovah's Witnesses, Scientology and similar groups.
   group: belief
-  example: Inside a Kingdom Hall meeting: what Jehovah's Witnesses believe
-  example: Mormon testimony: why I know the Book of Mormon is true
-  example: Seventh-day Adventist Sabbath school: the truth about the Sabbath
-  spared: How to answer Jehovah's Witnesses at your door: a Catholic guide
-  spared: Salt Lake City travel guide: temple square and the mountains
+  example: b64:SW5zaWRlIGEgS2luZ2RvbSBIYWxsIG1lZXRpbmc6IHdoYXQgSmVob3ZhaCdzIFdpdG5lc3NlcyBiZWxpZXZl
+  example: b64:TW9ybW9uIHRlc3RpbW9ueTogd2h5IEkga25vdyB0aGUgQm9vayBvZiBNb3Jtb24gaXMgdHJ1ZQ==
+  example: b64:U2V2ZW50aC1kYXkgQWR2ZW50aXN0IFNhYmJhdGggc2Nob29sOiB0aGUgdHJ1dGggYWJvdXQgdGhlIFNhYmJhdGg=
+  spared: b64:SG93IHRvIGFuc3dlciBKZWhvdmFoJ3MgV2l0bmVzc2VzIGF0IHlvdXIgZG9vcjogYSBDYXRob2xpYyBndWlkZQ==
+  spared: b64:U2FsdCBMYWtlIENpdHkgdHJhdmVsIGd1aWRlOiB0ZW1wbGUgc3F1YXJlIGFuZCB0aGUgbW91bnRhaW5z
   source: Choice of the rule author
   where: feed-card, related, watch-meta
   lexicon: sects_cues
@@ -799,17 +799,17 @@ rule freemasonry
   name: Freemasonry
   plain: Flags Freemasonry shown as good: its lodges, rites and teaching, and invitations to join. Not Catholic warnings.
   group: anticatholic
-  example: Masonic lodge initiation: what happens in the first degree
-  example: Scottish Rite degrees: the ritual explained
-  example: Why you should join the Freemasons: the benefits of being a Mason
-  example: Masonic charity: how the lodge helps your community
-  example: What is Freemasonry? A lodge member explains
-  spared: Why a Catholic cannot join the Masonic lodge: the 1983 declaration
-  spared: A priest warns Catholics about the dangers of Freemasonry
-  spared: Freemasonry and the Church: a history of the condemnations
-  spared: Pope Leo XIII on Freemasonry: Humanum genus
-  spared: Stone masonry: how to build a dry stone wall
-  spared: Questions Novus Ordo Catholics Can't Answer - WHY Can't Catholics be Masons @ Ascent of Mount Carmel
+  example: b64:TWFzb25pYyBsb2RnZSBpbml0aWF0aW9uOiB3aGF0IGhhcHBlbnMgaW4gdGhlIGZpcnN0IGRlZ3JlZQ==
+  example: b64:U2NvdHRpc2ggUml0ZSBkZWdyZWVzOiB0aGUgcml0dWFsIGV4cGxhaW5lZA==
+  example: b64:V2h5IHlvdSBzaG91bGQgam9pbiB0aGUgRnJlZW1hc29uczogdGhlIGJlbmVmaXRzIG9mIGJlaW5nIGEgTWFzb24=
+  example: b64:TWFzb25pYyBjaGFyaXR5OiBob3cgdGhlIGxvZGdlIGhlbHBzIHlvdXIgY29tbXVuaXR5
+  example: b64:V2hhdCBpcyBGcmVlbWFzb25yeT8gQSBsb2RnZSBtZW1iZXIgZXhwbGFpbnM=
+  spared: b64:V2h5IGEgQ2F0aG9saWMgY2Fubm90IGpvaW4gdGhlIE1hc29uaWMgbG9kZ2U6IHRoZSAxOTgzIGRlY2xhcmF0aW9u
+  spared: b64:QSBwcmllc3Qgd2FybnMgQ2F0aG9saWNzIGFib3V0IHRoZSBkYW5nZXJzIG9mIEZyZWVtYXNvbnJ5
+  spared: b64:RnJlZW1hc29ucnkgYW5kIHRoZSBDaHVyY2g6IGEgaGlzdG9yeSBvZiB0aGUgY29uZGVtbmF0aW9ucw==
+  spared: b64:UG9wZSBMZW8gWElJSSBvbiBGcmVlbWFzb25yeTogSHVtYW51bSBnZW51cw==
+  spared: b64:U3RvbmUgbWFzb25yeTogaG93IHRvIGJ1aWxkIGEgZHJ5IHN0b25lIHdhbGw=
+  spared: b64:UXVlc3Rpb25zIE5vdnVzIE9yZG8gQ2F0aG9saWNzIENhbid0IEFuc3dlciAtIFdIWSBDYW4ndCBDYXRob2xpY3MgYmUgTWFzb25zIEAgQXNjZW50IG9mIE1vdW50IENhcm1lbA==
   source: Canon 1399, 8 (the Index of Forbidden Books); Leo XIII, Humanum genus (1884); CDF Declaration of 26 November 1983. Applying them to videos is a choice of the rule author
   where: feed-card, related, watch-meta
   lexicon: freemasonry_cues
@@ -837,16 +837,16 @@ rule communism
   name: Communism and socialism
   plain: Flags content that teaches or praises Communism, Marxism or socialism. Not Catholic warnings against them.
   group: anticatholic
-  example: Why communism works: the case for a classless society
-  example: Marxism-Leninism explained: the dictatorship of the proletariat
-  example: Workers of the world, unite! Join the Communist Party
-  spared: Fatima and the errors of Russia: a Catholic talk
-  spared: Divini Redemptoris: the Church on atheistic communism
-  spared: Priests and nuns who suffered under communism: a documentary
-  spared: The Cold War explained: the Soviet Union from 1945 to 1991
-  spared: Leninism and Bolshevism @ Apostolic Majesty
-  spared: Top Reasons to Oppose Communism @ Ascent of Mount Carmel
-  spared: 1. Communist Infiltration of the Catholic Church - Bella Dodd @ Ascent of Mount Carmel
+  example: b64:V2h5IGNvbW11bmlzbSB3b3JrczogdGhlIGNhc2UgZm9yIGEgY2xhc3NsZXNzIHNvY2lldHk=
+  example: b64:TWFyeGlzbS1MZW5pbmlzbSBleHBsYWluZWQ6IHRoZSBkaWN0YXRvcnNoaXAgb2YgdGhlIHByb2xldGFyaWF0
+  example: b64:V29ya2VycyBvZiB0aGUgd29ybGQsIHVuaXRlISBKb2luIHRoZSBDb21tdW5pc3QgUGFydHk=
+  spared: b64:RmF0aW1hIGFuZCB0aGUgZXJyb3JzIG9mIFJ1c3NpYTogYSBDYXRob2xpYyB0YWxr
+  spared: b64:RGl2aW5pIFJlZGVtcHRvcmlzOiB0aGUgQ2h1cmNoIG9uIGF0aGVpc3RpYyBjb21tdW5pc20=
+  spared: b64:UHJpZXN0cyBhbmQgbnVucyB3aG8gc3VmZmVyZWQgdW5kZXIgY29tbXVuaXNtOiBhIGRvY3VtZW50YXJ5
+  spared: b64:VGhlIENvbGQgV2FyIGV4cGxhaW5lZDogdGhlIFNvdmlldCBVbmlvbiBmcm9tIDE5NDUgdG8gMTk5MQ==
+  spared: b64:TGVuaW5pc20gYW5kIEJvbHNoZXZpc20gQCBBcG9zdG9saWMgTWFqZXN0eQ==
+  spared: b64:VG9wIFJlYXNvbnMgdG8gT3Bwb3NlIENvbW11bmlzbSBAIEFzY2VudCBvZiBNb3VudCBDYXJtZWw=
+  spared: b64:MS4gQ29tbXVuaXN0IEluZmlsdHJhdGlvbiBvZiB0aGUgQ2F0aG9saWMgQ2h1cmNoIC0gQmVsbGEgRG9kZCBAIEFzY2VudCBvZiBNb3VudCBDYXJtZWw=
   source: Holy Office decree of 1 July 1949 (AAS 41, p. 334); Syllabus of Errors, section IV (1864); Leo XIII, Quod apostolici muneris (1878); Pius XI, Divini Redemptoris 58 (1937); Catechism 2425. Applying them to videos is a choice of the rule author
   where: feed-card, related, comment, watch-meta
   lexicon: communism_cues, index_socialists
@@ -863,15 +863,15 @@ rule modernism
   name: Modernism
   plain: Flags the Modernist errors that Pius X condemned, such as that dogma evolves. Not Catholic warnings against them.
   group: anticatholic
-  example: Dogma evolves: why the Church must change with the times
-  example: The Church must change its teaching on contraception
-  example: Vital immanence and religious experience: a modern theology
-  spared: Pascendi dominici gregis: Pius X on the errors of Modernism
-  spared: Newman and the development of doctrine: a Catholic lecture
-  spared: Does doctrine evolve? A priest explains
-  spared: An Ode to Modernism @ Ascent of Mount Carmel
-  spared: Liberals, Modernists, and the Gospel for the Fourth Sunday of Lent @ Ascent of Mount Carmel
-  spared: New Course: From the Synagogue to Modernism @ Apostolado Glórias de Maria
+  example: b64:RG9nbWEgZXZvbHZlczogd2h5IHRoZSBDaHVyY2ggbXVzdCBjaGFuZ2Ugd2l0aCB0aGUgdGltZXM=
+  example: b64:VGhlIENodXJjaCBtdXN0IGNoYW5nZSBpdHMgdGVhY2hpbmcgb24gY29udHJhY2VwdGlvbg==
+  example: b64:Vml0YWwgaW1tYW5lbmNlIGFuZCByZWxpZ2lvdXMgZXhwZXJpZW5jZTogYSBtb2Rlcm4gdGhlb2xvZ3k=
+  spared: b64:UGFzY2VuZGkgZG9taW5pY2kgZ3JlZ2lzOiBQaXVzIFggb24gdGhlIGVycm9ycyBvZiBNb2Rlcm5pc20=
+  spared: b64:TmV3bWFuIGFuZCB0aGUgZGV2ZWxvcG1lbnQgb2YgZG9jdHJpbmU6IGEgQ2F0aG9saWMgbGVjdHVyZQ==
+  spared: b64:RG9lcyBkb2N0cmluZSBldm9sdmU/IEEgcHJpZXN0IGV4cGxhaW5z
+  spared: b64:QW4gT2RlIHRvIE1vZGVybmlzbSBAIEFzY2VudCBvZiBNb3VudCBDYXJtZWw=
+  spared: b64:TGliZXJhbHMsIE1vZGVybmlzdHMsIGFuZCB0aGUgR29zcGVsIGZvciB0aGUgRm91cnRoIFN1bmRheSBvZiBMZW50IEAgQXNjZW50IG9mIE1vdW50IENhcm1lbA==
+  spared: b64:TmV3IENvdXJzZTogRnJvbSB0aGUgU3luYWdvZ3VlIHRvIE1vZGVybmlzbSBAIEFwb3N0b2xhZG8gR2zDs3JpYXMgZGUgTWFyaWE=
   source: Pius X, Pascendi dominici gregis (1907); canon 1399, 6. Applying them to videos is a choice of the rule author
   where: feed-card, related, comment, watch-meta
   lexicon: modernism_cues
@@ -888,13 +888,13 @@ rule spiritism
   name: Spiritism
   plain: Flags Spiritism, mediums and talking with the dead. Not Catholic warnings against them.
   group: anticatholic
-  example: Allan Kardec and the Spirits' Book: an introduction to Spiritism
-  example: Spiritism explained: what Spiritists believe about the afterlife
-  example: How to communicate with the dead: a mediumship class
-  spared: Is Spiritism compatible with the Catholic faith? A priest answers
-  spared: The Fox sisters and the rise of Spiritualism: a history
-  spared: The haunted house: a ghost story (horror film)
-  spared: Ouija Boards @ Ascent of Mount Carmel
+  example: b64:QWxsYW4gS2FyZGVjIGFuZCB0aGUgU3Bpcml0cycgQm9vazogYW4gaW50cm9kdWN0aW9uIHRvIFNwaXJpdGlzbQ==
+  example: b64:U3Bpcml0aXNtIGV4cGxhaW5lZDogd2hhdCBTcGlyaXRpc3RzIGJlbGlldmUgYWJvdXQgdGhlIGFmdGVybGlmZQ==
+  example: b64:SG93IHRvIGNvbW11bmljYXRlIHdpdGggdGhlIGRlYWQ6IGEgbWVkaXVtc2hpcCBjbGFzcw==
+  spared: b64:SXMgU3Bpcml0aXNtIGNvbXBhdGlibGUgd2l0aCB0aGUgQ2F0aG9saWMgZmFpdGg/IEEgcHJpZXN0IGFuc3dlcnM=
+  spared: b64:VGhlIEZveCBzaXN0ZXJzIGFuZCB0aGUgcmlzZSBvZiBTcGlyaXR1YWxpc206IGEgaGlzdG9yeQ==
+  spared: b64:VGhlIGhhdW50ZWQgaG91c2U6IGEgZ2hvc3Qgc3RvcnkgKGhvcnJvciBmaWxtKQ==
+  spared: b64:T3VpamEgQm9hcmRzIEAgQXNjZW50IG9mIE1vdW50IENhcm1lbA==
   source: Holy Office, De spiritismo, 24 April 1917 (AAS 9, p. 268); Catechism of St. Pius X (First Commandment); canon 1399, 7; the Index (Kardec, 1864). Applying them to videos is a choice of the rule author
   where: feed-card, related, comment, watch-meta
   lexicon: spiritism_cues, index_spiritists
@@ -911,13 +911,13 @@ rule index_freethinkers
   name: Anti-religious writers
   plain: Flags videos about the books and ideas of writers who attacked religion and the clergy and whose books were put on the Index. Not their lives.
   group: anticatholic
-  example: Voltaire's Candide: summary and analysis
-  example: Baron d'Holbach and the System of Nature: a lecture
-  example: Jules Michelet on the priest and the Jesuits: a reading
-  spared: Voltaire the French bulldog: our puppy's first week
-  spared: Rue Voltaire: a walk through the 11th arrondissement of Paris
-  spared: The life of Voltaire: a short biography
-  spared: Jules Michelet was born in Paris: his early life
+  example: b64:Vm9sdGFpcmUncyBDYW5kaWRlOiBzdW1tYXJ5IGFuZCBhbmFseXNpcw==
+  example: b64:QmFyb24gZCdIb2xiYWNoIGFuZCB0aGUgU3lzdGVtIG9mIE5hdHVyZTogYSBsZWN0dXJl
+  example: b64:SnVsZXMgTWljaGVsZXQgb24gdGhlIHByaWVzdCBhbmQgdGhlIEplc3VpdHM6IGEgcmVhZGluZw==
+  spared: b64:Vm9sdGFpcmUgdGhlIEZyZW5jaCBidWxsZG9nOiBvdXIgcHVwcHkncyBmaXJzdCB3ZWVr
+  spared: b64:UnVlIFZvbHRhaXJlOiBhIHdhbGsgdGhyb3VnaCB0aGUgMTF0aCBhcnJvbmRpc3NlbWVudCBvZiBQYXJpcw==
+  spared: b64:VGhlIGxpZmUgb2YgVm9sdGFpcmU6IGEgc2hvcnQgYmlvZ3JhcGh5
+  spared: b64:SnVsZXMgTWljaGVsZXQgd2FzIGJvcm4gaW4gUGFyaXM6IGhpcyBlYXJseSBsaWZl
   source: Index of Forbidden Books (1948 and the decrees to 1961), canon 1399, 3 and 6. The categories are a choice of the rule author
   where: feed-card, related, watch-meta
   lexicon: index_freethinkers
@@ -934,12 +934,12 @@ rule index_jesus_critics
   name: Critical lives of Jesus
   plain: Flags videos about rationalist lives of Jesus and the books of their authors, such as Renan and Strauss. Not the life of the author.
   group: anticatholic
-  example: Ernest Renan's Life of Jesus: a summary
-  example: David Friedrich Strauss and the myth of the Gospels
-  example: Kazantzakis and the Last Temptation of Christ: the novel behind the film
-  spared: Renan vs Neymar: football highlights of the week
-  spared: Strauss: Also sprach Zarathustra with the Vienna Philharmonic
-  spared: Ernest Renan: his life, from the seminary to the Collège de France
+  example: b64:RXJuZXN0IFJlbmFuJ3MgTGlmZSBvZiBKZXN1czogYSBzdW1tYXJ5
+  example: b64:RGF2aWQgRnJpZWRyaWNoIFN0cmF1c3MgYW5kIHRoZSBteXRoIG9mIHRoZSBHb3NwZWxz
+  example: b64:S2F6YW50emFraXMgYW5kIHRoZSBMYXN0IFRlbXB0YXRpb24gb2YgQ2hyaXN0OiB0aGUgbm92ZWwgYmVoaW5kIHRoZSBmaWxt
+  spared: b64:UmVuYW4gdnMgTmV5bWFyOiBmb290YmFsbCBoaWdobGlnaHRzIG9mIHRoZSB3ZWVr
+  spared: b64:U3RyYXVzczogQWxzbyBzcHJhY2ggWmFyYXRodXN0cmEgd2l0aCB0aGUgVmllbm5hIFBoaWxoYXJtb25pYw==
+  spared: b64:RXJuZXN0IFJlbmFuOiBoaXMgbGlmZSwgZnJvbSB0aGUgc2VtaW5hcnkgdG8gdGhlIENvbGzDqGdlIGRlIEZyYW5jZQ==
   source: Index of Forbidden Books (1948 and the decrees to 1961), canon 1399, 2, 3 and 6. The categories are a choice of the rule author
   where: feed-card, related, watch-meta
   lexicon: index_jesus_critics
@@ -956,12 +956,12 @@ rule index_modernists
   name: Modernists on the Index
   plain: Flags videos about the books and ideas of the authors of the Modernist movement whom the Index named, such as Loisy and Fogazzaro. Not their lives.
   group: anticatholic
-  example: Alfred Loisy and the Gospel and the Church: a modernist priest
-  example: Fogazzaro's The Saint: the novel the Church forbade
-  example: George Tyrrell's modernist theology: a lecture on his books
-  spared: Pascendi dominici gregis: Pius X on the errors of Modernism
-  spared: The Murri people of Queensland: history and culture
-  spared: Alfred Loisy: his life and his excommunication
+  example: b64:QWxmcmVkIExvaXN5IGFuZCB0aGUgR29zcGVsIGFuZCB0aGUgQ2h1cmNoOiBhIG1vZGVybmlzdCBwcmllc3Q=
+  example: b64:Rm9nYXp6YXJvJ3MgVGhlIFNhaW50OiB0aGUgbm92ZWwgdGhlIENodXJjaCBmb3JiYWRl
+  example: b64:R2VvcmdlIFR5cnJlbGwncyBtb2Rlcm5pc3QgdGhlb2xvZ3k6IGEgbGVjdHVyZSBvbiBoaXMgYm9va3M=
+  spared: b64:UGFzY2VuZGkgZG9taW5pY2kgZ3JlZ2lzOiBQaXVzIFggb24gdGhlIGVycm9ycyBvZiBNb2Rlcm5pc20=
+  spared: b64:VGhlIE11cnJpIHBlb3BsZSBvZiBRdWVlbnNsYW5kOiBoaXN0b3J5IGFuZCBjdWx0dXJl
+  spared: b64:QWxmcmVkIExvaXN5OiBoaXMgbGlmZSBhbmQgaGlzIGV4Y29tbXVuaWNhdGlvbg==
   source: Index of Forbidden Books (1948 and the decrees to 1961), canon 1399, 2 and 6. The categories are a choice of the rule author
   where: feed-card, related, watch-meta
   lexicon: index_modernists
@@ -978,13 +978,13 @@ rule index_philosophers
   name: Philosophers on the Index
   plain: Flags videos about the ideas and books of philosophers whom the Index named, such as Kant, Hume and Spinoza. Not their lives.
   group: anticatholic
-  example: Immanuel Kant explained in ten minutes
-  example: Spinoza's Ethics: a beginner's guide
-  example: Hume on miracles: a lecture
-  spared: Calvin and Hobbes: the best strips of the year
-  spared: Hume Highway road trip: Sydney to Melbourne
-  spared: David Hume's Influence on John Henry Newman @ Ascent of Mount Carmel
-  spared: The life of David Hume: a short biography
+  example: b64:SW1tYW51ZWwgS2FudCBleHBsYWluZWQgaW4gdGVuIG1pbnV0ZXM=
+  example: b64:U3Bpbm96YSdzIEV0aGljczogYSBiZWdpbm5lcidzIGd1aWRl
+  example: b64:SHVtZSBvbiBtaXJhY2xlczogYSBsZWN0dXJl
+  spared: b64:Q2FsdmluIGFuZCBIb2JiZXM6IHRoZSBiZXN0IHN0cmlwcyBvZiB0aGUgeWVhcg==
+  spared: b64:SHVtZSBIaWdod2F5IHJvYWQgdHJpcDogU3lkbmV5IHRvIE1lbGJvdXJuZQ==
+  spared: b64:RGF2aWQgSHVtZSdzIEluZmx1ZW5jZSBvbiBKb2huIEhlbnJ5IE5ld21hbiBAIEFzY2VudCBvZiBNb3VudCBDYXJtZWw=
+  spared: b64:VGhlIGxpZmUgb2YgRGF2aWQgSHVtZTogYSBzaG9ydCBiaW9ncmFwaHk=
   source: Index of Forbidden Books (1948 and the decrees to 1961), canon 1399, 2 and 3. The categories are a choice of the rule author
   where: feed-card, related, watch-meta
   lexicon: index_philosophers
@@ -994,19 +994,19 @@ rule index_philosophers
   spare words: life_words
   flag at: 0.80
   action: feed-card=dim, watch-meta=label
-  enabled: false
+  enabled: true
 
 rule index_historians
   title: Historians whose books were forbidden
   name: Historians on the Index
   plain: Flags videos about the history books of historians whom the Index named, such as Gibbon and Ranke. Not their lives.
   group: anticatholic
-  example: Edward Gibbon and the fall of Rome: a lecture
-  example: Gibbon's Decline and Fall: the audiobook
-  example: Leopold von Ranke and the history of the popes
-  spared: The decline and fall of the Roman Empire: a documentary
-  spared: Gibbons at the zoo: how the apes swing
-  spared: Edward Gibbon: his life, from Magdalen College to Lausanne
+  example: b64:RWR3YXJkIEdpYmJvbiBhbmQgdGhlIGZhbGwgb2YgUm9tZTogYSBsZWN0dXJl
+  example: b64:R2liYm9uJ3MgRGVjbGluZSBhbmQgRmFsbDogdGhlIGF1ZGlvYm9vaw==
+  example: b64:TGVvcG9sZCB2b24gUmFua2UgYW5kIHRoZSBoaXN0b3J5IG9mIHRoZSBwb3Blcw==
+  spared: b64:VGhlIGRlY2xpbmUgYW5kIGZhbGwgb2YgdGhlIFJvbWFuIEVtcGlyZTogYSBkb2N1bWVudGFyeQ==
+  spared: b64:R2liYm9ucyBhdCB0aGUgem9vOiBob3cgdGhlIGFwZXMgc3dpbmc=
+  spared: b64:RWR3YXJkIEdpYmJvbjogaGlzIGxpZmUsIGZyb20gTWFnZGFsZW4gQ29sbGVnZSB0byBMYXVzYW5uZQ==
   source: Index of Forbidden Books (1948 and the decrees to 1961), canon 1399, 2, 3 and 6. The categories are a choice of the rule author
   where: feed-card, related, watch-meta
   lexicon: index_historians
@@ -1016,21 +1016,21 @@ rule index_historians
   spare words: life_words
   flag at: 0.80
   action: feed-card=dim, watch-meta=label
-  enabled: false
+  enabled: true
 
 rule index_novelists
   title: Novels forbidden by name
   name: Novelists on the Index
   plain: Flags videos about the novels, plays and poems of writers whom the Index named, such as Hugo, Balzac and Flaubert, and their adaptations. Not their lives.
   group: anticatholic
-  example: Victor Hugo's Les Misérables: the full audiobook
-  example: Madame Bovary: summary and analysis
-  example: Honoré de Balzac and the human comedy
-  spared: Notre-Dame de Paris: the fire and the rebuilding of the cathedral
-  spared: George Sanders: the actor's best roles
-  spared: Zola Budd: the runner's story
-  spared: Victor Hugo in exile on Guernsey: his years in the Channel Islands
-  spared: Honoré de Balzac was born in Tours: his early life
+  example: b64:VmljdG9yIEh1Z28ncyBMZXMgTWlzw6lyYWJsZXM6IHRoZSBmdWxsIGF1ZGlvYm9vaw==
+  example: b64:TWFkYW1lIEJvdmFyeTogc3VtbWFyeSBhbmQgYW5hbHlzaXM=
+  example: b64:SG9ub3LDqSBkZSBCYWx6YWMgYW5kIHRoZSBodW1hbiBjb21lZHk=
+  spared: b64:Tm90cmUtRGFtZSBkZSBQYXJpczogdGhlIGZpcmUgYW5kIHRoZSByZWJ1aWxkaW5nIG9mIHRoZSBjYXRoZWRyYWw=
+  spared: b64:R2VvcmdlIFNhbmRlcnM6IHRoZSBhY3RvcidzIGJlc3Qgcm9sZXM=
+  spared: b64:Wm9sYSBCdWRkOiB0aGUgcnVubmVyJ3Mgc3Rvcnk=
+  spared: b64:VmljdG9yIEh1Z28gaW4gZXhpbGUgb24gR3Vlcm5zZXk6IGhpcyB5ZWFycyBpbiB0aGUgQ2hhbm5lbCBJc2xhbmRz
+  spared: b64:SG9ub3LDqSBkZSBCYWx6YWMgd2FzIGJvcm4gaW4gVG91cnM6IGhpcyBlYXJseSBsaWZl
   source: Index of Forbidden Books (1948 and the decrees to 1961), canon 1399, 3 and 9. The categories are a choice of the rule author
   where: feed-card, related, watch-meta
   lexicon: index_novelists
@@ -1040,4 +1040,4 @@ rule index_novelists
   spare words: life_words
   flag at: 0.80
   action: feed-card=dim, watch-meta=label
-  enabled: false
+  enabled: true

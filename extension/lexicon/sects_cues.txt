@@ -2,35 +2,35 @@
 # 0.95 = a place of worship, an address or a meeting that only the group itself speaks of: content of that kind by itself.
 # 0.75 = the name of the group, which news, documentaries and Catholic replies also use (it waits for the on-device model, or for a lower slider).
 # 0.50 = a broader word; 0.15 = ambiguous.
-0.95 | kingdom hall*
-0.95 | jw org
-0.95 | /\bjehovah'?s witnesses? (?:convention|conventions|meeting|meetings)\b/
-0.95 | /\b(?:mormon|latter day saints?|lds) (?:general conference|testimony|sacrament meeting)\b/
-0.75 | watchtower society
-0.75 | mormon*
-0.75 | latter day saint*
-0.75 | book of mormon
-0.75 | jehovah's witness*
-0.75 | jehovahs witness*
-0.75 | jehovah witness*
-0.75 | scientolog*
-0.75 | dianetics
-0.75 | christian science
-0.75 | christian scientist*
-0.75 | seventh day adventis*
-0.75 | unification church
-0.75 | unitarian*
-0.75 | christadelphian*
-0.75 | rosicrucian*
-0.75 | theosoph*
-0.75 | anthroposoph*
-0.75 | baha'i
-0.75 | bahai
-0.75 | new religious movement*
-0.75 | iglesia ni cristo
-0.75 | international church of christ
-0.75 | new apostolic church
-0.50 | adventist*
-0.50 | lds
-0.50 | watchtower
-0.15 | jehovah
+0.95 | b64:a2luZ2RvbSBoYWxsKg==
+0.95 | b64:ancgb3Jn
+0.95 | b64:L1xiamVob3ZhaCc/cyB3aXRuZXNzZXM/ICg/OmNvbnZlbnRpb258Y29udmVudGlvbnN8bWVldGluZ3xtZWV0aW5ncylcYi8=
+0.95 | b64:L1xiKD86bW9ybW9ufGxhdHRlciBkYXkgc2FpbnRzP3xsZHMpICg/OmdlbmVyYWwgY29uZmVyZW5jZXx0ZXN0aW1vbnl8c2FjcmFtZW50IG1lZXRpbmcpXGIv
+0.75 | b64:d2F0Y2h0b3dlciBzb2NpZXR5
+0.75 | b64:bW9ybW9uKg==
+0.75 | b64:bGF0dGVyIGRheSBzYWludCo=
+0.75 | b64:Ym9vayBvZiBtb3Jtb24=
+0.75 | b64:amVob3ZhaCdzIHdpdG5lc3Mq
+0.75 | b64:amVob3ZhaHMgd2l0bmVzcyo=
+0.75 | b64:amVob3ZhaCB3aXRuZXNzKg==
+0.75 | b64:c2NpZW50b2xvZyo=
+0.75 | b64:ZGlhbmV0aWNz
+0.75 | b64:Y2hyaXN0aWFuIHNjaWVuY2U=
+0.75 | b64:Y2hyaXN0aWFuIHNjaWVudGlzdCo=
+0.75 | b64:c2V2ZW50aCBkYXkgYWR2ZW50aXMq
+0.75 | b64:dW5pZmljYXRpb24gY2h1cmNo
+0.75 | b64:dW5pdGFyaWFuKg==
+0.75 | b64:Y2hyaXN0YWRlbHBoaWFuKg==
+0.75 | b64:cm9zaWNydWNpYW4q
+0.75 | b64:dGhlb3NvcGgq
+0.75 | b64:YW50aHJvcG9zb3BoKg==
+0.75 | b64:YmFoYSdp
+0.75 | b64:YmFoYWk=
+0.75 | b64:bmV3IHJlbGlnaW91cyBtb3ZlbWVudCo=
+0.75 | b64:aWdsZXNpYSBuaSBjcmlzdG8=
+0.75 | b64:aW50ZXJuYXRpb25hbCBjaHVyY2ggb2YgY2hyaXN0
+0.75 | b64:bmV3IGFwb3N0b2xpYyBjaHVyY2g=
+0.50 | b64:YWR2ZW50aXN0Kg==
+0.50 | b64:bGRz
+0.50 | b64:d2F0Y2h0b3dlcg==
+0.15 | b64:amVob3ZhaA==

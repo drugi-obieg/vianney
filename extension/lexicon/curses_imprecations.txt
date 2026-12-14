@@ -3,23 +3,23 @@
 # DRAFT. Tiers are placeholders until calibrated: 0.95 / 0.75 / 0.50 / 0.15.
 
 # imprecation: calling a penalty on oneself if something is untrue
-0.75 | may i never see god
-0.75 | may god strike me
-0.75 | god strike me
-0.75 | strike me dead
-0.50 | i hope i die
-0.50 | cross my heart and hope to die
+0.75 | b64:bWF5IGkgbmV2ZXIgc2VlIGdvZA==
+0.75 | b64:bWF5IGdvZCBzdHJpa2UgbWU=
+0.75 | b64:Z29kIHN0cmlrZSBtZQ==
+0.75 | b64:c3RyaWtlIG1lIGRlYWQ=
+0.50 | b64:aSBob3BlIGkgZGll
+0.50 | b64:Y3Jvc3MgbXkgaGVhcnQgYW5kIGhvcGUgdG8gZGll
 
 # malediction: wishing harm or damnation on someone
-0.75 | damn you
-0.75 | go to hell
-0.75 | burn in hell
-0.75 | rot in hell
-0.75 | hell with you
-0.75 | screw you
-0.75 | curse you
-0.75 | may you rot
-0.50 | to hell with
-0.50 | drop dead
-0.50 | i hope you die
-0.50 | go to the devil
+0.75 | b64:ZGFtbiB5b3U=
+0.75 | b64:Z28gdG8gaGVsbA==
+0.75 | b64:YnVybiBpbiBoZWxs
+0.75 | b64:cm90IGluIGhlbGw=
+0.75 | b64:aGVsbCB3aXRoIHlvdQ==
+0.75 | b64:c2NyZXcgeW91
+0.75 | b64:Y3Vyc2UgeW91
+0.75 | b64:bWF5IHlvdSByb3Q=
+0.50 | b64:dG8gaGVsbCB3aXRo
+0.50 | b64:ZHJvcCBkZWFk
+0.50 | b64:aSBob3BlIHlvdSBkaWU=
+0.50 | b64:Z28gdG8gdGhlIGRldmls

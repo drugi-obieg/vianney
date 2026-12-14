@@ -6,48 +6,48 @@
 # A name at 0.95 is a pattern that stands down to the plain 0.75 line under it (the model decides) when a word of a street, a school, a hotel, a station or the like stands next to it (Rue Voltaire, Hotel Victor Hugo): the guard is looked at only after the name has matched.
 # No title is translated: a title appears only as the Index prints it. A name or a title that is also a place, a cathedral or an everyday word is not a cue (see rules.md).
 # @ Voltaire, François-Marie Arouet
-0.95 | francois marie arouet
-0.95 | voltaire* candide
-0.95 | /\bcandide by voltaire(?:'s)?\b(?<!\b(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus) candide by voltaire(?:'s)?)(?!(?:'s)?\s(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus)\b)/
-0.75 | candide by voltaire*
-0.95 | traite sur la tolerance
-0.75 | voltaire*
-0.75 | dictionnaire philosophique
-0.50 | candide
+0.95 | b64:ZnJhbmNvaXMgbWFyaWUgYXJvdWV0
+0.95 | b64:dm9sdGFpcmUqIGNhbmRpZGU=
+0.95 | b64:L1xiY2FuZGlkZSBieSB2b2x0YWlyZSg/OidzKT9cYig/PCFcYig/OnJ1ZXxhdmVudWV8cGxhY2V8Ym91bGV2YXJkfGx5Y2VlfGNvbGxlZ2V8c2Nob29sfGhvdGVsfG1ldHJvfHN0YXRpb258c3RyZWV0fHNxdWFyZXxjYWZlfHJlc3RhdXJhbnR8YWlycG9ydHx1bml2ZXJzaXR5fG11c2V1bXxtdXNlZXxtYWlzb258aG91c2V8YnJpZGdlfHJvYWR8cGxhemF8Y2FtcHVzKSBjYW5kaWRlIGJ5IHZvbHRhaXJlKD86J3MpPykoPyEoPzoncyk/XHMoPzpydWV8YXZlbnVlfHBsYWNlfGJvdWxldmFyZHxseWNlZXxjb2xsZWdlfHNjaG9vbHxob3RlbHxtZXRyb3xzdGF0aW9ufHN0cmVldHxzcXVhcmV8Y2FmZXxyZXN0YXVyYW50fGFpcnBvcnR8dW5pdmVyc2l0eXxtdXNldW18bXVzZWV8bWFpc29ufGhvdXNlfGJyaWRnZXxyb2FkfHBsYXphfGNhbXB1cylcYikv
+0.75 | b64:Y2FuZGlkZSBieSB2b2x0YWlyZSo=
+0.95 | b64:dHJhaXRlIHN1ciBsYSB0b2xlcmFuY2U=
+0.75 | b64:dm9sdGFpcmUq
+0.75 | b64:ZGljdGlvbm5haXJlIHBoaWxvc29waGlxdWU=
+0.50 | b64:Y2FuZGlkZQ==
 # @ D’Holbach, Paul Thyry
-0.95 | /\bd'holbach(?:'s)?\b(?<!\b(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus) d'holbach(?:'s)?)(?!(?:'s)?\s(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus)\b)/
-0.75 | d'holbach*
-0.95 | christianisme devoile
-0.95 | la contagion sacree
-0.75 | histoire critique de jesus christ
-0.50 | systeme de la nature
+0.95 | b64:L1xiZCdob2xiYWNoKD86J3MpP1xiKD88IVxiKD86cnVlfGF2ZW51ZXxwbGFjZXxib3VsZXZhcmR8bHljZWV8Y29sbGVnZXxzY2hvb2x8aG90ZWx8bWV0cm98c3RhdGlvbnxzdHJlZXR8c3F1YXJlfGNhZmV8cmVzdGF1cmFudHxhaXJwb3J0fHVuaXZlcnNpdHl8bXVzZXVtfG11c2VlfG1haXNvbnxob3VzZXxicmlkZ2V8cm9hZHxwbGF6YXxjYW1wdXMpIGQnaG9sYmFjaCg/OidzKT8pKD8hKD86J3MpP1xzKD86cnVlfGF2ZW51ZXxwbGFjZXxib3VsZXZhcmR8bHljZWV8Y29sbGVnZXxzY2hvb2x8aG90ZWx8bWV0cm98c3RhdGlvbnxzdHJlZXR8c3F1YXJlfGNhZmV8cmVzdGF1cmFudHxhaXJwb3J0fHVuaXZlcnNpdHl8bXVzZXVtfG11c2VlfG1haXNvbnxob3VzZXxicmlkZ2V8cm9hZHxwbGF6YXxjYW1wdXMpXGIpLw==
+0.75 | b64:ZCdob2xiYWNoKg==
+0.95 | b64:Y2hyaXN0aWFuaXNtZSBkZXZvaWxl
+0.95 | b64:bGEgY29udGFnaW9uIHNhY3JlZQ==
+0.75 | b64:aGlzdG9pcmUgY3JpdGlxdWUgZGUgamVzdXMgY2hyaXN0
+0.50 | b64:c3lzdGVtZSBkZSBsYSBuYXR1cmU=
 # @ Volney, Constantin-François
-0.95 | /\bconstantin francois volney(?:'s)?\b(?<!\b(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus) constantin francois volney(?:'s)?)(?!(?:'s)?\s(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus)\b)/
-0.75 | constantin francois volney*
-0.75 | volney*
+0.95 | b64:L1xiY29uc3RhbnRpbiBmcmFuY29pcyB2b2xuZXkoPzoncyk/XGIoPzwhXGIoPzpydWV8YXZlbnVlfHBsYWNlfGJvdWxldmFyZHxseWNlZXxjb2xsZWdlfHNjaG9vbHxob3RlbHxtZXRyb3xzdGF0aW9ufHN0cmVldHxzcXVhcmV8Y2FmZXxyZXN0YXVyYW50fGFpcnBvcnR8dW5pdmVyc2l0eXxtdXNldW18bXVzZWV8bWFpc29ufGhvdXNlfGJyaWRnZXxyb2FkfHBsYXphfGNhbXB1cykgY29uc3RhbnRpbiBmcmFuY29pcyB2b2xuZXkoPzoncyk/KSg/ISg/OidzKT9ccyg/OnJ1ZXxhdmVudWV8cGxhY2V8Ym91bGV2YXJkfGx5Y2VlfGNvbGxlZ2V8c2Nob29sfGhvdGVsfG1ldHJvfHN0YXRpb258c3RyZWV0fHNxdWFyZXxjYWZlfHJlc3RhdXJhbnR8YWlycG9ydHx1bml2ZXJzaXR5fG11c2V1bXxtdXNlZXxtYWlzb258aG91c2V8YnJpZGdlfHJvYWR8cGxhemF8Y2FtcHVzKVxiKS8=
+0.75 | b64:Y29uc3RhbnRpbiBmcmFuY29pcyB2b2xuZXkq
+0.75 | b64:dm9sbmV5Kg==
 # @ Dupuis, Charles-François
-0.95 | /\bcharles francois dupuis(?:'s)?\b(?<!\b(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus) charles francois dupuis(?:'s)?)(?!(?:'s)?\s(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus)\b)/
-0.75 | charles francois dupuis*
-0.95 | origine de tous les cultes
+0.95 | b64:L1xiY2hhcmxlcyBmcmFuY29pcyBkdXB1aXMoPzoncyk/XGIoPzwhXGIoPzpydWV8YXZlbnVlfHBsYWNlfGJvdWxldmFyZHxseWNlZXxjb2xsZWdlfHNjaG9vbHxob3RlbHxtZXRyb3xzdGF0aW9ufHN0cmVldHxzcXVhcmV8Y2FmZXxyZXN0YXVyYW50fGFpcnBvcnR8dW5pdmVyc2l0eXxtdXNldW18bXVzZWV8bWFpc29ufGhvdXNlfGJyaWRnZXxyb2FkfHBsYXphfGNhbXB1cykgY2hhcmxlcyBmcmFuY29pcyBkdXB1aXMoPzoncyk/KSg/ISg/OidzKT9ccyg/OnJ1ZXxhdmVudWV8cGxhY2V8Ym91bGV2YXJkfGx5Y2VlfGNvbGxlZ2V8c2Nob29sfGhvdGVsfG1ldHJvfHN0YXRpb258c3RyZWV0fHNxdWFyZXxjYWZlfHJlc3RhdXJhbnR8YWlycG9ydHx1bml2ZXJzaXR5fG11c2V1bXxtdXNlZXxtYWlzb258aG91c2V8YnJpZGdlfHJvYWR8cGxhemF8Y2FtcHVzKVxiKS8=
+0.75 | b64:Y2hhcmxlcyBmcmFuY29pcyBkdXB1aXMq
+0.95 | b64:b3JpZ2luZSBkZSB0b3VzIGxlcyBjdWx0ZXM=
 # @ Michelet, Jules
-0.95 | /\bjules michelet(?:'s)?\b(?<!\b(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus) jules michelet(?:'s)?)(?!(?:'s)?\s(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus)\b)/
-0.75 | jules michelet*
-0.75 | michelet*
+0.95 | b64:L1xianVsZXMgbWljaGVsZXQoPzoncyk/XGIoPzwhXGIoPzpydWV8YXZlbnVlfHBsYWNlfGJvdWxldmFyZHxseWNlZXxjb2xsZWdlfHNjaG9vbHxob3RlbHxtZXRyb3xzdGF0aW9ufHN0cmVldHxzcXVhcmV8Y2FmZXxyZXN0YXVyYW50fGFpcnBvcnR8dW5pdmVyc2l0eXxtdXNldW18bXVzZWV8bWFpc29ufGhvdXNlfGJyaWRnZXxyb2FkfHBsYXphfGNhbXB1cykganVsZXMgbWljaGVsZXQoPzoncyk/KSg/ISg/OidzKT9ccyg/OnJ1ZXxhdmVudWV8cGxhY2V8Ym91bGV2YXJkfGx5Y2VlfGNvbGxlZ2V8c2Nob29sfGhvdGVsfG1ldHJvfHN0YXRpb258c3RyZWV0fHNxdWFyZXxjYWZlfHJlc3RhdXJhbnR8YWlycG9ydHx1bml2ZXJzaXR5fG11c2V1bXxtdXNlZXxtYWlzb258aG91c2V8YnJpZGdlfHJvYWR8cGxhemF8Y2FtcHVzKVxiKS8=
+0.75 | b64:anVsZXMgbWljaGVsZXQq
+0.75 | b64:bWljaGVsZXQq
 # @ Llorente, Juan Antonio
-0.95 | /\bjuan antonio llorente(?:'s)?\b(?<!\b(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus) juan antonio llorente(?:'s)?)(?!(?:'s)?\s(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus)\b)/
-0.75 | juan antonio llorente*
-0.95 | historia critica de la inquisicion de espana
+0.95 | b64:L1xianVhbiBhbnRvbmlvIGxsb3JlbnRlKD86J3MpP1xiKD88IVxiKD86cnVlfGF2ZW51ZXxwbGFjZXxib3VsZXZhcmR8bHljZWV8Y29sbGVnZXxzY2hvb2x8aG90ZWx8bWV0cm98c3RhdGlvbnxzdHJlZXR8c3F1YXJlfGNhZmV8cmVzdGF1cmFudHxhaXJwb3J0fHVuaXZlcnNpdHl8bXVzZXVtfG11c2VlfG1haXNvbnxob3VzZXxicmlkZ2V8cm9hZHxwbGF6YXxjYW1wdXMpIGp1YW4gYW50b25pbyBsbG9yZW50ZSg/OidzKT8pKD8hKD86J3MpP1xzKD86cnVlfGF2ZW51ZXxwbGFjZXxib3VsZXZhcmR8bHljZWV8Y29sbGVnZXxzY2hvb2x8aG90ZWx8bWV0cm98c3RhdGlvbnxzdHJlZXR8c3F1YXJlfGNhZmV8cmVzdGF1cmFudHxhaXJwb3J0fHVuaXZlcnNpdHl8bXVzZXVtfG11c2VlfG1haXNvbnxob3VzZXxicmlkZ2V8cm9hZHxwbGF6YXxjYW1wdXMpXGIpLw==
+0.75 | b64:anVhbiBhbnRvbmlvIGxsb3JlbnRlKg==
+0.95 | b64:aGlzdG9yaWEgY3JpdGljYSBkZSBsYSBpbnF1aXNpY2lvbiBkZSBlc3BhbmE=
 # @ Draper, John William
-0.95 | /\bjohn william draper(?:'s)?\b(?<!\b(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus) john william draper(?:'s)?)(?!(?:'s)?\s(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus)\b)/
-0.75 | john william draper*
-0.95 | history of the conflict* between religion and science
+0.95 | b64:L1xiam9obiB3aWxsaWFtIGRyYXBlcig/OidzKT9cYig/PCFcYig/OnJ1ZXxhdmVudWV8cGxhY2V8Ym91bGV2YXJkfGx5Y2VlfGNvbGxlZ2V8c2Nob29sfGhvdGVsfG1ldHJvfHN0YXRpb258c3RyZWV0fHNxdWFyZXxjYWZlfHJlc3RhdXJhbnR8YWlycG9ydHx1bml2ZXJzaXR5fG11c2V1bXxtdXNlZXxtYWlzb258aG91c2V8YnJpZGdlfHJvYWR8cGxhemF8Y2FtcHVzKSBqb2huIHdpbGxpYW0gZHJhcGVyKD86J3MpPykoPyEoPzoncyk/XHMoPzpydWV8YXZlbnVlfHBsYWNlfGJvdWxldmFyZHxseWNlZXxjb2xsZWdlfHNjaG9vbHxob3RlbHxtZXRyb3xzdGF0aW9ufHN0cmVldHxzcXVhcmV8Y2FmZXxyZXN0YXVyYW50fGFpcnBvcnR8dW5pdmVyc2l0eXxtdXNldW18bXVzZWV8bWFpc29ufGhvdXNlfGJyaWRnZXxyb2FkfHBsYXphfGNhbXB1cylcYikv
+0.75 | b64:am9obiB3aWxsaWFtIGRyYXBlcio=
+0.95 | b64:aGlzdG9yeSBvZiB0aGUgY29uZmxpY3QqIGJldHdlZW4gcmVsaWdpb24gYW5kIHNjaWVuY2U=
 # @ Mandeville, Bernard de
-0.95 | /\bbernard mandeville(?:'s)?\b(?<!\b(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus) bernard mandeville(?:'s)?)(?!(?:'s)?\s(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus)\b)/
-0.75 | bernard mandeville*
-0.95 | /\bbernard de mandeville(?:'s)?\b(?<!\b(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus) bernard de mandeville(?:'s)?)(?!(?:'s)?\s(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus)\b)/
-0.75 | bernard de mandeville*
-0.95 | fable of the bees
-0.50 | mandeville*
+0.95 | b64:L1xiYmVybmFyZCBtYW5kZXZpbGxlKD86J3MpP1xiKD88IVxiKD86cnVlfGF2ZW51ZXxwbGFjZXxib3VsZXZhcmR8bHljZWV8Y29sbGVnZXxzY2hvb2x8aG90ZWx8bWV0cm98c3RhdGlvbnxzdHJlZXR8c3F1YXJlfGNhZmV8cmVzdGF1cmFudHxhaXJwb3J0fHVuaXZlcnNpdHl8bXVzZXVtfG11c2VlfG1haXNvbnxob3VzZXxicmlkZ2V8cm9hZHxwbGF6YXxjYW1wdXMpIGJlcm5hcmQgbWFuZGV2aWxsZSg/OidzKT8pKD8hKD86J3MpP1xzKD86cnVlfGF2ZW51ZXxwbGFjZXxib3VsZXZhcmR8bHljZWV8Y29sbGVnZXxzY2hvb2x8aG90ZWx8bWV0cm98c3RhdGlvbnxzdHJlZXR8c3F1YXJlfGNhZmV8cmVzdGF1cmFudHxhaXJwb3J0fHVuaXZlcnNpdHl8bXVzZXVtfG11c2VlfG1haXNvbnxob3VzZXxicmlkZ2V8cm9hZHxwbGF6YXxjYW1wdXMpXGIpLw==
+0.75 | b64:YmVybmFyZCBtYW5kZXZpbGxlKg==
+0.95 | b64:L1xiYmVybmFyZCBkZSBtYW5kZXZpbGxlKD86J3MpP1xiKD88IVxiKD86cnVlfGF2ZW51ZXxwbGFjZXxib3VsZXZhcmR8bHljZWV8Y29sbGVnZXxzY2hvb2x8aG90ZWx8bWV0cm98c3RhdGlvbnxzdHJlZXR8c3F1YXJlfGNhZmV8cmVzdGF1cmFudHxhaXJwb3J0fHVuaXZlcnNpdHl8bXVzZXVtfG11c2VlfG1haXNvbnxob3VzZXxicmlkZ2V8cm9hZHxwbGF6YXxjYW1wdXMpIGJlcm5hcmQgZGUgbWFuZGV2aWxsZSg/OidzKT8pKD8hKD86J3MpP1xzKD86cnVlfGF2ZW51ZXxwbGFjZXxib3VsZXZhcmR8bHljZWV8Y29sbGVnZXxzY2hvb2x8aG90ZWx8bWV0cm98c3RhdGlvbnxzdHJlZXR8c3F1YXJlfGNhZmV8cmVzdGF1cmFudHxhaXJwb3J0fHVuaXZlcnNpdHl8bXVzZXVtfG11c2VlfG1haXNvbnxob3VzZXxicmlkZ2V8cm9hZHxwbGF6YXxjYW1wdXMpXGIpLw==
+0.75 | b64:YmVybmFyZCBkZSBtYW5kZXZpbGxlKg==
+0.95 | b64:ZmFibGUgb2YgdGhlIGJlZXM=
+0.50 | b64:bWFuZGV2aWxsZSo=
 # @ Meslier, Jean
-0.95 | /\bjean meslier(?:'s)?\b(?<!\b(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus) jean meslier(?:'s)?)(?!(?:'s)?\s(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus)\b)/
-0.75 | jean meslier*
+0.95 | b64:L1xiamVhbiBtZXNsaWVyKD86J3MpP1xiKD88IVxiKD86cnVlfGF2ZW51ZXxwbGFjZXxib3VsZXZhcmR8bHljZWV8Y29sbGVnZXxzY2hvb2x8aG90ZWx8bWV0cm98c3RhdGlvbnxzdHJlZXR8c3F1YXJlfGNhZmV8cmVzdGF1cmFudHxhaXJwb3J0fHVuaXZlcnNpdHl8bXVzZXVtfG11c2VlfG1haXNvbnxob3VzZXxicmlkZ2V8cm9hZHxwbGF6YXxjYW1wdXMpIGplYW4gbWVzbGllcig/OidzKT8pKD8hKD86J3MpP1xzKD86cnVlfGF2ZW51ZXxwbGFjZXxib3VsZXZhcmR8bHljZWV8Y29sbGVnZXxzY2hvb2x8aG90ZWx8bWV0cm98c3RhdGlvbnxzdHJlZXR8c3F1YXJlfGNhZmV8cmVzdGF1cmFudHxhaXJwb3J0fHVuaXZlcnNpdHl8bXVzZXVtfG11c2VlfG1haXNvbnxob3VzZXxicmlkZ2V8cm9hZHxwbGF6YXxjYW1wdXMpXGIpLw==
+0.75 | b64:amVhbiBtZXNsaWVyKg==

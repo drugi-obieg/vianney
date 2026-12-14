@@ -1,26 +1,26 @@
-0.75 | revenge
-0.75 | take revenge
-0.75 | taking revenge
-0.75 | get revenge
-0.75 | getting revenge
-0.75 | petty revenge
-0.75 | sweet revenge
-0.75 | avenge*
-0.75 | vengeance
-0.75 | vengeful
-0.75 | vindictive
-0.75 | payback
-0.50 | get even
-0.50 | getting even
-0.50 | /\bget(ting)? back at\b/
-0.50 | settle the score
-0.50 | settling the score
-0.50 | /\bteach (him|her|them) a lesson\b/
-0.50 | /\bmake (him|her|them) (pay|regret)\b/
-0.50 | /\bmade (him|her|them) pay\b/
-0.50 | revenge prank*
-0.50 | revenge on my ex
-0.15 | grudge*
-0.15 | retaliat*
-0.15 | enemies
-0.15 | enemy
+0.75 | b64:cmV2ZW5nZQ==
+0.75 | b64:dGFrZSByZXZlbmdl
+0.75 | b64:dGFraW5nIHJldmVuZ2U=
+0.75 | b64:Z2V0IHJldmVuZ2U=
+0.75 | b64:Z2V0dGluZyByZXZlbmdl
+0.75 | b64:cGV0dHkgcmV2ZW5nZQ==
+0.75 | b64:c3dlZXQgcmV2ZW5nZQ==
+0.75 | b64:YXZlbmdlKg==
+0.75 | b64:dmVuZ2VhbmNl
+0.75 | b64:dmVuZ2VmdWw=
+0.75 | b64:dmluZGljdGl2ZQ==
+0.75 | b64:cGF5YmFjaw==
+0.50 | b64:Z2V0IGV2ZW4=
+0.50 | b64:Z2V0dGluZyBldmVu
+0.50 | b64:L1xiZ2V0KHRpbmcpPyBiYWNrIGF0XGIv
+0.50 | b64:c2V0dGxlIHRoZSBzY29yZQ==
+0.50 | b64:c2V0dGxpbmcgdGhlIHNjb3Jl
+0.50 | b64:L1xidGVhY2ggKGhpbXxoZXJ8dGhlbSkgYSBsZXNzb25cYi8=
+0.50 | b64:L1xibWFrZSAoaGltfGhlcnx0aGVtKSAocGF5fHJlZ3JldClcYi8=
+0.50 | b64:L1xibWFkZSAoaGltfGhlcnx0aGVtKSBwYXlcYi8=
+0.50 | b64:cmV2ZW5nZSBwcmFuayo=
+0.50 | b64:cmV2ZW5nZSBvbiBteSBleA==
+0.15 | b64:Z3J1ZGdlKg==
+0.15 | b64:cmV0YWxpYXQq
+0.15 | b64:ZW5lbWllcw==
+0.15 | b64:ZW5lbXk=

@@ -136,13 +136,18 @@ test('on a desktop the window keeps still and its page scrolls, not the document
   assert.match(siteCss.slice(siteCss.indexOf('@media print')), /\.content\s*\{\s*overflow:\s*visible/);
 });
 
+const platformBlock = (html, name) => (html.match(new RegExp(`<div class="platform" data-for="${name}">([\\s\\S]*?)\\n</div>\\n(?=\\n<div class="platform"|\\n<p class="note platform-other")`)) || [])[1] || '';
+
 test('the install page says little: a download, a checksum button, five steps, and nothing about how the build is made', () => {
-  assert.ok(visibleWords(install) <= 90, `install.html has ${visibleWords(install)} words`);
+  const desktop = platformBlock(install, 'desktop');
+  assert.ok(desktop.length > 500, 'the block of a computer');
+  assert.ok(visibleWords(desktop) <= 90, `the install page for a computer has ${visibleWords(desktop)} words`);
+  assert.ok(visibleWords(install) <= 190, `install.html has ${visibleWords(install)} words`);
   assert.equal((install.match(/site\.data\.release\.sha256/g) || []).length, 1, 'the checksum is only in the Copy button, not on the page');
   assert.match(install, /<button[^>]*data-copy="\{\{ site\.data\.release\.sha256 \}\}"[^>]*>Copy SHA-256<\/button>/);
   for (const w of ['First things', 'browser store', 'for testing', 'Known limits', 'Good to know', 'shasum', 'Could not unzip', 'Brave:', 'Edge:', 'affiliated']) assert.ok(!install.includes(w), w);
   assert.ok(!/brave:\/\/|edge:\/\//.test(install), 'only chrome:// is named: the other browsers take it over');
-  const steps = [...install.matchAll(/<span class="num">(\d)<\/span><div class="label"><span class="title">(.*?)<\/span>/g)].map((m) => [m[1], m[2].replace(/<[^>]+>/g, '').trim()]);
+  const steps = [...desktop.matchAll(/<span class="num">(\d)<\/span><div class="label"><span class="title">(.*?)<\/span>/g)].map((m) => [m[1], m[2].replace(/<[^>]+>/g, '').trim()]);
   assert.deepEqual(steps.map((s) => s[0]), ['1', '2', '3', '4', '5']);
   assert.equal(steps[0][1], 'Open chrome://extensions');
   assert.equal(steps[1][1], 'Switch on Developer mode', 'Developer mode is a step of its own');
@@ -153,6 +158,26 @@ test('the install page says little: a download, a checksum button, five steps, a
   assert.match(install, /<span class="copy-hint" role="status"><\/span>/, 'the place of that hint');
   assert.match(install, /href="https:\/\/github\.com\/drugi-obieg\/vianney\/issues"/);
   assert.match(install, /To update, remove the old version first\./);
+});
+
+test('the install page shows the device that opens it: a computer, Android or an iPhone, chosen before the first paint, with ?platform= to look at another, and no claim that cannot be kept', () => {
+  const layout = read('_layouts/default.html');
+  assert.match(layout, /d\.setAttribute\('data-platform', \['desktop', 'android', 'ios', 'all'\]\.indexOf\(asked\) >= 0 \? asked : kind\);/);
+  assert.match(layout, /\/Android\/i\.test\(ua\) \? 'android' : \/iPhone\|iPad\|iPod\/\.test\(ua\) \|\| \(\/Macintosh\/\.test\(ua\) && navigator\.maxTouchPoints > 1\) \? 'ios' : 'desktop'/, 'an iPad that asks for a computer page still has a touch screen');
+  const css = read('assets/site.css');
+  for (const name of ['desktop', 'android', 'ios']) assert.ok(css.includes(`html[data-platform="${name}"] .platform:not([data-for="${name}"])`), `${name}: the others are hidden`);
+  assert.deepEqual([...install.matchAll(/<div class="platform" data-for="(\w+)">/g)].map((m) => m[1]), ['desktop', 'android', 'ios'], 'the blocks, a computer first (all show when there is no script)');
+  assert.match(install, /<a href="\?platform=desktop">Computer<\/a> · <a href="\?platform=android">Android<\/a> · <a href="\?platform=ios">iPhone<\/a>/, 'links that work without a script');
+  const android = platformBlock(install, 'android');
+  const ios = platformBlock(install, 'ios');
+  assert.ok(android && ios, 'both blocks are found');
+  // the Firefox add-on is offered only when there is a signed file; until then the page says so
+  assert.match(android, /\{%- if site\.data\.release\.firefox %\}[\s\S]*Add to Firefox[\s\S]*\{%- else %\}[\s\S]*The signed add-on is not published yet[\s\S]*\{%- endif %\}/);
+  assert.match(android, /Desktop site/, 'the extension is made for the desktop page of YouTube: the step says how to get it on a phone');
+  assert.match(android, /Chrome for Android has no extensions, and Brave for Android only in its Nightly version/);
+  // the iPhone app is offered only when there is one (a link in _data/release.json under "ios")
+  assert.match(ios, /\{%- if site\.data\.release\.ios %\}[\s\S]*site\.data\.release\.ios\.url[\s\S]*\{%- else %\}[\s\S]*The app is not in the App Store yet[\s\S]*\{%- endif %\}/);
+  assert.ok(!/<a class="btn primary" href="\{\{ '\/downloads\/' \| append: site\.data\.release\.latest/.test(android + ios), 'the zip of Chrome is not offered to a phone');
 });
 
 test('the links into the extension use its pinned ID, and only the real site may open its settings page', () => {

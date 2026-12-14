@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { parseLexicon } from '../extension/src/core/lexicon.js';
 import { tokenize, normalizeWord } from '../extension/src/core/text.js';
+import { readSample } from '../extension/src/core/stored.js';
 
 // The word lists named index_*.txt hold names and titles of the Index of Forbidden Books. The rule author's condition (2026-11-26): every name and
 // every title in them must be in the file docs/en/holy-office/forbidden.md ("Index of Forbidden Books", the 1948 edition and the decrees to 1961).
@@ -110,7 +111,7 @@ function readList(name) {
     const m = l.match(/^(\d*\.?\d+)\s*\|\s*(.+)$/);
     assert.ok(m, `${name}.txt line ${i + 1}: cannot read it`);
     assert.ok(cur, `${name}.txt line ${i + 1}: an entry before the first "# @ heading" line`);
-    cur.entries.push({ weight: Number(m[1]), raw: m[2].trim(), line: i + 1 });
+    cur.entries.push({ weight: Number(m[1]), raw: readSample(m[2].trim()), line: i + 1 });   // the entries are stored as b64: (core/stored.js)
   });
   return { name, header: header.join('\n'), groups, parsed: parseLexicon(text, name) };
 }

@@ -1,26 +1,26 @@
-0.75 | /\b(bikini|swimsuit|swimwear|lingerie) (try[- ]?on )?haul\b/
-0.75 | braless
-0.75 | skimpy
-0.75 | plunging neckline*
-0.50 | try on haul
-0.50 | try-on haul
-0.50 | /\bsee[- ]through\b/
-0.50 | /\blow[- ]cut\b/
-0.50 | cleavage
-0.50 | /\bmini ?skirt\b/
-0.50 | crop top*
-0.50 | bodycon
-0.50 | /\bskin[- ]?tight\b/
-0.50 | tight dress
-0.50 | tight outfit
-0.50 | backless
-0.50 | barely there
-0.50 | club outfit*
-0.50 | going out outfit*
-0.50 | wardrobe malfunction
-0.15 | revealing
-0.15 | sheer
-0.15 | haul
-0.15 | ootd
-0.15 | outfit*
-0.15 | swimsuit*
+0.75 | b64:L1xiKGJpa2luaXxzd2ltc3VpdHxzd2ltd2VhcnxsaW5nZXJpZSkgKHRyeVstIF0/b24gKT9oYXVsXGIv
+0.75 | b64:YnJhbGVzcw==
+0.75 | b64:c2tpbXB5
+0.75 | b64:cGx1bmdpbmcgbmVja2xpbmUq
+0.50 | b64:dHJ5IG9uIGhhdWw=
+0.50 | b64:dHJ5LW9uIGhhdWw=
+0.50 | b64:L1xic2VlWy0gXXRocm91Z2hcYi8=
+0.50 | b64:L1xibG93Wy0gXWN1dFxiLw==
+0.50 | b64:Y2xlYXZhZ2U=
+0.50 | b64:L1xibWluaSA/c2tpcnRcYi8=
+0.50 | b64:Y3JvcCB0b3Aq
+0.50 | b64:Ym9keWNvbg==
+0.50 | b64:L1xic2tpblstIF0/dGlnaHRcYi8=
+0.50 | b64:dGlnaHQgZHJlc3M=
+0.50 | b64:dGlnaHQgb3V0Zml0
+0.50 | b64:YmFja2xlc3M=
+0.50 | b64:YmFyZWx5IHRoZXJl
+0.50 | b64:Y2x1YiBvdXRmaXQq
+0.50 | b64:Z29pbmcgb3V0IG91dGZpdCo=
+0.50 | b64:d2FyZHJvYmUgbWFsZnVuY3Rpb24=
+0.15 | b64:cmV2ZWFsaW5n
+0.15 | b64:c2hlZXI=
+0.15 | b64:aGF1bA==
+0.15 | b64:b290ZA==
+0.15 | b64:b3V0Zml0Kg==
+0.15 | b64:c3dpbXN1aXQq

@@ -1,39 +1,39 @@
-0.95 | there is no god
-0.95 | /\bthere'?s no god\b/
-0.95 | god does not exist
-0.95 | /\bgod doesn'?t exist\b/
-0.95 | /\bgod (is not|isn'?t) real\b/
-0.95 | god is a myth
-0.95 | /\bgod is (?:just )?(?:a )?(?:lie|fiction|fairy ?tale|delusion|invention|imaginary|made up|make believe|fake)\b/
-0.95 | /\bwhy i(?: am|'m) an atheist\b/
-0.95 | /\bi(?: am|'m) an atheist\b/
-0.95 | /\bwhy i (?:do not|don'?t|dont|no longer) believe in (?:a )?god\b/
-0.75 | god is dead
-0.75 | proof that god does not exist
-0.75 | disproving god
-0.75 | debunking god
-0.75 | debunking religion
-0.75 | /\breligion is (a )?(lie|scam|poison|delusion)\b/
-0.75 | new atheism
-0.75 | atheist debate*
-0.75 | /\batheists? (?:vs|versus|v) (?:christians?|catholics?|theists?|believers?|religion|god)\b/
-0.75 | /\b(?:arguments?|case|reasons?) for atheism\b/
-0.75 | /\b(?:arguments?|case|reasons?|proof) against (?:god|religion|theism)\b/
-0.75 | /\bi (?:do not|don'?t|dont|no longer) believe in (?:a )?god\b/
-0.75 | /\bno (?:evidence|proof) (?:for|of|that) god\b/
-0.75 | /\bi(?: am|'m) (?:an )?agnostic\b/
-0.75 | /\b(?:becoming|became|become) an atheist\b/
-0.50 | atheis*
-0.50 | godless
-0.50 | nonbeliever*
-0.50 | non believer*
-0.50 | unbeliever*
-0.50 | the god delusion
-0.50 | there is no such thing as god
-0.50 | /\bno (such thing as )?god\b/
-0.50 | antitheis*
-0.15 | agnostic*
-0.15 | does god exist
-0.15 | is there a god
-0.15 | existence of god
-0.15 | debunk*
+0.95 | b64:dGhlcmUgaXMgbm8gZ29k
+0.95 | b64:L1xidGhlcmUnP3Mgbm8gZ29kXGIv
+0.95 | b64:Z29kIGRvZXMgbm90IGV4aXN0
+0.95 | b64:L1xiZ29kIGRvZXNuJz90IGV4aXN0XGIv
+0.95 | b64:L1xiZ29kIChpcyBub3R8aXNuJz90KSByZWFsXGIv
+0.95 | b64:Z29kIGlzIGEgbXl0aA==
+0.95 | b64:L1xiZ29kIGlzICg/Omp1c3QgKT8oPzphICk/KD86bGllfGZpY3Rpb258ZmFpcnkgP3RhbGV8ZGVsdXNpb258aW52ZW50aW9ufGltYWdpbmFyeXxtYWRlIHVwfG1ha2UgYmVsaWV2ZXxmYWtlKVxiLw==
+0.95 | b64:L1xid2h5IGkoPzogYW18J20pIGFuIGF0aGVpc3RcYi8=
+0.95 | b64:L1xiaSg/OiBhbXwnbSkgYW4gYXRoZWlzdFxiLw==
+0.95 | b64:L1xid2h5IGkgKD86ZG8gbm90fGRvbic/dHxkb250fG5vIGxvbmdlcikgYmVsaWV2ZSBpbiAoPzphICk/Z29kXGIv
+0.75 | b64:Z29kIGlzIGRlYWQ=
+0.75 | b64:cHJvb2YgdGhhdCBnb2QgZG9lcyBub3QgZXhpc3Q=
+0.75 | b64:ZGlzcHJvdmluZyBnb2Q=
+0.75 | b64:ZGVidW5raW5nIGdvZA==
+0.75 | b64:ZGVidW5raW5nIHJlbGlnaW9u
+0.75 | b64:L1xicmVsaWdpb24gaXMgKGEgKT8obGllfHNjYW18cG9pc29ufGRlbHVzaW9uKVxiLw==
+0.75 | b64:bmV3IGF0aGVpc20=
+0.75 | b64:YXRoZWlzdCBkZWJhdGUq
+0.75 | b64:L1xiYXRoZWlzdHM/ICg/OnZzfHZlcnN1c3x2KSAoPzpjaHJpc3RpYW5zP3xjYXRob2xpY3M/fHRoZWlzdHM/fGJlbGlldmVycz98cmVsaWdpb258Z29kKVxiLw==
+0.75 | b64:L1xiKD86YXJndW1lbnRzP3xjYXNlfHJlYXNvbnM/KSBmb3IgYXRoZWlzbVxiLw==
+0.75 | b64:L1xiKD86YXJndW1lbnRzP3xjYXNlfHJlYXNvbnM/fHByb29mKSBhZ2FpbnN0ICg/OmdvZHxyZWxpZ2lvbnx0aGVpc20pXGIv
+0.75 | b64:L1xiaSAoPzpkbyBub3R8ZG9uJz90fGRvbnR8bm8gbG9uZ2VyKSBiZWxpZXZlIGluICg/OmEgKT9nb2RcYi8=
+0.75 | b64:L1xibm8gKD86ZXZpZGVuY2V8cHJvb2YpICg/OmZvcnxvZnx0aGF0KSBnb2RcYi8=
+0.75 | b64:L1xiaSg/OiBhbXwnbSkgKD86YW4gKT9hZ25vc3RpY1xiLw==
+0.75 | b64:L1xiKD86YmVjb21pbmd8YmVjYW1lfGJlY29tZSkgYW4gYXRoZWlzdFxiLw==
+0.50 | b64:YXRoZWlzKg==
+0.50 | b64:Z29kbGVzcw==
+0.50 | b64:bm9uYmVsaWV2ZXIq
+0.50 | b64:bm9uIGJlbGlldmVyKg==
+0.50 | b64:dW5iZWxpZXZlcio=
+0.50 | b64:dGhlIGdvZCBkZWx1c2lvbg==
+0.50 | b64:dGhlcmUgaXMgbm8gc3VjaCB0aGluZyBhcyBnb2Q=
+0.50 | b64:L1xibm8gKHN1Y2ggdGhpbmcgYXMgKT9nb2RcYi8=
+0.50 | b64:YW50aXRoZWlzKg==
+0.15 | b64:YWdub3N0aWMq
+0.15 | b64:ZG9lcyBnb2QgZXhpc3Q=
+0.15 | b64:aXMgdGhlcmUgYSBnb2Q=
+0.15 | b64:ZXhpc3RlbmNlIG9mIGdvZA==
+0.15 | b64:ZGVidW5rKg==

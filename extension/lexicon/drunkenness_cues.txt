@@ -1,38 +1,38 @@
-0.75 | drunk
-0.75 | drunken
-0.75 | sloshed
-0.75 | binge drinking
-0.75 | binge drink*
-0.75 | drinking game*
-0.75 | drinking challenge*
-0.75 | pub crawl*
-0.75 | bar crawl*
-0.75 | getting drunk
-0.75 | get drunk
-0.75 | got drunk
-0.75 | so drunk
-0.50 | wasted
-0.50 | hammered
-0.50 | plastered
-0.50 | blackout drunk
-0.50 | blacked out
-0.50 | hangover*
-0.50 | shot challenge*
-0.50 | chug*
-0.50 | keg stand*
-0.50 | beer pong
-0.50 | party hard
-0.50 | tipsy
-0.50 | booze
-0.50 | liquor
-0.50 | whiskey
-0.50 | whisky
-0.50 | vodka
-0.15 | alcohol
-0.15 | beer
-0.15 | wine
-0.15 | bar
-0.15 | pub
-0.15 | tavern
-0.15 | drinking
-0.15 | shots
+0.75 | b64:ZHJ1bms=
+0.75 | b64:ZHJ1bmtlbg==
+0.75 | b64:c2xvc2hlZA==
+0.75 | b64:YmluZ2UgZHJpbmtpbmc=
+0.75 | b64:YmluZ2UgZHJpbmsq
+0.75 | b64:ZHJpbmtpbmcgZ2FtZSo=
+0.75 | b64:ZHJpbmtpbmcgY2hhbGxlbmdlKg==
+0.75 | b64:cHViIGNyYXdsKg==
+0.75 | b64:YmFyIGNyYXdsKg==
+0.75 | b64:Z2V0dGluZyBkcnVuaw==
+0.75 | b64:Z2V0IGRydW5r
+0.75 | b64:Z290IGRydW5r
+0.75 | b64:c28gZHJ1bms=
+0.50 | b64:d2FzdGVk
+0.50 | b64:aGFtbWVyZWQ=
+0.50 | b64:cGxhc3RlcmVk
+0.50 | b64:YmxhY2tvdXQgZHJ1bms=
+0.50 | b64:YmxhY2tlZCBvdXQ=
+0.50 | b64:aGFuZ292ZXIq
+0.50 | b64:c2hvdCBjaGFsbGVuZ2Uq
+0.50 | b64:Y2h1Zyo=
+0.50 | b64:a2VnIHN0YW5kKg==
+0.50 | b64:YmVlciBwb25n
+0.50 | b64:cGFydHkgaGFyZA==
+0.50 | b64:dGlwc3k=
+0.50 | b64:Ym9vemU=
+0.50 | b64:bGlxdW9y
+0.50 | b64:d2hpc2tleQ==
+0.50 | b64:d2hpc2t5
+0.50 | b64:dm9ka2E=
+0.15 | b64:YWxjb2hvbA==
+0.15 | b64:YmVlcg==
+0.15 | b64:d2luZQ==
+0.15 | b64:YmFy
+0.15 | b64:cHVi
+0.15 | b64:dGF2ZXJu
+0.15 | b64:ZHJpbmtpbmc=
+0.15 | b64:c2hvdHM=

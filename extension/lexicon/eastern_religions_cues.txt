@@ -2,47 +2,47 @@
 # 0.95 = a chant, a hymn, a retreat, a talk or a scripture reading: content of that kind by itself.
 # 0.75 = a name of a religion or a term that news, history, travel and Catholic replies also use (it waits for the on-device model, or for a lower slider).
 # 0.50 = a broader word; 0.15 = a bare everyday word ("karma", "zen", "guru", "yoga") that only a very low slider should act on. No names of persons, no derogatory names.
-0.95 | /\b(?:om mani padme hum|om namah shivaya|gayatri mantra|hanuman chalisa|maha mantra|hare krishna (?:mantra|kirtan|chant|chanting|bhajan))\b/
-0.95 | /\b(?:waheguru|gurbani)\b/
-0.95 | bhajan*
-0.95 | vipassana
-0.95 | /\b(?:dharma|dhamma) talks?\b/
-0.95 | /\bbuddhist (?:meditation|chanting|chant|sutra|sutras|mantra|mantras)\b/
-0.95 | /\b(?:hindu|vedic) (?:mantra|mantras|chanting|puja|bhajan|bhajans|devotional)\b/
-0.95 | /\bbhagavad gita (?:recitation|lecture|discourse|chanting|class|chapter)\b/
-0.95 | /\bchakras? (?:balancing|healing|meditation|alignment|cleansing|opening|activation)\b/
-0.95 | /\bkundalini (?:yoga|awakening|meditation)\b/
-0.75 | buddhis*
-0.75 | hare krishna
-0.75 | transcendental meditation
-0.75 | guru granth sahib
-0.75 | /\b(?:lotus|heart|diamond) sutra\b/
-0.75 | hinduis*
-0.75 | /\bhindus?\b/
-0.75 | sikh*
-0.75 | gurdwara*
-0.75 | /\b(?:tao|dao)is(?:m|ts?)\b/
-0.75 | tao te ching
-0.75 | /\b(?:dharma|dhamma)\b/
-0.75 | bhagavad*
-0.75 | upanishad*
-0.75 | /\b(?:vedas?|vedic|vedanta)\b/
-0.75 | kundalini*
-0.75 | bodhisattva*
-0.75 | meditation retreat*
-0.75 | ashram*
-0.75 | jainis*
-0.75 | shinto*
-0.75 | kirtan*
-0.75 | /\bzen (?:master|masters|monk|monks|koan|koans|meditation|teaching|teachings|temple)\b/
-0.50 | buddha*
-0.50 | chakra*
-0.50 | mantra*
-0.50 | nirvana
-0.50 | reincarnat*
-0.50 | krishna
-0.15 | zen
-0.15 | guru
-0.15 | karma
-0.15 | enlightenment
-0.15 | yoga
+0.95 | b64:L1xiKD86b20gbWFuaSBwYWRtZSBodW18b20gbmFtYWggc2hpdmF5YXxnYXlhdHJpIG1hbnRyYXxoYW51bWFuIGNoYWxpc2F8bWFoYSBtYW50cmF8aGFyZSBrcmlzaG5hICg/Om1hbnRyYXxraXJ0YW58Y2hhbnR8Y2hhbnRpbmd8YmhhamFuKSlcYi8=
+0.95 | b64:L1xiKD86d2FoZWd1cnV8Z3VyYmFuaSlcYi8=
+0.95 | b64:YmhhamFuKg==
+0.95 | b64:dmlwYXNzYW5h
+0.95 | b64:L1xiKD86ZGhhcm1hfGRoYW1tYSkgdGFsa3M/XGIv
+0.95 | b64:L1xiYnVkZGhpc3QgKD86bWVkaXRhdGlvbnxjaGFudGluZ3xjaGFudHxzdXRyYXxzdXRyYXN8bWFudHJhfG1hbnRyYXMpXGIv
+0.95 | b64:L1xiKD86aGluZHV8dmVkaWMpICg/Om1hbnRyYXxtYW50cmFzfGNoYW50aW5nfHB1amF8YmhhamFufGJoYWphbnN8ZGV2b3Rpb25hbClcYi8=
+0.95 | b64:L1xiYmhhZ2F2YWQgZ2l0YSAoPzpyZWNpdGF0aW9ufGxlY3R1cmV8ZGlzY291cnNlfGNoYW50aW5nfGNsYXNzfGNoYXB0ZXIpXGIv
+0.95 | b64:L1xiY2hha3Jhcz8gKD86YmFsYW5jaW5nfGhlYWxpbmd8bWVkaXRhdGlvbnxhbGlnbm1lbnR8Y2xlYW5zaW5nfG9wZW5pbmd8YWN0aXZhdGlvbilcYi8=
+0.95 | b64:L1xia3VuZGFsaW5pICg/OnlvZ2F8YXdha2VuaW5nfG1lZGl0YXRpb24pXGIv
+0.75 | b64:YnVkZGhpcyo=
+0.75 | b64:aGFyZSBrcmlzaG5h
+0.75 | b64:dHJhbnNjZW5kZW50YWwgbWVkaXRhdGlvbg==
+0.75 | b64:Z3VydSBncmFudGggc2FoaWI=
+0.75 | b64:L1xiKD86bG90dXN8aGVhcnR8ZGlhbW9uZCkgc3V0cmFcYi8=
+0.75 | b64:aGluZHVpcyo=
+0.75 | b64:L1xiaGluZHVzP1xiLw==
+0.75 | b64:c2lraCo=
+0.75 | b64:Z3VyZHdhcmEq
+0.75 | b64:L1xiKD86dGFvfGRhbylpcyg/Om18dHM/KVxiLw==
+0.75 | b64:dGFvIHRlIGNoaW5n
+0.75 | b64:L1xiKD86ZGhhcm1hfGRoYW1tYSlcYi8=
+0.75 | b64:YmhhZ2F2YWQq
+0.75 | b64:dXBhbmlzaGFkKg==
+0.75 | b64:L1xiKD86dmVkYXM/fHZlZGljfHZlZGFudGEpXGIv
+0.75 | b64:a3VuZGFsaW5pKg==
+0.75 | b64:Ym9kaGlzYXR0dmEq
+0.75 | b64:bWVkaXRhdGlvbiByZXRyZWF0Kg==
+0.75 | b64:YXNocmFtKg==
+0.75 | b64:amFpbmlzKg==
+0.75 | b64:c2hpbnRvKg==
+0.75 | b64:a2lydGFuKg==
+0.75 | b64:L1xiemVuICg/Om1hc3RlcnxtYXN0ZXJzfG1vbmt8bW9ua3N8a29hbnxrb2Fuc3xtZWRpdGF0aW9ufHRlYWNoaW5nfHRlYWNoaW5nc3x0ZW1wbGUpXGIv
+0.50 | b64:YnVkZGhhKg==
+0.50 | b64:Y2hha3JhKg==
+0.50 | b64:bWFudHJhKg==
+0.50 | b64:bmlydmFuYQ==
+0.50 | b64:cmVpbmNhcm5hdCo=
+0.50 | b64:a3Jpc2huYQ==
+0.15 | b64:emVu
+0.15 | b64:Z3VydQ==
+0.15 | b64:a2FybWE=
+0.15 | b64:ZW5saWdodGVubWVudA==
+0.15 | b64:eW9nYQ==

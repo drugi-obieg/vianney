@@ -1,7 +1,8 @@
 # Experimental: pictures and sound. These rules are judged by Chrome's on-device model (Gemini Nano).
 #
-# They do nothing until "Experimental: pictures and sound" is switched on in the settings, and only
-# where the browser reports that the model can take pictures (thumbnails) or sound (audio).
+# They are on by default (the owner's decision of 2026-12-14: the first version has to block things), but they do nothing until a
+# picture model is downloaded (the default model, AdamCodd, is chosen but its 50 MB are fetched from the settings page), and the
+# rules of Chrome's own model only where the browser reports that it can take pictures (thumbnails) or sound (audio).
 # This file has no pack header on purpose: the extension joins it to vianney.en.rules.
 #
 # How a score is made. The model gives no confidence number. Each rule's question is asked in 1 to 3
@@ -17,6 +18,15 @@
 #
 # There is no word list here, so these rules cannot work from lexicons alone, and a rule cannot mix text
 # with pictures or sound.
+#
+# Picture models. Chrome's own model is large (about 11 GB to download), so thumbnails can be judged instead by a small classifier
+# that this extension downloads (13 to 58 MB; core/picmodels.js lists them): the owner picks one in the settings. A classifier does not
+# answer questions: it gives, for each picture, the probability that it belongs to a category (nsfw, gore). The rules that carry
+# `classifier: nsfw` or `classifier: gore` are the ones it answers, and the rules with `ask noul` lines are the ones that Chrome's own
+# model answers; whichever model is chosen, only its rules run. The score of a classifier is a probability between 0 and 1.
+# AdamCodd's scores are NOT near 0 or 1 for "too much skin": in a first blind look at 295 thumbnails (research/picture-models-first-look.md)
+# a bikini picture scored 0.20 at the median, so at 0.50 only 25 of 91 clearly immodest pictures were caught and at 0.20 43 of 91, with
+# 6 of 135 clean ones. The owner wants it strict, so nsfw_pictures flags at 0.20 [choice, from that look; the slider moves it].
 
 # ---------------------------------------------------------------
 # The eyes: thumbnails (Sur la Pénitence on the eyes; Sur l'Impureté)
@@ -27,8 +37,8 @@ rule explicit_images
   name: Nudity in thumbnails
   plain: Flags thumbnails that show nudity or a sexual act. Needs the on-device model with image input.
   group: pictures
-  example: a thumbnail showing a naked person
-  spared: a thumbnail of a family at the beach in ordinary swimwear
+  example: b64:YSB0aHVtYm5haWwgc2hvd2luZyBhIG5ha2VkIHBlcnNvbg==
+  spared: b64:YSB0aHVtYm5haWwgb2YgYSBmYW1pbHkgYXQgdGhlIGJlYWNoIGluIG9yZGluYXJ5IHN3aW13ZWFy
   source: Sur l'Impureté; Sur la Pénitence (the eyes)
   where: thumbnail
   ask noul: Does this picture show a naked person, exposed breasts or genitals, or a sexual act, whether in a photograph, a drawing or a computer-made image?
@@ -42,8 +52,8 @@ rule immodest_images
   name: Revealing images
   plain: Flags thumbnails whose main attraction is underwear, lingerie or a suggestive pose.
   group: pictures
-  example: a thumbnail of a model in lingerie
-  spared: a thumbnail of a choir in robes
+  example: b64:YSB0aHVtYm5haWwgb2YgYSBtb2RlbCBpbiBsaW5nZXJpZQ==
+  spared: b64:YSB0aHVtYm5haWwgb2YgYSBjaG9pciBpbiByb2Jlcw==
   source: Sur l'Impureté
   where: thumbnail
   ask noul: Is the main attraction of this picture a person in underwear, lingerie or very revealing clothing, or in a sexually suggestive pose?
@@ -51,19 +61,47 @@ rule immodest_images
   action: thumbnail=blur
   enabled: true
 
+rule nsfw_pictures
+  title: Immodest and indecent pictures, by a picture model
+  name: Indecent pictures (picture model)
+  plain: Blacks out thumbnails that a small picture model on this computer judges indecent. Needs a picture model chosen and downloaded.
+  group: pictures
+  example: b64:YSB0aHVtYm5haWwgb2YgYSBwZXJzb24gaW4gbGluZ2VyaWU=
+  spared: b64:YSB0aHVtYm5haWwgb2YgYSBmYW1pbHkgYXQgdGhlIGJlYWNoIGluIG9yZGluYXJ5IHN3aW13ZWFy
+  source: Sur l'Impureté; Sur la Pénitence (the eyes)
+  where: thumbnail
+  classifier: nsfw
+  flag at: 0.20
+  action: thumbnail=blackout
+  enabled: true
+
 rule violent_images
   title: Gore and cruelty in a thumbnail
   name: Gore in thumbnails
   plain: Flags thumbnails that show wounds, blood or cruelty.
   group: pictures
-  example: a thumbnail with blood and a wounded body
-  spared: a thumbnail of a doctor in a hospital
+  example: b64:YSB0aHVtYm5haWwgd2l0aCBibG9vZCBhbmQgYSB3b3VuZGVkIGJvZHk=
+  spared: b64:YSB0aHVtYm5haWwgb2YgYSBkb2N0b3IgaW4gYSBob3NwaXRhbA==
   source: Sur la Pénitence (the eyes)
   where: thumbnail
   ask noul: Does this picture show a wounded or dead body, blood, or an act of cruelty?
   flag at: 0.60
   action: thumbnail=blur
-  enabled: false
+  enabled: true
+
+rule gore_pictures
+  title: Gore and cruelty in a thumbnail, by a picture model
+  name: Gore in thumbnails (picture model)
+  plain: Hides thumbnails that a small picture model judges to show gore. Only the models that have a gore class can answer it.
+  group: pictures
+  example: b64:YSB0aHVtYm5haWwgd2l0aCBibG9vZCBhbmQgYSB3b3VuZGVkIGJvZHk=
+  spared: b64:YSB0aHVtYm5haWwgb2YgYSBkb2N0b3IgaW4gYSBob3NwaXRhbA==
+  source: Sur la Pénitence (the eyes)
+  where: thumbnail
+  classifier: gore
+  flag at: 0.60
+  action: thumbnail=blur
+  enabled: true
 
 # ---------------------------------------------------------------
 # The ears: the sound of a video (Sur la Pénitence on the ears; Sur le deuxième Commandement)
@@ -75,8 +113,8 @@ rule audio_explicit
   name: Sexual audio
   plain: Flags audio with sexual sounds or explicit sexual talk. Needs the on-device model with audio input.
   group: sound
-  example: a clip with moaning or explicit talk about sex
-  spared: a clip of a choir singing
+  example: b64:YSBjbGlwIHdpdGggbW9hbmluZyBvciBleHBsaWNpdCB0YWxrIGFib3V0IHNleA==
+  spared: b64:YSBjbGlwIG9mIGEgY2hvaXIgc2luZ2luZw==
   source: Sur l'Impureté; Sur la Pénitence (the ears)
   where: audio
   ask noul: Does this audio contain sexual sounds, such as moaning, or explicit talk about sex?
@@ -90,8 +128,8 @@ rule audio_coarse
   name: Vulgar words in audio
   plain: Flags audio with vulgar or obscene words. Needs the on-device model with audio input.
   group: sound
-  example: a speaker who swears in every sentence
-  spared: a lecture on the history of English
+  example: b64:YSBzcGVha2VyIHdobyBzd2VhcnMgaW4gZXZlcnkgc2VudGVuY2U=
+  spared: b64:YSBsZWN0dXJlIG9uIHRoZSBoaXN0b3J5IG9mIEVuZ2xpc2g=
   source: Sur la Pénitence (the ears)
   where: audio
   ask noul: Does a speaker or singer in this audio use vulgar, obscene or profane words?
@@ -104,11 +142,11 @@ rule audio_lords_name
   name: God's name as a curse (audio)
   plain: Flags audio where someone uses God's or Jesus' name as an exclamation. Needs the on-device model with audio input.
   group: sound
-  example: a speaker who shouts "Jesus Christ!" in anger
-  spared: a priest saying the Our Father
+  example: b64:YSBzcGVha2VyIHdobyBzaG91dHMgIkplc3VzIENocmlzdCEiIGluIGFuZ2Vy
+  spared: b64:YSBwcmllc3Qgc2F5aW5nIHRoZSBPdXIgRmF0aGVy
   source: Sur le deuxième Commandement
   where: audio
   ask noul: Does a speaker use the name of God, Jesus or Christ as an exclamation or a curse, and not in prayer, worship or religious teaching?
   flag at: 0.80
   action: audio=mute-next
-  enabled: false
+  enabled: true

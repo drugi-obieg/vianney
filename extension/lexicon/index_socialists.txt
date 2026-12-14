@@ -6,16 +6,16 @@
 # A name at 0.95 is a pattern that stands down to the plain 0.75 line under it (the model decides) when a word of a street, a school, a hotel, a station or the like stands next to it (Rue Voltaire, Hotel Victor Hugo): the guard is looked at only after the name has matched.
 # No title is translated: a title appears only as the Index prints it. A name or a title that is also a place, a cathedral or an everyday word is not a cue (see rules.md).
 # @ Proudhon, Pierre-Joseph
-0.75 | pierre joseph proudhon*
-0.75 | proudhon*
+0.75 | b64:cGllcnJlIGpvc2VwaCBwcm91ZGhvbio=
+0.75 | b64:cHJvdWRob24q
 # @ Fourier, Charles
-0.75 | charles fourier*
+0.75 | b64:Y2hhcmxlcyBmb3VyaWVyKg==
 # @ Cabet, Etienne
-0.75 | etienne cabet*
-0.75 | cabet
-0.75 | cabet's
+0.75 | b64:ZXRpZW5uZSBjYWJldCo=
+0.75 | b64:Y2FiZXQ=
+0.75 | b64:Y2FiZXQncw==
 # @ Considerant, Victor
-0.75 | victor considerant*
+0.75 | b64:dmljdG9yIGNvbnNpZGVyYW50Kg==
 # @ Enfantin, Barthélemy-Prosper
-0.75 | prosper enfantin*
-0.75 | enfantin*
+0.75 | b64:cHJvc3BlciBlbmZhbnRpbio=
+0.75 | b64:ZW5mYW50aW4q

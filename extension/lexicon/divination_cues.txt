@@ -1,33 +1,33 @@
-0.95 | fortune teller*
-0.95 | fortune telling
-0.95 | /\bfortune[- ]tell(er|ers|ing)\b/
-0.95 | tarot
-0.95 | horoscope*
-0.95 | clairvoyant*
-0.95 | palm reading
-0.95 | palmist*
-0.95 | seance*
-0.95 | ouija
-0.75 | psychic*
-0.75 | medium reading
-0.75 | spirit medium*
-0.75 | astrology
-0.75 | astrologer*
-0.75 | numerology
-0.75 | divination
-0.75 | diviner*
-0.75 | soothsayer*
-0.75 | crystal ball
-0.75 | tea leaves
-0.75 | birth chart*
-0.75 | natal chart*
-0.50 | zodiac
-0.50 | star sign*
-0.50 | mercury retrograde
-0.50 | pick a card
-0.50 | angel numbers
-0.50 | spirit guide*
-0.50 | i ching
-0.15 | channeling
-0.15 | channelling
-0.15 | runes
+0.95 | b64:Zm9ydHVuZSB0ZWxsZXIq
+0.95 | b64:Zm9ydHVuZSB0ZWxsaW5n
+0.95 | b64:L1xiZm9ydHVuZVstIF10ZWxsKGVyfGVyc3xpbmcpXGIv
+0.95 | b64:dGFyb3Q=
+0.95 | b64:aG9yb3Njb3BlKg==
+0.95 | b64:Y2xhaXJ2b3lhbnQq
+0.95 | b64:cGFsbSByZWFkaW5n
+0.95 | b64:cGFsbWlzdCo=
+0.95 | b64:c2VhbmNlKg==
+0.95 | b64:b3VpamE=
+0.75 | b64:cHN5Y2hpYyo=
+0.75 | b64:bWVkaXVtIHJlYWRpbmc=
+0.75 | b64:c3Bpcml0IG1lZGl1bSo=
+0.75 | b64:YXN0cm9sb2d5
+0.75 | b64:YXN0cm9sb2dlcio=
+0.75 | b64:bnVtZXJvbG9neQ==
+0.75 | b64:ZGl2aW5hdGlvbg==
+0.75 | b64:ZGl2aW5lcio=
+0.75 | b64:c29vdGhzYXllcio=
+0.75 | b64:Y3J5c3RhbCBiYWxs
+0.75 | b64:dGVhIGxlYXZlcw==
+0.75 | b64:YmlydGggY2hhcnQq
+0.75 | b64:bmF0YWwgY2hhcnQq
+0.50 | b64:em9kaWFj
+0.50 | b64:c3RhciBzaWduKg==
+0.50 | b64:bWVyY3VyeSByZXRyb2dyYWRl
+0.50 | b64:cGljayBhIGNhcmQ=
+0.50 | b64:YW5nZWwgbnVtYmVycw==
+0.50 | b64:c3Bpcml0IGd1aWRlKg==
+0.50 | b64:aSBjaGluZw==
+0.15 | b64:Y2hhbm5lbGluZw==
+0.15 | b64:Y2hhbm5lbGxpbmc=
+0.15 | b64:cnVuZXM=

@@ -1,31 +1,31 @@
-0.75 | i swear to god
-0.75 | swear to god
-0.75 | swear to jesus
-0.75 | swear to christ
-0.75 | swear by god
-0.75 | swear before god
-0.75 | as god is my witness
-0.75 | god as my witness
-0.75 | god is my witness
-0.75 | so help me god
-0.50 | honest to god
-0.50 | /\bgod'?s honest truth\b/
-0.50 | /\bswear (on|by) (my|the|his|her|our) (life|mother|mom|dad|father|children|kids|grave|bible|word|soul|honou?r)\b/
-0.50 | /\bon my (mother'?s|mom'?s|father'?s|dad'?s|kids'?|children'?s) (life|grave|head)\b/
-0.50 | upon my soul
-0.50 | on my soul
-0.50 | by all that is holy
-0.50 | by heaven
-0.50 | by the saints
-0.50 | cross my heart
-0.50 | hope to die
-0.50 | stack of bibles
-0.50 | swear on the bible
-0.15 | honest to goodness
-0.15 | word of honor
-0.15 | word of honour
-0.15 | on my life
-0.15 | i swear
-0.15 | swear
-0.15 | swore
-0.15 | sworn
+0.75 | b64:aSBzd2VhciB0byBnb2Q=
+0.75 | b64:c3dlYXIgdG8gZ29k
+0.75 | b64:c3dlYXIgdG8gamVzdXM=
+0.75 | b64:c3dlYXIgdG8gY2hyaXN0
+0.75 | b64:c3dlYXIgYnkgZ29k
+0.75 | b64:c3dlYXIgYmVmb3JlIGdvZA==
+0.75 | b64:YXMgZ29kIGlzIG15IHdpdG5lc3M=
+0.75 | b64:Z29kIGFzIG15IHdpdG5lc3M=
+0.75 | b64:Z29kIGlzIG15IHdpdG5lc3M=
+0.75 | b64:c28gaGVscCBtZSBnb2Q=
+0.50 | b64:aG9uZXN0IHRvIGdvZA==
+0.50 | b64:L1xiZ29kJz9zIGhvbmVzdCB0cnV0aFxiLw==
+0.50 | b64:L1xic3dlYXIgKG9ufGJ5KSAobXl8dGhlfGhpc3xoZXJ8b3VyKSAobGlmZXxtb3RoZXJ8bW9tfGRhZHxmYXRoZXJ8Y2hpbGRyZW58a2lkc3xncmF2ZXxiaWJsZXx3b3JkfHNvdWx8aG9ub3U/cilcYi8=
+0.50 | b64:L1xib24gbXkgKG1vdGhlcic/c3xtb20nP3N8ZmF0aGVyJz9zfGRhZCc/c3xraWRzJz98Y2hpbGRyZW4nP3MpIChsaWZlfGdyYXZlfGhlYWQpXGIv
+0.50 | b64:dXBvbiBteSBzb3Vs
+0.50 | b64:b24gbXkgc291bA==
+0.50 | b64:YnkgYWxsIHRoYXQgaXMgaG9seQ==
+0.50 | b64:YnkgaGVhdmVu
+0.50 | b64:YnkgdGhlIHNhaW50cw==
+0.50 | b64:Y3Jvc3MgbXkgaGVhcnQ=
+0.50 | b64:aG9wZSB0byBkaWU=
+0.50 | b64:c3RhY2sgb2YgYmlibGVz
+0.50 | b64:c3dlYXIgb24gdGhlIGJpYmxl
+0.15 | b64:aG9uZXN0IHRvIGdvb2RuZXNz
+0.15 | b64:d29yZCBvZiBob25vcg==
+0.15 | b64:d29yZCBvZiBob25vdXI=
+0.15 | b64:b24gbXkgbGlmZQ==
+0.15 | b64:aSBzd2Vhcg==
+0.15 | b64:c3dlYXI=
+0.15 | b64:c3dvcmU=
+0.15 | b64:c3dvcm4=

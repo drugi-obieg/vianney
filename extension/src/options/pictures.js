@@ -1,0 +1,226 @@
+// The picture models on the settings page (pane "Images & Audio"): the switcher between Chrome's own model and the small classifiers, one row for each classifier
+// (download, pause, cancel, delete), and "What each model did": how many thumbnails it looked at, how many it would flag at the level of the rule now, how many the
+// owner marked as false alarms (the button "This was wrong" of the Activity page), and how long it takes. What each row says is core/picinfo.js's business; this
+// file draws it and sends the buttons' messages to the service worker.
+import { PIC_MODELS, PROMPT_MODEL, PIC_HOST_PERMISSIONS, picModel, modelSetting, chooseSet } from '../core/picmodels.js';
+import { picStatusInfo, picStatsLines } from '../core/picinfo.js';
+import { flagAtFor } from '../core/sensitivity.js';
+import { probeGpu } from '../ai/kev-gpu.js';
+import { TARGET } from '../shared/target.js';
+
+/**
+ * @param {{$: Function, h: Function, help: Function, getSettings: () => object, update: (fn: Function) => Promise<void>, getPack: () => object}} deps
+ */
+export function createPictures({ $, h, help, getSettings, update, getPack }) {
+  const ui = { gpu: null, status: null, stats: {}, confirm: {}, notes: {}, views: new Map(), unsupported: !TARGET.kev };
+
+  const send = (type, extra = {}) => chrome.runtime.sendMessage({ type, ...extra }).catch((e) => ({ ok: false, error: String((e && e.message) || e) }));
+
+  async function fetchStatus() {
+    ui.gpu = ui.gpu || await probeGpu();
+    const preferSets = Object.fromEntries(PIC_MODELS.map((m) => [m.id, chooseSet(m, ui.gpu).set]));
+    const r = await send('pic-status', { preferSets });
+    if (r && r.models) ui.status = r;
+    else if (r && r.unsupported) { ui.unsupported = true; ui.status = r; }
+    const r2 = await send('pic-stats');
+    if (r2 && r2.stats) ui.stats = r2.stats;
+  }
+
+  /** Is a download of another model running (only one at a time)? */
+  const busyWith = (id) => {
+    const job = ui.status && ui.status.job;
+    return job && job.model && job.model !== id && (job.phase === 'downloading' || job.phase === 'checking') ? job.model : null;
+  };
+
+  const infoOf = (model) => {
+    const st = ui.status || {};
+    const job = st.job && st.job.model === model.id ? st.job : null;
+    const stored = st.models && st.models[model.id] ? st.models[model.id].stored : null;
+    return picStatusInfo({ model, gpu: ui.gpu, stored, job, runtime: st.runtime, selected: modelSetting(getSettings()) === model.id, confirmDelete: !!ui.confirm[model.id], note: ui.notes[model.id] || '', unsupported: ui.unsupported, busyWith: busyWith(model.id) });
+  };
+
+  // ---------------------------------------------------------------- the switcher
+  function paintSelect() {
+    const sel = $('pic-model');
+    if (!sel) return;
+    const current = modelSetting(getSettings());
+    const infos = new Map(PIC_MODELS.map((m) => [m.id, infoOf(m)]));
+    sel.textContent = '';
+    sel.append(h('option', { value: PROMPT_MODEL, disabled: !TARGET.nano }, TARGET.nano ? "Chrome's own model (Gemini Nano)" : "Chrome's own model (not in this browser)"));
+    for (const m of PIC_MODELS) {
+      const i = infos.get(m.id);
+      sel.append(h('option', { value: m.id }, `${m.name} · ${i.size}${i.id === 'ready' || i.id === 'error' ? '' : ' (not downloaded)'}`));
+    }
+    sel.value = current;
+    const note = $('pic-model-note');
+    if (note) {
+      const i = current === PROMPT_MODEL ? null : infos.get(current);
+      note.textContent = i && i.id !== 'ready' && i.id !== 'error' ? 'This model is not downloaded yet: download it below, or thumbnails are left alone.' : '';
+    }
+  }
+
+  // ---------------------------------------------------------------- one row for each classifier
+  async function download(model) {
+    // Chrome grants a permission only in answer to a click: this request is the first thing that happens, before anything is awaited (as for Kev-0.6B).
+    const asked = chrome.permissions.request({ origins: [...PIC_HOST_PERMISSIONS] });
+    ui.notes[model.id] = '';
+    let granted = false;
+    try { granted = await asked; } catch (e) {
+      try { granted = await chrome.permissions.contains({ origins: [...PIC_HOST_PERMISSIONS] }); } catch (e2) { /* keep the first reason */ }
+      if (!granted) ui.notes[model.id] = `Could not ask for permission: ${(e && e.message) || e}`;
+    }
+    if (!granted) {
+      ui.notes[model.id] = ui.notes[model.id] || `${model.name} is downloaded from huggingface.co. Without that permission nothing was downloaded.`;
+      paintModels(true);
+      return;
+    }
+    const { set } = chooseSet(model, ui.gpu || {});
+    const r = await send('pic-download', { model: model.id, set });
+    if (!r || r.ok === false || r.error) ui.notes[model.id] = r && r.error === 'busy' ? 'Another model is being downloaded: wait for it, or cancel it.' : `The download could not start: ${(r && r.error) || 'no answer'}`;
+    await refresh();
+  }
+
+  async function act(model, id) {
+    if (id === 'download' || id === 'retry') return download(model);
+    if (id === 'pause') await send('pic-pause');
+    else if (id === 'cancel') await send('pic-cancel', { model: model.id });
+    else if (id === 'retry-run') await send('pic-retry');
+    else if (id === 'delete') { ui.confirm[model.id] = true; return paintModels(true); }
+    else if (id === 'delete-no') { ui.confirm[model.id] = false; return paintModels(true); }
+    else if (id === 'delete-yes') {
+      ui.confirm[model.id] = false;
+      const r = await send('pic-delete', { model: model.id });
+      if (r && r.error) ui.notes[model.id] = `Could not delete: ${r.error}`;
+    }
+    await refresh();
+  }
+
+  /** The rows are drawn once for each state; while a download runs only the bar and the numbers change, so that a click never lands on a button that was just replaced. */
+  function paintModels(force = false) {
+    const box = $('pic-models');
+    if (!box) return;
+    for (const model of PIC_MODELS) {
+      const info = infoOf(model);
+      const key = JSON.stringify([info.id, info.tone, info.buttons, info.label, info.detail, info.note, !!info.progress]);
+      const v = ui.views.get(model.id);
+      if (!force && v && v.key === key && box.contains(v.article)) {
+        v.bar.value = info.progress ? info.progress.fraction : 0;
+        v.progressText.textContent = info.progress ? info.progress.text : '';
+        continue;
+      }
+      const bar = h('progress', { max: 1, value: info.progress ? info.progress.fraction : 0, hidden: !info.progress });
+      const progressText = h('span', { class: 'progress-text' }, info.progress ? info.progress.text : '');
+      const buttons = info.buttons.map((b) => {
+        const el = h('button', { class: b.primary ? 'primary' : '', type: 'button', 'data-act': b.id, disabled: !!b.disabled, title: b.why || null }, b.text);
+        el.addEventListener('click', () => act(model, b.id));
+        return el;
+      });
+      const article = h('article', { class: `model tone-${info.tone}`, 'data-model': model.id, 'data-state': info.id },
+        h('div', { class: 'head' }, h('strong', {}, info.title), h('span', { class: 'pill-state' }, info.label), help(info.explain, `About ${info.title}`)),
+        h('p', { class: 'lede' }, info.lede),
+        h('p', { class: 'facts' }, info.detail ? `${info.facts} Runs as: ${info.detail}.` : info.facts),
+        h('div', { class: 'btn-row' }, ...buttons, info.progress ? bar : null, info.progress ? progressText : null),
+        h('p', { class: 'note' }, info.note),
+      );
+      if (v && box.contains(v.article)) v.article.replaceWith(article);
+      else box.append(article);
+      ui.views.set(model.id, { key, article, bar, progressText });
+    }
+    paintSelect();
+  }
+
+  // ---------------------------------------------------------------- what each model did
+  function levelsOf() {
+    const s = getSettings();
+    const levels = {};
+    for (const r of getPack().parsed.rules) if (r.classifier && levels[r.classifier] === undefined) levels[r.classifier] = flagAtFor(r, s);
+    return levels;
+  }
+
+  function histogram(counts) {
+    const max = Math.max(1, ...counts);
+    const box = h('span', { class: 'hist', role: 'img', 'aria-label': 'How many pictures got each score, from 0 on the left to 1 on the right (a logarithmic scale)' });
+    counts.forEach((n, i) => box.append(h('i', { style: `height:${n ? Math.max(8, Math.round(100 * Math.log(1 + n) / Math.log(1 + max))) : 0}%`, title: `${(i / 20).toFixed(2)} to ${((i + 1) / 20).toFixed(2)}: ${n}` })));
+    return box;
+  }
+
+  function paintStats() {
+    const box = $('pic-stats');
+    if (!box) return;
+    box.textContent = '';
+    const levels = levelsOf();
+    let any = false;
+    for (const model of PIC_MODELS) {
+      const lines = picStatsLines({ model, stats: ui.stats, levels });
+      if (!lines.length) continue;
+      any = true;
+      const reset = h('button', { class: 'small', type: 'button', 'data-reset': model.id }, 'Start again');
+      reset.addEventListener('click', async () => { await send('pic-stats-reset', { model: model.id }); await fetchStatus(); paintStats(); });
+      box.append(h('article', { class: 'model tone-ok', 'data-stats': model.id },
+        h('div', { class: 'head' }, h('strong', {}, model.name), reset),
+        ...lines.map((l) => h('div', { class: 'stat-line', 'data-category': l.category }, h('span', {}, l.text), histogram(l.histogram))),
+      ));
+    }
+    if (!any) box.append(h('p', { class: 'note' }, 'Nothing yet. Choose a model, download it, and browse YouTube: each thumbnail that is looked at is counted here.'));
+  }
+
+  async function refresh() {
+    await fetchStatus();
+    paintModels(true);
+    paintStats();
+  }
+
+  // ---------------------------------------------------------------- "Test a file", for a classifier
+  /** Downscaled to at most 768 pixels on the long side: the models look at 224 to 384, and a photo from a phone is megabytes. */
+  async function jpegOf(file) {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 768 / Math.max(bmp.width, bmp.height));
+    const canvas = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(bmp.width * k)), height: Math.max(1, Math.round(bmp.height * k)) });
+    canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    bmp.close();
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+
+  /** Show a picture file to the chosen classifier. Returns lines for the result box. */
+  async function testFile(file) {
+    const model = picModel(modelSetting(getSettings()));
+    if (!model) return null;
+    const r = await send('pic-test', { model: model.id, image: await jpegOf(file) });
+    if (!r || !r.ok) return [h('div', { class: 'r' }, `${model.name}: ${r && r.error === 'unavailable' ? 'not downloaded yet (see the picture model rows above)' : `failed: ${(r && r.error) || 'no answer'}`}`)];
+    const pct = (x) => Math.round(x * 100) + '%';
+    const levels = levelsOf();
+    return r.results.map((x) => h('div', { class: 'r' + (x.p >= (levels[x.category] === undefined ? 0.5 : levels[x.category]) ? ' f' : '') },
+      h('strong', {}, `${model.short}: ${x.category === 'gore' ? 'gory' : 'indecent'} ${pct(x.p)}`),
+      ` · every label: ${Object.entries(x.scores || {}).map(([k, v]) => `${k} ${pct(v)}`).join(', ')}`,
+      x.ms ? ` · ${(x.ms / 1000).toFixed(2)} s` : '',
+    ));
+  }
+
+  // ---------------------------------------------------------------- start
+  function bind() {
+    const sel = $('pic-model');
+    if (!sel) return;
+    sel.addEventListener('change', async () => {
+      await update((s) => { s.media.thumbnails.model = sel.value; });
+      paintSelect();
+    });
+    chrome.runtime.onMessage.addListener((m) => {
+      if (!m || m.type !== 'pic-progress') return;
+      ui.status = { ...(ui.status || {}), job: m.job, runtime: m.runtime };
+      const phase = m.job && m.job.phase;
+      if (m.job && (m.job.finished || phase === 'idle' || phase === 'paused' || phase === 'error')) { refresh(); return; }
+      paintModels();
+    });
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === 'local' && changes.pictureStats) { ui.stats = changes.pictureStats.newValue || {}; paintStats(); }
+    });
+    refresh();
+  }
+
+  return { bind, refresh, paintStats, testFile, state: ui };
+}
+

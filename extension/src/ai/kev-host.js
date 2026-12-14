@@ -5,8 +5,11 @@
 //    documents. A page does not hear the messages that it sends itself, so there the progress goes to the service worker's own code directly (`send`).
 // `send` takes what the host announces: {type: 'kev-progress', job, runtime} and {type: 'kev-idle'}.
 // The operations (handle): ask, download, pause, cancel, prepare-delete, unload, status. Who may call them is the business of whoever holds the host.
+// The picture models (pic-host.js) live in the same host, because an extension has one offscreen document: their operations all start with `pic-` and are passed on;
+// `kev-idle` is announced only when both of them are idle, because it makes the service worker close the page.
 import { KevRuntime } from './kev-runtime.js';
 import { removeAll } from './kev-store.js';
+import { createPicHost } from './pic-host.js';
 
 export function createHost({ send }) {
   const IDLE_MS = 5 * 60 * 1000;     // CHOICE: the model leaves memory after five minutes without a question
@@ -17,9 +20,16 @@ export function createHost({ send }) {
   let stopWaiters = [];              // resolved when the worker has reported that it stopped (its file handles are closed by then)
   let persisted = null;              // what navigator.storage.persist() answered (null: not asked yet)
 
+  const kevIdle = () => job.phase === 'idle' && runtime.state !== 'loading' && runtime.state !== 'ready';
+  const pic = createPicHost({
+    send: (msg) => {
+      if (msg.type === 'pic-idle') { if (kevIdle()) send({ type: 'kev-idle' }); } else send(msg);
+    },
+  });
+
   const runtime = new KevRuntime({
     idleMs: IDLE_MS,
-    onIdle: () => { if (job.phase === 'idle') send({ type: 'kev-idle' }); },
+    onIdle: () => { if (job.phase === 'idle' && !pic.active()) send({ type: 'kev-idle' }); },
     onState: () => announce(),
   });
 
@@ -107,8 +117,9 @@ export function createHost({ send }) {
         await runtime.unload();
         return { ok: true };
       case 'status':
-        return { job, runtime: runtime.snapshot(), persisted };
+        return { job, runtime: runtime.snapshot(), persisted, pic: pic.snapshot() };
       default:
+        if (typeof msg.op === 'string' && msg.op.startsWith('pic-')) return pic.handle(msg);
         return { error: 'unknown op' };
     }
   }
@@ -118,7 +129,8 @@ export function createHost({ send }) {
     stopWorker();
     stopping = null;
     await runtime.unload();
+    await pic.destroy();
   }
 
-  return { handle, announce, destroy };
+  return { handle, announce: () => { announce(); pic.announce(); }, destroy };
 }

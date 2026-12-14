@@ -29,6 +29,11 @@
   var home = location.pathname === {{ '/' | relative_url | jsonify }} || location.pathname === {{ '/index.html' | relative_url | jsonify }};
   d.setAttribute('data-home', home ? 'yes' : 'no');
   d.setAttribute('data-screen', home && location.hash === '#menu' ? 'list' : 'page');   // a phone shows the list only on #menu: the home page opens on the Idea page
+  // the install page shows the steps of the device that opens it; ?platform=desktop, android, ios or all shows another (no script: all of them are shown)
+  var ua = navigator.userAgent || '';
+  var kind = /Android/i.test(ua) ? 'android' : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios' : 'desktop';
+  var asked = (new URLSearchParams(location.search).get('platform') || '').toLowerCase();
+  d.setAttribute('data-platform', ['desktop', 'android', 'ios', 'all'].indexOf(asked) >= 0 ? asked : kind);
 })(document.documentElement);
 </script>
 <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">

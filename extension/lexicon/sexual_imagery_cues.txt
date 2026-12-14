@@ -1,34 +1,34 @@
-0.95 | onlyfans
-0.75 | nude
-0.75 | nudes
-0.75 | topless
-0.75 | nudity
-0.75 | lingerie
-0.75 | thirst trap*
-0.75 | striptease
-0.75 | twerk*
-0.50 | naked
-0.50 | uncensored
-0.50 | /\bsee[- ]through\b/
-0.50 | bikini*
-0.50 | swimsuit*
-0.50 | swimwear
-0.50 | sexy
-0.50 | cleavage
-0.50 | booty
-0.50 | sensual
-0.50 | seductive
-0.50 | sultry
-0.50 | boudoir
-0.50 | /\bpin[- ]?up\b/
-0.50 | sugar baby
-0.50 | wardrobe malfunction
-0.50 | busty
-0.50 | steamy
-0.15 | sheer
-0.15 | spicy
-0.15 | hot girls
-0.15 | hottest
-0.15 | photoshoot
-0.15 | model*
-0.15 | bathing
+0.95 | b64:b25seWZhbnM=
+0.75 | b64:bnVkZQ==
+0.75 | b64:bnVkZXM=
+0.75 | b64:dG9wbGVzcw==
+0.75 | b64:bnVkaXR5
+0.75 | b64:bGluZ2VyaWU=
+0.75 | b64:dGhpcnN0IHRyYXAq
+0.75 | b64:c3RyaXB0ZWFzZQ==
+0.75 | b64:dHdlcmsq
+0.50 | b64:bmFrZWQ=
+0.50 | b64:dW5jZW5zb3JlZA==
+0.50 | b64:L1xic2VlWy0gXXRocm91Z2hcYi8=
+0.50 | b64:YmlraW5pKg==
+0.50 | b64:c3dpbXN1aXQq
+0.50 | b64:c3dpbXdlYXI=
+0.50 | b64:c2V4eQ==
+0.50 | b64:Y2xlYXZhZ2U=
+0.50 | b64:Ym9vdHk=
+0.50 | b64:c2Vuc3VhbA==
+0.50 | b64:c2VkdWN0aXZl
+0.50 | b64:c3VsdHJ5
+0.50 | b64:Ym91ZG9pcg==
+0.50 | b64:L1xicGluWy0gXT91cFxiLw==
+0.50 | b64:c3VnYXIgYmFieQ==
+0.50 | b64:d2FyZHJvYmUgbWFsZnVuY3Rpb24=
+0.50 | b64:YnVzdHk=
+0.50 | b64:c3RlYW15
+0.15 | b64:c2hlZXI=
+0.15 | b64:c3BpY3k=
+0.15 | b64:aG90IGdpcmxz
+0.15 | b64:aG90dGVzdA==
+0.15 | b64:cGhvdG9zaG9vdA==
+0.15 | b64:bW9kZWwq
+0.15 | b64:YmF0aGluZw==

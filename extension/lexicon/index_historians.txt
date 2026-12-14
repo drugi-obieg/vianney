@@ -6,47 +6,47 @@
 # A name at 0.95 is a pattern that stands down to the plain 0.75 line under it (the model decides) when a word of a street, a school, a hotel, a station or the like stands next to it (Rue Voltaire, Hotel Victor Hugo): the guard is looked at only after the name has matched.
 # No title is translated: a title appears only as the Index prints it. A name or a title that is also a place, a cathedral or an everyday word is not a cue (see rules.md).
 # @ Gibbon, Edward
-0.95 | /\bedward gibbon(?:'s)?\b(?<!\b(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus) edward gibbon(?:'s)?)(?!(?:'s)?\s(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus)\b)/
-0.75 | edward gibbon*
-0.95 | gibbon* decline and fall
-0.50 | decline and fall of the roman empire
+0.95 | b64:L1xiZWR3YXJkIGdpYmJvbig/OidzKT9cYig/PCFcYig/OnJ1ZXxhdmVudWV8cGxhY2V8Ym91bGV2YXJkfGx5Y2VlfGNvbGxlZ2V8c2Nob29sfGhvdGVsfG1ldHJvfHN0YXRpb258c3RyZWV0fHNxdWFyZXxjYWZlfHJlc3RhdXJhbnR8YWlycG9ydHx1bml2ZXJzaXR5fG11c2V1bXxtdXNlZXxtYWlzb258aG91c2V8YnJpZGdlfHJvYWR8cGxhemF8Y2FtcHVzKSBlZHdhcmQgZ2liYm9uKD86J3MpPykoPyEoPzoncyk/XHMoPzpydWV8YXZlbnVlfHBsYWNlfGJvdWxldmFyZHxseWNlZXxjb2xsZWdlfHNjaG9vbHxob3RlbHxtZXRyb3xzdGF0aW9ufHN0cmVldHxzcXVhcmV8Y2FmZXxyZXN0YXVyYW50fGFpcnBvcnR8dW5pdmVyc2l0eXxtdXNldW18bXVzZWV8bWFpc29ufGhvdXNlfGJyaWRnZXxyb2FkfHBsYXphfGNhbXB1cylcYikv
+0.75 | b64:ZWR3YXJkIGdpYmJvbio=
+0.95 | b64:Z2liYm9uKiBkZWNsaW5lIGFuZCBmYWxs
+0.50 | b64:ZGVjbGluZSBhbmQgZmFsbCBvZiB0aGUgcm9tYW4gZW1waXJl
 # @ Ranke, Leopold
-0.95 | /\bleopold von ranke(?:'s)?\b(?<!\b(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus) leopold von ranke(?:'s)?)(?!(?:'s)?\s(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus)\b)/
-0.75 | leopold von ranke*
-0.95 | /\bleopold ranke(?:'s)?\b(?<!\b(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus) leopold ranke(?:'s)?)(?!(?:'s)?\s(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus)\b)/
-0.75 | leopold ranke*
-0.95 | die romischen papste
-0.75 | ranke
-0.75 | ranke's
+0.95 | b64:L1xibGVvcG9sZCB2b24gcmFua2UoPzoncyk/XGIoPzwhXGIoPzpydWV8YXZlbnVlfHBsYWNlfGJvdWxldmFyZHxseWNlZXxjb2xsZWdlfHNjaG9vbHxob3RlbHxtZXRyb3xzdGF0aW9ufHN0cmVldHxzcXVhcmV8Y2FmZXxyZXN0YXVyYW50fGFpcnBvcnR8dW5pdmVyc2l0eXxtdXNldW18bXVzZWV8bWFpc29ufGhvdXNlfGJyaWRnZXxyb2FkfHBsYXphfGNhbXB1cykgbGVvcG9sZCB2b24gcmFua2UoPzoncyk/KSg/ISg/OidzKT9ccyg/OnJ1ZXxhdmVudWV8cGxhY2V8Ym91bGV2YXJkfGx5Y2VlfGNvbGxlZ2V8c2Nob29sfGhvdGVsfG1ldHJvfHN0YXRpb258c3RyZWV0fHNxdWFyZXxjYWZlfHJlc3RhdXJhbnR8YWlycG9ydHx1bml2ZXJzaXR5fG11c2V1bXxtdXNlZXxtYWlzb258aG91c2V8YnJpZGdlfHJvYWR8cGxhemF8Y2FtcHVzKVxiKS8=
+0.75 | b64:bGVvcG9sZCB2b24gcmFua2Uq
+0.95 | b64:L1xibGVvcG9sZCByYW5rZSg/OidzKT9cYig/PCFcYig/OnJ1ZXxhdmVudWV8cGxhY2V8Ym91bGV2YXJkfGx5Y2VlfGNvbGxlZ2V8c2Nob29sfGhvdGVsfG1ldHJvfHN0YXRpb258c3RyZWV0fHNxdWFyZXxjYWZlfHJlc3RhdXJhbnR8YWlycG9ydHx1bml2ZXJzaXR5fG11c2V1bXxtdXNlZXxtYWlzb258aG91c2V8YnJpZGdlfHJvYWR8cGxhemF8Y2FtcHVzKSBsZW9wb2xkIHJhbmtlKD86J3MpPykoPyEoPzoncyk/XHMoPzpydWV8YXZlbnVlfHBsYWNlfGJvdWxldmFyZHxseWNlZXxjb2xsZWdlfHNjaG9vbHxob3RlbHxtZXRyb3xzdGF0aW9ufHN0cmVldHxzcXVhcmV8Y2FmZXxyZXN0YXVyYW50fGFpcnBvcnR8dW5pdmVyc2l0eXxtdXNldW18bXVzZWV8bWFpc29ufGhvdXNlfGJyaWRnZXxyb2FkfHBsYXphfGNhbXB1cylcYikv
+0.75 | b64:bGVvcG9sZCByYW5rZSo=
+0.95 | b64:ZGllIHJvbWlzY2hlbiBwYXBzdGU=
+0.75 | b64:cmFua2U=
+0.75 | b64:cmFua2Uncw==
 # @ Sarpi Paolo
-0.95 | historia del concilio tridentino
+0.95 | b64:aGlzdG9yaWEgZGVsIGNvbmNpbGlvIHRyaWRlbnRpbm8=
 # @ Sarpi, Paolo
-0.95 | /\bpaolo sarpi(?:'s)?\b(?<!\b(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus) paolo sarpi(?:'s)?)(?!(?:'s)?\s(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus)\b)/
-0.75 | paolo sarpi*
-0.75 | sarpi
-0.75 | sarpi's
+0.95 | b64:L1xicGFvbG8gc2FycGkoPzoncyk/XGIoPzwhXGIoPzpydWV8YXZlbnVlfHBsYWNlfGJvdWxldmFyZHxseWNlZXxjb2xsZWdlfHNjaG9vbHxob3RlbHxtZXRyb3xzdGF0aW9ufHN0cmVldHxzcXVhcmV8Y2FmZXxyZXN0YXVyYW50fGFpcnBvcnR8dW5pdmVyc2l0eXxtdXNldW18bXVzZWV8bWFpc29ufGhvdXNlfGJyaWRnZXxyb2FkfHBsYXphfGNhbXB1cykgcGFvbG8gc2FycGkoPzoncyk/KSg/ISg/OidzKT9ccyg/OnJ1ZXxhdmVudWV8cGxhY2V8Ym91bGV2YXJkfGx5Y2VlfGNvbGxlZ2V8c2Nob29sfGhvdGVsfG1ldHJvfHN0YXRpb258c3RyZWV0fHNxdWFyZXxjYWZlfHJlc3RhdXJhbnR8YWlycG9ydHx1bml2ZXJzaXR5fG11c2V1bXxtdXNlZXxtYWlzb258aG91c2V8YnJpZGdlfHJvYWR8cGxhemF8Y2FtcHVzKVxiKS8=
+0.75 | b64:cGFvbG8gc2FycGkq
+0.75 | b64:c2FycGk=
+0.75 | b64:c2FycGkncw==
 # @ Gregorovius, Ferdinand
-0.95 | /\bferdinand gregorovius(?:'s)?\b(?<!\b(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus) ferdinand gregorovius(?:'s)?)(?!(?:'s)?\s(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus)\b)/
-0.75 | ferdinand gregorovius*
-0.95 | /\bgregorovius(?:'s)?\b(?<!\b(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus) gregorovius(?:'s)?)(?!(?:'s)?\s(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus)\b)/
-0.75 | gregorovius*
+0.95 | b64:L1xiZmVyZGluYW5kIGdyZWdvcm92aXVzKD86J3MpP1xiKD88IVxiKD86cnVlfGF2ZW51ZXxwbGFjZXxib3VsZXZhcmR8bHljZWV8Y29sbGVnZXxzY2hvb2x8aG90ZWx8bWV0cm98c3RhdGlvbnxzdHJlZXR8c3F1YXJlfGNhZmV8cmVzdGF1cmFudHxhaXJwb3J0fHVuaXZlcnNpdHl8bXVzZXVtfG11c2VlfG1haXNvbnxob3VzZXxicmlkZ2V8cm9hZHxwbGF6YXxjYW1wdXMpIGZlcmRpbmFuZCBncmVnb3Jvdml1cyg/OidzKT8pKD8hKD86J3MpP1xzKD86cnVlfGF2ZW51ZXxwbGFjZXxib3VsZXZhcmR8bHljZWV8Y29sbGVnZXxzY2hvb2x8aG90ZWx8bWV0cm98c3RhdGlvbnxzdHJlZXR8c3F1YXJlfGNhZmV8cmVzdGF1cmFudHxhaXJwb3J0fHVuaXZlcnNpdHl8bXVzZXVtfG11c2VlfG1haXNvbnxob3VzZXxicmlkZ2V8cm9hZHxwbGF6YXxjYW1wdXMpXGIpLw==
+0.75 | b64:ZmVyZGluYW5kIGdyZWdvcm92aXVzKg==
+0.95 | b64:L1xiZ3JlZ29yb3ZpdXMoPzoncyk/XGIoPzwhXGIoPzpydWV8YXZlbnVlfHBsYWNlfGJvdWxldmFyZHxseWNlZXxjb2xsZWdlfHNjaG9vbHxob3RlbHxtZXRyb3xzdGF0aW9ufHN0cmVldHxzcXVhcmV8Y2FmZXxyZXN0YXVyYW50fGFpcnBvcnR8dW5pdmVyc2l0eXxtdXNldW18bXVzZWV8bWFpc29ufGhvdXNlfGJyaWRnZXxyb2FkfHBsYXphfGNhbXB1cykgZ3JlZ29yb3ZpdXMoPzoncyk/KSg/ISg/OidzKT9ccyg/OnJ1ZXxhdmVudWV8cGxhY2V8Ym91bGV2YXJkfGx5Y2VlfGNvbGxlZ2V8c2Nob29sfGhvdGVsfG1ldHJvfHN0YXRpb258c3RyZWV0fHNxdWFyZXxjYWZlfHJlc3RhdXJhbnR8YWlycG9ydHx1bml2ZXJzaXR5fG11c2V1bXxtdXNlZXxtYWlzb258aG91c2V8YnJpZGdlfHJvYWR8cGxhemF8Y2FtcHVzKVxiKS8=
+0.75 | b64:Z3JlZ29yb3ZpdXMq
 # @ Sismondi, Jean-Charles-Léonard Simonde de
-0.95 | /\bsismondi(?:'s)?\b(?<!\b(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus) sismondi(?:'s)?)(?!(?:'s)?\s(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus)\b)/
-0.75 | sismondi*
+0.95 | b64:L1xic2lzbW9uZGkoPzoncyk/XGIoPzwhXGIoPzpydWV8YXZlbnVlfHBsYWNlfGJvdWxldmFyZHxseWNlZXxjb2xsZWdlfHNjaG9vbHxob3RlbHxtZXRyb3xzdGF0aW9ufHN0cmVldHxzcXVhcmV8Y2FmZXxyZXN0YXVyYW50fGFpcnBvcnR8dW5pdmVyc2l0eXxtdXNldW18bXVzZWV8bWFpc29ufGhvdXNlfGJyaWRnZXxyb2FkfHBsYXphfGNhbXB1cykgc2lzbW9uZGkoPzoncyk/KSg/ISg/OidzKT9ccyg/OnJ1ZXxhdmVudWV8cGxhY2V8Ym91bGV2YXJkfGx5Y2VlfGNvbGxlZ2V8c2Nob29sfGhvdGVsfG1ldHJvfHN0YXRpb258c3RyZWV0fHNxdWFyZXxjYWZlfHJlc3RhdXJhbnR8YWlycG9ydHx1bml2ZXJzaXR5fG11c2V1bXxtdXNlZXxtYWlzb258aG91c2V8YnJpZGdlfHJvYWR8cGxhemF8Y2FtcHVzKVxiKS8=
+0.75 | b64:c2lzbW9uZGkq
 # @ Roscoe, William
-0.95 | /\bwilliam roscoe(?:'s)?\b(?<!\b(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus) william roscoe(?:'s)?)(?!(?:'s)?\s(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus)\b)/
-0.75 | william roscoe*
-0.95 | life and pontificate of leo the tenth
+0.95 | b64:L1xid2lsbGlhbSByb3Njb2UoPzoncyk/XGIoPzwhXGIoPzpydWV8YXZlbnVlfHBsYWNlfGJvdWxldmFyZHxseWNlZXxjb2xsZWdlfHNjaG9vbHxob3RlbHxtZXRyb3xzdGF0aW9ufHN0cmVldHxzcXVhcmV8Y2FmZXxyZXN0YXVyYW50fGFpcnBvcnR8dW5pdmVyc2l0eXxtdXNldW18bXVzZWV8bWFpc29ufGhvdXNlfGJyaWRnZXxyb2FkfHBsYXphfGNhbXB1cykgd2lsbGlhbSByb3Njb2UoPzoncyk/KSg/ISg/OidzKT9ccyg/OnJ1ZXxhdmVudWV8cGxhY2V8Ym91bGV2YXJkfGx5Y2VlfGNvbGxlZ2V8c2Nob29sfGhvdGVsfG1ldHJvfHN0YXRpb258c3RyZWV0fHNxdWFyZXxjYWZlfHJlc3RhdXJhbnR8YWlycG9ydHx1bml2ZXJzaXR5fG11c2V1bXxtdXNlZXxtYWlzb258aG91c2V8YnJpZGdlfHJvYWR8cGxhemF8Y2FtcHVzKVxiKS8=
+0.75 | b64:d2lsbGlhbSByb3Njb2Uq
+0.95 | b64:bGlmZSBhbmQgcG9udGlmaWNhdGUgb2YgbGVvIHRoZSB0ZW50aA==
 # @ Hallam, Henry
-0.95 | /\bhenry hallam(?:'s)?\b(?<!\b(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus) henry hallam(?:'s)?)(?!(?:'s)?\s(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus)\b)/
-0.75 | henry hallam*
-0.95 | view of the state of europe during the middle ages
+0.95 | b64:L1xiaGVucnkgaGFsbGFtKD86J3MpP1xiKD88IVxiKD86cnVlfGF2ZW51ZXxwbGFjZXxib3VsZXZhcmR8bHljZWV8Y29sbGVnZXxzY2hvb2x8aG90ZWx8bWV0cm98c3RhdGlvbnxzdHJlZXR8c3F1YXJlfGNhZmV8cmVzdGF1cmFudHxhaXJwb3J0fHVuaXZlcnNpdHl8bXVzZXVtfG11c2VlfG1haXNvbnxob3VzZXxicmlkZ2V8cm9hZHxwbGF6YXxjYW1wdXMpIGhlbnJ5IGhhbGxhbSg/OidzKT8pKD8hKD86J3MpP1xzKD86cnVlfGF2ZW51ZXxwbGFjZXxib3VsZXZhcmR8bHljZWV8Y29sbGVnZXxzY2hvb2x8aG90ZWx8bWV0cm98c3RhdGlvbnxzdHJlZXR8c3F1YXJlfGNhZmV8cmVzdGF1cmFudHxhaXJwb3J0fHVuaXZlcnNpdHl8bXVzZXVtfG11c2VlfG1haXNvbnxob3VzZXxicmlkZ2V8cm9hZHxwbGF6YXxjYW1wdXMpXGIpLw==
+0.75 | b64:aGVucnkgaGFsbGFtKg==
+0.95 | b64:dmlldyBvZiB0aGUgc3RhdGUgb2YgZXVyb3BlIGR1cmluZyB0aGUgbWlkZGxlIGFnZXM=
 # @ Taine, Hippolyte-Adolphe
-0.95 | /\bhippolyte taine(?:'s)?\b(?<!\b(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus) hippolyte taine(?:'s)?)(?!(?:'s)?\s(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus)\b)/
-0.75 | hippolyte taine*
-0.75 | taine
-0.75 | taine's
+0.95 | b64:L1xiaGlwcG9seXRlIHRhaW5lKD86J3MpP1xiKD88IVxiKD86cnVlfGF2ZW51ZXxwbGFjZXxib3VsZXZhcmR8bHljZWV8Y29sbGVnZXxzY2hvb2x8aG90ZWx8bWV0cm98c3RhdGlvbnxzdHJlZXR8c3F1YXJlfGNhZmV8cmVzdGF1cmFudHxhaXJwb3J0fHVuaXZlcnNpdHl8bXVzZXVtfG11c2VlfG1haXNvbnxob3VzZXxicmlkZ2V8cm9hZHxwbGF6YXxjYW1wdXMpIGhpcHBvbHl0ZSB0YWluZSg/OidzKT8pKD8hKD86J3MpP1xzKD86cnVlfGF2ZW51ZXxwbGFjZXxib3VsZXZhcmR8bHljZWV8Y29sbGVnZXxzY2hvb2x8aG90ZWx8bWV0cm98c3RhdGlvbnxzdHJlZXR8c3F1YXJlfGNhZmV8cmVzdGF1cmFudHxhaXJwb3J0fHVuaXZlcnNpdHl8bXVzZXVtfG11c2VlfG1haXNvbnxob3VzZXxicmlkZ2V8cm9hZHxwbGF6YXxjYW1wdXMpXGIpLw==
+0.75 | b64:aGlwcG9seXRlIHRhaW5lKg==
+0.75 | b64:dGFpbmU=
+0.75 | b64:dGFpbmUncw==
 # @ Döllinger, Johann Joseph Ignaz von
-0.95 | /\bignaz von dollinger(?:'s)?\b(?<!\b(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus) ignaz von dollinger(?:'s)?)(?!(?:'s)?\s(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus)\b)/
-0.75 | ignaz von dollinger*
-0.75 | dollinger*
+0.95 | b64:L1xiaWduYXogdm9uIGRvbGxpbmdlcig/OidzKT9cYig/PCFcYig/OnJ1ZXxhdmVudWV8cGxhY2V8Ym91bGV2YXJkfGx5Y2VlfGNvbGxlZ2V8c2Nob29sfGhvdGVsfG1ldHJvfHN0YXRpb258c3RyZWV0fHNxdWFyZXxjYWZlfHJlc3RhdXJhbnR8YWlycG9ydHx1bml2ZXJzaXR5fG11c2V1bXxtdXNlZXxtYWlzb258aG91c2V8YnJpZGdlfHJvYWR8cGxhemF8Y2FtcHVzKSBpZ25heiB2b24gZG9sbGluZ2VyKD86J3MpPykoPyEoPzoncyk/XHMoPzpydWV8YXZlbnVlfHBsYWNlfGJvdWxldmFyZHxseWNlZXxjb2xsZWdlfHNjaG9vbHxob3RlbHxtZXRyb3xzdGF0aW9ufHN0cmVldHxzcXVhcmV8Y2FmZXxyZXN0YXVyYW50fGFpcnBvcnR8dW5pdmVyc2l0eXxtdXNldW18bXVzZWV8bWFpc29ufGhvdXNlfGJyaWRnZXxyb2FkfHBsYXphfGNhbXB1cylcYikv
+0.75 | b64:aWduYXogdm9uIGRvbGxpbmdlcio=
+0.75 | b64:ZG9sbGluZ2VyKg==

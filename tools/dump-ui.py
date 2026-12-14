@@ -122,6 +122,14 @@ def block(rel, body, note=''):
     return f'{head}\n\n{fence}{lang}\n{body.rstrip()}\n{fence}\n'
 
 
+def sample(value):
+    """An example or spared line as the rule files store it: plain text, or `b64:` and the base64 of the UTF-8 text."""
+    if value.startswith('b64:'):
+        import base64
+        return base64.b64decode(value[4:]).decode('utf-8').strip()
+    return value
+
+
 def rule_texts():
     """name, plain sentence, group, examples and spared titles of every rule, as the settings page lists them (examples as stored, i.e. before masking)."""
     out = []
@@ -140,9 +148,9 @@ def rule_texts():
             if plain:
                 lines.append(f'  - one sentence: {plain[0]}')
             for e in get('example'):
-                lines.append(f'  - flagged: {e}')
+                lines.append(f'  - flagged: {sample(e)}')
             for e in get('spared'):
-                lines.append(f'  - not flagged: {e}')
+                lines.append(f'  - not flagged: {sample(e)}')
             out.append('\n'.join(lines))
     return '\n'.join(out) + '\n'
 

@@ -14,7 +14,7 @@ export const CLEANUP_DEFAULTS = Object.freeze({
   explore: true,           // the Explore section of the sidebar (Music, Live, Podcasts and so on)
   more: true,              // "More from YouTube": Premium, YouTube Music, Kids, Labs
   banners: true,           // suggestion banners and the topic chips above the feed
-  music: false,            // videos that YouTube marks as music (the note on the length, the badge of an official artist channel): off until the owner switches it on (core/musicmark.js)
+  music: false,            // videos that YouTube marks as music (the note on the length, the badge of an official artist channel): off, although everything else is on since 2026-12-14, because chant and hymns are music too and would be hidden (core/musicmark.js)
   shelfTitles: ['Von YouTube empfohlen', 'Recommended by YouTube'],   // hide any shelf whose title contains one of these
 });
 

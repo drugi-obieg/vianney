@@ -1,43 +1,43 @@
-0.75 | meltdown*
-0.75 | melts down
-0.75 | rage quit
-0.75 | ragequit
-0.75 | road rage
-0.75 | temper tantrum*
-0.75 | /\bloses? (his|her|their|my) (temper|mind|cool)\b/
-0.50 | tantrum*
-0.50 | unhinged
-0.50 | berserk
-0.50 | rage
-0.50 | raging
-0.50 | enraged
-0.50 | furious
-0.50 | fuming
-0.50 | livid
-0.50 | tirade*
-0.50 | outburst*
-0.50 | loses it
-0.50 | lost it
-0.50 | losing it
-0.15 | explodes
-0.15 | exploded
-0.15 | snaps
-0.15 | snapped
-0.15 | screaming
-0.15 | screams
-0.15 | yelling
-0.15 | yells
-0.15 | shouting
-0.15 | rant
-0.15 | ranting
-0.15 | blows up
-0.15 | blew up
-0.15 | freaks out
-0.15 | freaking out
-0.15 | angry
-0.15 | anger
-0.15 | mad
-0.15 | upset
-0.15 | annoyed
-0.15 | fed up
-0.15 | triggered
+0.75 | b64:bWVsdGRvd24q
+0.75 | b64:bWVsdHMgZG93bg==
+0.75 | b64:cmFnZSBxdWl0
+0.75 | b64:cmFnZXF1aXQ=
+0.75 | b64:cm9hZCByYWdl
+0.75 | b64:dGVtcGVyIHRhbnRydW0q
+0.75 | b64:L1xibG9zZXM/IChoaXN8aGVyfHRoZWlyfG15KSAodGVtcGVyfG1pbmR8Y29vbClcYi8=
+0.50 | b64:dGFudHJ1bSo=
+0.50 | b64:dW5oaW5nZWQ=
+0.50 | b64:YmVyc2Vyaw==
+0.50 | b64:cmFnZQ==
+0.50 | b64:cmFnaW5n
+0.50 | b64:ZW5yYWdlZA==
+0.50 | b64:ZnVyaW91cw==
+0.50 | b64:ZnVtaW5n
+0.50 | b64:bGl2aWQ=
+0.50 | b64:dGlyYWRlKg==
+0.50 | b64:b3V0YnVyc3Qq
+0.50 | b64:bG9zZXMgaXQ=
+0.50 | b64:bG9zdCBpdA==
+0.50 | b64:bG9zaW5nIGl0
+0.15 | b64:ZXhwbG9kZXM=
+0.15 | b64:ZXhwbG9kZWQ=
+0.15 | b64:c25hcHM=
+0.15 | b64:c25hcHBlZA==
+0.15 | b64:c2NyZWFtaW5n
+0.15 | b64:c2NyZWFtcw==
+0.15 | b64:eWVsbGluZw==
+0.15 | b64:eWVsbHM=
+0.15 | b64:c2hvdXRpbmc=
+0.15 | b64:cmFudA==
+0.15 | b64:cmFudGluZw==
+0.15 | b64:Ymxvd3MgdXA=
+0.15 | b64:YmxldyB1cA==
+0.15 | b64:ZnJlYWtzIG91dA==
+0.15 | b64:ZnJlYWtpbmcgb3V0
+0.15 | b64:YW5ncnk=
+0.15 | b64:YW5nZXI=
+0.15 | b64:bWFk
+0.15 | b64:dXBzZXQ=
+0.15 | b64:YW5ub3llZA==
+0.15 | b64:ZmVkIHVw
+0.15 | b64:dHJpZ2dlcmVk

@@ -2,39 +2,39 @@
 # The words of the religion itself and nothing else: no word for a people, a nation, a state or politics (the bare word "Jewish" is not a cue), no names of persons, no derogatory or conspiratorial term.
 # 0.95 = content of that kind by itself. The entries that a Catholic talk could also hold are guarded: a title that says "Old Testament", "Last Supper", "Jewish roots", "Holy Week", "Catholic" or "Mass" falls to 0.75 and waits for the on-device model.
 # 0.75 = the name of the religion or a term that Catholic talks, history and news also use (it waits for the model, or for a lower slider); 0.50 = broader; 0.15 = ambiguous.
-0.95 | /\b(?:torah (?:portion|portions|study|class|lecture|lesson|lessons|commentary)|talmud (?:study|class|lecture|lesson|lessons|page)|mishnah (?:study|class)|tanakh (?:study|class))\b(?<!\b(?:old testament|new testament|last supper|jewish roots|roots of the mass|jesus the jew|holy week|catholic|catholics|catholicism|eucharist|the mass)\b.*)(?!.*\b(?:old testament|new testament|last supper|jewish roots|roots of the mass|jesus the jew|holy week|catholic|catholics|catholicism|eucharist|the mass)\b)/
-0.95 | /\brabbi (?:explains|teaches|answers|lecture|lectures|sermon|shiur|class|talk)\b(?<!\b(?:old testament|new testament|last supper|jewish roots|roots of the mass|jesus the jew|holy week|catholic|catholics|catholicism|eucharist|the mass)\b.*)(?!.*\b(?:old testament|new testament|last supper|jewish roots|roots of the mass|jesus the jew|holy week|catholic|catholics|catholicism|eucharist|the mass)\b)/
-0.95 | /\b(?:(?:shabbat|shabbos) (?:service|services|prayers|davening|liturgy)|synagogue (?:service|services|sermon|prayers)|jewish (?:worship|prayer) services?)\b(?<!\b(?:old testament|new testament|last supper|jewish roots|roots of the mass|jesus the jew|holy week|catholic|catholics|catholicism|eucharist|the mass)\b.*)(?!.*\b(?:old testament|new testament|last supper|jewish roots|roots of the mass|jesus the jew|holy week|catholic|catholics|catholicism|eucharist|the mass)\b)/
-0.95 | /\b(?:rosh hashanah|rosh hashana|yom kippur|sukkot|simchat torah|shavuot|purim|hanukkah|chanukah|passover|pesach) (?:service|services|sermon|sermons|prayers|davening|liturgy)\b(?<!\b(?:old testament|new testament|last supper|jewish roots|roots of the mass|jesus the jew|holy week|catholic|catholics|catholicism|eucharist|the mass)\b.*)(?!.*\b(?:old testament|new testament|last supper|jewish roots|roots of the mass|jesus the jew|holy week|catholic|catholics|catholicism|eucharist|the mass)\b)/
-0.95 | /\b(?:kabbalah|kabbalistic|zohar|chabad|chassidus|chasidus|hasidic|yeshiva) (?:course|courses|class|classes|lecture|lectures|study|teachings|lesson|lessons|talk|talks|shiur|farbrengen)\b(?<!\b(?:old testament|new testament|last supper|jewish roots|roots of the mass|jesus the jew|holy week|catholic|catholics|catholicism|eucharist|the mass)\b.*)(?!.*\b(?:old testament|new testament|last supper|jewish roots|roots of the mass|jesus the jew|holy week|catholic|catholics|catholicism|eucharist|the mass)\b)/
-0.95 | daf yomi
-0.95 | /\bshiur(?:im)?\b/
-0.95 | farbrengen
-0.95 | /\b(?:parsha|parshat|parashat|parashah)\b/
-0.95 | /\b(?:chassidus|chassidut|chasidus|chasidut)\b/
-0.95 | kabbalat shabbat
-0.75 | judaism
-0.75 | torah
-0.75 | talmud*
-0.75 | /\brabbis?\b/
-0.75 | rabbinic*
-0.75 | yeshiva*
-0.75 | /\b(?:kabbalah|kabbala|qabalah|kabbalistic)\b/
-0.75 | chabad
-0.75 | /\b(?:hasidic|hasidism|chassidic|chasidic|chassidism)\b/
-0.75 | /\b(?:mishnah|mishna|gemara)\b/
-0.75 | /\b(?:halacha|halachah|halachic|halakha|halakhah|halakhic)\b/
-0.75 | /\b(?:tanakh|tanach)\b/
-0.75 | siddur
-0.75 | /\bjewish (?:prayer|prayers|worship|law|liturgy|mysticism|theology|scripture|scriptures|holiday|holidays|festival|festivals|ritual|rituals|sermon|sermons|study|learning)\b/
-0.75 | passover seder
-0.50 | synagogue*
-0.50 | /\b(?:passover|pesach)\b/
-0.50 | /\b(?:hanukkah|chanukah)\b/
-0.50 | /\b(?:rosh hashanah|rosh hashana|yom kippur|sukkot|simchat torah|shavuot|purim)\b/
-0.50 | /\b(?:shabbat|shabbos)\b/
-0.50 | seder
-0.50 | /\b(?:(?:bar|bat) mitzvah|mitzvah|mitzvot)\b/
-0.50 | /\b(?:tefillin|tallit|tallis|mezuzah|shofar|kiddush|havdalah|mikvah|mikveh|kippah|yarmulke)\b/
-0.50 | minyan
-0.15 | kosher
+0.95 | b64:L1xiKD86dG9yYWggKD86cG9ydGlvbnxwb3J0aW9uc3xzdHVkeXxjbGFzc3xsZWN0dXJlfGxlc3NvbnxsZXNzb25zfGNvbW1lbnRhcnkpfHRhbG11ZCAoPzpzdHVkeXxjbGFzc3xsZWN0dXJlfGxlc3NvbnxsZXNzb25zfHBhZ2UpfG1pc2huYWggKD86c3R1ZHl8Y2xhc3MpfHRhbmFraCAoPzpzdHVkeXxjbGFzcykpXGIoPzwhXGIoPzpvbGQgdGVzdGFtZW50fG5ldyB0ZXN0YW1lbnR8bGFzdCBzdXBwZXJ8amV3aXNoIHJvb3RzfHJvb3RzIG9mIHRoZSBtYXNzfGplc3VzIHRoZSBqZXd8aG9seSB3ZWVrfGNhdGhvbGljfGNhdGhvbGljc3xjYXRob2xpY2lzbXxldWNoYXJpc3R8dGhlIG1hc3MpXGIuKikoPyEuKlxiKD86b2xkIHRlc3RhbWVudHxuZXcgdGVzdGFtZW50fGxhc3Qgc3VwcGVyfGpld2lzaCByb290c3xyb290cyBvZiB0aGUgbWFzc3xqZXN1cyB0aGUgamV3fGhvbHkgd2Vla3xjYXRob2xpY3xjYXRob2xpY3N8Y2F0aG9saWNpc218ZXVjaGFyaXN0fHRoZSBtYXNzKVxiKS8=
+0.95 | b64:L1xicmFiYmkgKD86ZXhwbGFpbnN8dGVhY2hlc3xhbnN3ZXJzfGxlY3R1cmV8bGVjdHVyZXN8c2VybW9ufHNoaXVyfGNsYXNzfHRhbGspXGIoPzwhXGIoPzpvbGQgdGVzdGFtZW50fG5ldyB0ZXN0YW1lbnR8bGFzdCBzdXBwZXJ8amV3aXNoIHJvb3RzfHJvb3RzIG9mIHRoZSBtYXNzfGplc3VzIHRoZSBqZXd8aG9seSB3ZWVrfGNhdGhvbGljfGNhdGhvbGljc3xjYXRob2xpY2lzbXxldWNoYXJpc3R8dGhlIG1hc3MpXGIuKikoPyEuKlxiKD86b2xkIHRlc3RhbWVudHxuZXcgdGVzdGFtZW50fGxhc3Qgc3VwcGVyfGpld2lzaCByb290c3xyb290cyBvZiB0aGUgbWFzc3xqZXN1cyB0aGUgamV3fGhvbHkgd2Vla3xjYXRob2xpY3xjYXRob2xpY3N8Y2F0aG9saWNpc218ZXVjaGFyaXN0fHRoZSBtYXNzKVxiKS8=
+0.95 | b64:L1xiKD86KD86c2hhYmJhdHxzaGFiYm9zKSAoPzpzZXJ2aWNlfHNlcnZpY2VzfHByYXllcnN8ZGF2ZW5pbmd8bGl0dXJneSl8c3luYWdvZ3VlICg/OnNlcnZpY2V8c2VydmljZXN8c2VybW9ufHByYXllcnMpfGpld2lzaCAoPzp3b3JzaGlwfHByYXllcikgc2VydmljZXM/KVxiKD88IVxiKD86b2xkIHRlc3RhbWVudHxuZXcgdGVzdGFtZW50fGxhc3Qgc3VwcGVyfGpld2lzaCByb290c3xyb290cyBvZiB0aGUgbWFzc3xqZXN1cyB0aGUgamV3fGhvbHkgd2Vla3xjYXRob2xpY3xjYXRob2xpY3N8Y2F0aG9saWNpc218ZXVjaGFyaXN0fHRoZSBtYXNzKVxiLiopKD8hLipcYig/Om9sZCB0ZXN0YW1lbnR8bmV3IHRlc3RhbWVudHxsYXN0IHN1cHBlcnxqZXdpc2ggcm9vdHN8cm9vdHMgb2YgdGhlIG1hc3N8amVzdXMgdGhlIGpld3xob2x5IHdlZWt8Y2F0aG9saWN8Y2F0aG9saWNzfGNhdGhvbGljaXNtfGV1Y2hhcmlzdHx0aGUgbWFzcylcYikv
+0.95 | b64:L1xiKD86cm9zaCBoYXNoYW5haHxyb3NoIGhhc2hhbmF8eW9tIGtpcHB1cnxzdWtrb3R8c2ltY2hhdCB0b3JhaHxzaGF2dW90fHB1cmltfGhhbnVra2FofGNoYW51a2FofHBhc3NvdmVyfHBlc2FjaCkgKD86c2VydmljZXxzZXJ2aWNlc3xzZXJtb258c2VybW9uc3xwcmF5ZXJzfGRhdmVuaW5nfGxpdHVyZ3kpXGIoPzwhXGIoPzpvbGQgdGVzdGFtZW50fG5ldyB0ZXN0YW1lbnR8bGFzdCBzdXBwZXJ8amV3aXNoIHJvb3RzfHJvb3RzIG9mIHRoZSBtYXNzfGplc3VzIHRoZSBqZXd8aG9seSB3ZWVrfGNhdGhvbGljfGNhdGhvbGljc3xjYXRob2xpY2lzbXxldWNoYXJpc3R8dGhlIG1hc3MpXGIuKikoPyEuKlxiKD86b2xkIHRlc3RhbWVudHxuZXcgdGVzdGFtZW50fGxhc3Qgc3VwcGVyfGpld2lzaCByb290c3xyb290cyBvZiB0aGUgbWFzc3xqZXN1cyB0aGUgamV3fGhvbHkgd2Vla3xjYXRob2xpY3xjYXRob2xpY3N8Y2F0aG9saWNpc218ZXVjaGFyaXN0fHRoZSBtYXNzKVxiKS8=
+0.95 | b64:L1xiKD86a2FiYmFsYWh8a2FiYmFsaXN0aWN8em9oYXJ8Y2hhYmFkfGNoYXNzaWR1c3xjaGFzaWR1c3xoYXNpZGljfHllc2hpdmEpICg/OmNvdXJzZXxjb3Vyc2VzfGNsYXNzfGNsYXNzZXN8bGVjdHVyZXxsZWN0dXJlc3xzdHVkeXx0ZWFjaGluZ3N8bGVzc29ufGxlc3NvbnN8dGFsa3x0YWxrc3xzaGl1cnxmYXJicmVuZ2VuKVxiKD88IVxiKD86b2xkIHRlc3RhbWVudHxuZXcgdGVzdGFtZW50fGxhc3Qgc3VwcGVyfGpld2lzaCByb290c3xyb290cyBvZiB0aGUgbWFzc3xqZXN1cyB0aGUgamV3fGhvbHkgd2Vla3xjYXRob2xpY3xjYXRob2xpY3N8Y2F0aG9saWNpc218ZXVjaGFyaXN0fHRoZSBtYXNzKVxiLiopKD8hLipcYig/Om9sZCB0ZXN0YW1lbnR8bmV3IHRlc3RhbWVudHxsYXN0IHN1cHBlcnxqZXdpc2ggcm9vdHN8cm9vdHMgb2YgdGhlIG1hc3N8amVzdXMgdGhlIGpld3xob2x5IHdlZWt8Y2F0aG9saWN8Y2F0aG9saWNzfGNhdGhvbGljaXNtfGV1Y2hhcmlzdHx0aGUgbWFzcylcYikv
+0.95 | b64:ZGFmIHlvbWk=
+0.95 | b64:L1xic2hpdXIoPzppbSk/XGIv
+0.95 | b64:ZmFyYnJlbmdlbg==
+0.95 | b64:L1xiKD86cGFyc2hhfHBhcnNoYXR8cGFyYXNoYXR8cGFyYXNoYWgpXGIv
+0.95 | b64:L1xiKD86Y2hhc3NpZHVzfGNoYXNzaWR1dHxjaGFzaWR1c3xjaGFzaWR1dClcYi8=
+0.95 | b64:a2FiYmFsYXQgc2hhYmJhdA==
+0.75 | b64:anVkYWlzbQ==
+0.75 | b64:dG9yYWg=
+0.75 | b64:dGFsbXVkKg==
+0.75 | b64:L1xicmFiYmlzP1xiLw==
+0.75 | b64:cmFiYmluaWMq
+0.75 | b64:eWVzaGl2YSo=
+0.75 | b64:L1xiKD86a2FiYmFsYWh8a2FiYmFsYXxxYWJhbGFofGthYmJhbGlzdGljKVxiLw==
+0.75 | b64:Y2hhYmFk
+0.75 | b64:L1xiKD86aGFzaWRpY3xoYXNpZGlzbXxjaGFzc2lkaWN8Y2hhc2lkaWN8Y2hhc3NpZGlzbSlcYi8=
+0.75 | b64:L1xiKD86bWlzaG5haHxtaXNobmF8Z2VtYXJhKVxiLw==
+0.75 | b64:L1xiKD86aGFsYWNoYXxoYWxhY2hhaHxoYWxhY2hpY3xoYWxha2hhfGhhbGFraGFofGhhbGFraGljKVxiLw==
+0.75 | b64:L1xiKD86dGFuYWtofHRhbmFjaClcYi8=
+0.75 | b64:c2lkZHVy
+0.75 | b64:L1xiamV3aXNoICg/OnByYXllcnxwcmF5ZXJzfHdvcnNoaXB8bGF3fGxpdHVyZ3l8bXlzdGljaXNtfHRoZW9sb2d5fHNjcmlwdHVyZXxzY3JpcHR1cmVzfGhvbGlkYXl8aG9saWRheXN8ZmVzdGl2YWx8ZmVzdGl2YWxzfHJpdHVhbHxyaXR1YWxzfHNlcm1vbnxzZXJtb25zfHN0dWR5fGxlYXJuaW5nKVxiLw==
+0.75 | b64:cGFzc292ZXIgc2VkZXI=
+0.50 | b64:c3luYWdvZ3VlKg==
+0.50 | b64:L1xiKD86cGFzc292ZXJ8cGVzYWNoKVxiLw==
+0.50 | b64:L1xiKD86aGFudWtrYWh8Y2hhbnVrYWgpXGIv
+0.50 | b64:L1xiKD86cm9zaCBoYXNoYW5haHxyb3NoIGhhc2hhbmF8eW9tIGtpcHB1cnxzdWtrb3R8c2ltY2hhdCB0b3JhaHxzaGF2dW90fHB1cmltKVxiLw==
+0.50 | b64:L1xiKD86c2hhYmJhdHxzaGFiYm9zKVxiLw==
+0.50 | b64:c2VkZXI=
+0.50 | b64:L1xiKD86KD86YmFyfGJhdCkgbWl0enZhaHxtaXR6dmFofG1pdHp2b3QpXGIv
+0.50 | b64:L1xiKD86dGVmaWxsaW58dGFsbGl0fHRhbGxpc3xtZXp1emFofHNob2ZhcnxraWRkdXNofGhhdmRhbGFofG1pa3ZhaHxtaWt2ZWh8a2lwcGFofHlhcm11bGtlKVxiLw==
+0.50 | b64:bWlueWFu
+0.15 | b64:a29zaGVy

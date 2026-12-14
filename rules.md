@@ -7,13 +7,13 @@ description: The 49 text rules of the starter pack (31 traced to verbatim passag
 
 ## What this is
 
-- The English starter pack for the YouTube content filter, built on the lists and categories of the Curé d'Ars (St. Jean-Marie Vianney, 1786-1859). Files in the [repository](https://github.com/drugi-obieg/vianney): `extension/rules/vianney.en.rules` (49 text rules: 27 enabled, 22 disabled) and `extension/lexicon/` (54 word lists: 39 cue lists written with the rules, 8 lists of names and titles read from the Index of Forbidden Books, five for the Lord's name, curses, blasphemy and coarse words, and two that spare a card: `catholic_channels`, the channel names, and `life_words`, the words of a life). Six experimental picture and sound rules are in `extension/rules/vianney.media.en.rules`; they are at the end of this page.
+- The English starter pack for the YouTube content filter, built on the lists and categories of the Curé d'Ars (St. Jean-Marie Vianney, 1786-1859). Files in the [repository](https://github.com/drugi-obieg/vianney): `extension/rules/vianney.en.rules` (49 text rules: 49 enabled, 0 disabled) and `extension/lexicon/` (54 word lists: 39 cue lists written with the rules, 8 lists of names and titles read from the Index of Forbidden Books, five for the Lord's name, curses, blasphemy and coarse words, and two that spare a card: `catholic_channels`, the channel names, and `life_words`, the words of a life). Six experimental picture and sound rules are in `extension/rules/vianney.media.en.rules`; they are at the end of this page.
 - The five word lists coarse_words, lords_name_strong, lords_name_bare, curses_imprecations and blasphemy_terms serve four rules (lords_name, blasphemy, curses_imprecations, coarse_words). The words of the Curé behind them are under "Notes for the lexicon authors".
 - Status: draft. The questions, the word lists and the weights are drafts by the project, and whoever uses the pack should correct them. Lexicon weights are the placeholder tiers 0.95, 0.75, 0.50 and 0.15 (0.95 unambiguous in any context, 0.75 usually a violation, 0.50 a cue that needs context, 0.15 a bare ambiguous word for a model to judge). None of this has been tested on a labelled set, and no accuracy claim is made.
 - 31 of the 49 text rules have at least one verbatim French passage of the Curé with the sermon title and a page URL. The other 18 have none, and rest on the rule author's decisions of 2026-11-26. Eight (naturalism, indifferentism, islam, judaism, eastern_religions, sects, anti_catholic, occult) say "Choice of the rule author" in their `source:` line, and "Rules chosen by the rule author (2026-11-26)" below says what each follows. Ten (freemasonry, which moved into the group "Anti-Catholicism", and the nine added in part two of that day: communism, modernism, spiritism, index_freethinkers, index_jesus_critics, index_modernists, index_philosophers, index_historians, index_novelists) name the texts of the Church or the Index of Forbidden Books that they rest on in their `source:` line and say that applying them to videos is the rule author's choice ("Rules chosen by the rule author (2026-11-26, part two)" below). An idea that has neither a passage nor a decision is under "Not included and why".
 - `source:` in the rules file names one sermon per rule, the main one, or says "Choice of the rule author", or (Freemasonry and the nine rules of part two) names the texts of the Church and the Index that the rule rests on, and says that applying them to videos is the rule author's choice. The other sermons behind a rule are listed below.
-- Enabled by default (27): lords_name, oaths, blasphemy, renunciation, curses_imprecations, coarse_words, gossip, calumny, impure_words, impure_sights, anti_catholic, occult, denial_of_god, naturalism, indifferentism, protestantism, islam, judaism, eastern_religions, sects, freemasonry, communism, modernism, spiritism, index_freethinkers, index_jesus_critics, index_modernists.
-- Disabled by default (22): insults, mockery_of_faith, rash_judgment, tale_bearing, curiosity, immodest_dress, familiar_company, bad_books, dances, spectacles, cruel_spectacles, gambling, drunkenness, gluttony, anger, revenge, pranks, malicious_pleasure, divination, index_philosophers, index_historians, index_novelists.
+- Enabled by default (49): lords_name, oaths, blasphemy, renunciation, curses_imprecations, coarse_words, insults, mockery_of_faith, anti_catholic, gossip, calumny, rash_judgment, tale_bearing, curiosity, impure_words, impure_sights, immodest_dress, familiar_company, bad_books, dances, spectacles, cruel_spectacles, gambling, drunkenness, gluttony, anger, revenge, pranks, malicious_pleasure, divination, occult, denial_of_god, naturalism, indifferentism, protestantism, islam, judaism, eastern_religions, sects, freemasonry, communism, modernism, spiritism, index_freethinkers, index_jesus_critics, index_modernists, index_philosophers, index_historians, index_novelists.
+- Disabled by default (0): none.
 
 ## The rules
 
@@ -23,30 +23,30 @@ description: The 49 text rules of the starter pack (31 traced to verbatim passag
 - [renunciation](#renunciation): Renouncing God in anger (enabled)
 - [curses_imprecations](#curses_imprecations): Curses and imprecations (enabled)
 - [coarse_words](#coarse_words): Coarse words (enabled)
-- [insults](#insults): Insults (disabled)
-- [mockery_of_faith](#mockery_of_faith): Mocking religion and holy things (disabled)
+- [insults](#insults): Insults (enabled)
+- [mockery_of_faith](#mockery_of_faith): Mocking religion and holy things (enabled)
 - [anti_catholic](#anti_catholic): Anti-Catholicism (enabled)
 - [gossip](#gossip): Detraction and gossip (enabled)
 - [calumny](#calumny): Calumny (enabled)
-- [rash_judgment](#rash_judgment): Rash judgment (disabled)
-- [tale_bearing](#tale_bearing): Tale-bearing (disabled)
-- [curiosity](#curiosity): Curiosity about other people's affairs (disabled)
+- [rash_judgment](#rash_judgment): Rash judgment (enabled)
+- [tale_bearing](#tale_bearing): Tale-bearing (enabled)
+- [curiosity](#curiosity): Curiosity about other people's affairs (enabled)
 - [impure_words](#impure_words): Impure words and songs (enabled)
 - [impure_sights](#impure_sights): Impure sights (enabled)
-- [immodest_dress](#immodest_dress): Immodest dress (disabled)
-- [familiar_company](#familiar_company): Too-familiar company between the sexes (disabled)
-- [bad_books](#bad_books): Bad books (disabled)
-- [dances](#dances): Balls and dances (disabled)
-- [spectacles](#spectacles): Stage shows and comedies (disabled)
-- [cruel_spectacles](#cruel_spectacles): Cruel spectacles (disabled)
-- [gambling](#gambling): Games played for money (disabled)
-- [drunkenness](#drunkenness): Drunkenness and the tavern (disabled)
-- [gluttony](#gluttony): Gluttony (disabled)
-- [anger](#anger): Anger (disabled)
-- [revenge](#revenge): Revenge (disabled)
-- [pranks](#pranks): Lies told to trick or amuse (disabled)
-- [malicious_pleasure](#malicious_pleasure): Malicious pleasure in another's misfortune (disabled)
-- [divination](#divination): Consulting diviners (disabled)
+- [immodest_dress](#immodest_dress): Immodest dress (enabled)
+- [familiar_company](#familiar_company): Too-familiar company between the sexes (enabled)
+- [bad_books](#bad_books): Bad books (enabled)
+- [dances](#dances): Balls and dances (enabled)
+- [spectacles](#spectacles): Stage shows and comedies (enabled)
+- [cruel_spectacles](#cruel_spectacles): Cruel spectacles (enabled)
+- [gambling](#gambling): Games played for money (enabled)
+- [drunkenness](#drunkenness): Drunkenness and the tavern (enabled)
+- [gluttony](#gluttony): Gluttony (enabled)
+- [anger](#anger): Anger (enabled)
+- [revenge](#revenge): Revenge (enabled)
+- [pranks](#pranks): Lies told to trick or amuse (enabled)
+- [malicious_pleasure](#malicious_pleasure): Malicious pleasure in another's misfortune (enabled)
+- [divination](#divination): Consulting diviners (enabled)
 - [occult](#occult): Witchcraft, magic and the occult (enabled)
 - [denial_of_god](#denial_of_god): Denying that there is a God (enabled)
 - [naturalism](#naturalism): Naturalism and rationalism (enabled)
@@ -63,9 +63,9 @@ description: The 49 text rules of the starter pack (31 traced to verbatim passag
 - [index_freethinkers](#index_freethinkers): Books that attack religion or insult the clergy (enabled)
 - [index_jesus_critics](#index_jesus_critics): Rationalist lives of Jesus (enabled)
 - [index_modernists](#index_modernists): Authors and books of the Modernist movement (enabled)
-- [index_philosophers](#index_philosophers): Philosophers who undermine the foundations of religion (disabled)
-- [index_historians](#index_historians): Historians whose books were forbidden (disabled)
-- [index_novelists](#index_novelists): Novels forbidden by name (disabled)
+- [index_philosophers](#index_philosophers): Philosophers who undermine the foundations of religion (enabled)
+- [index_historians](#index_historians): Historians whose books were forbidden (enabled)
+- [index_novelists](#index_novelists): Novels forbidden by name (enabled)
 
 ## Texts, checks and limits
 
@@ -343,7 +343,7 @@ description: The 49 text rules of the starter pack (31 traced to verbatim passag
 - Default: Enabled. Named in his list of six categories ("paroles grossières") and in his list for the tongue. The lexicon does most of the work; the question only removes medical, educational and quoted uses.
 - Lexicon: coarse_words.
 
-### insults: Insults (disabled) {#insults}
+### insults: Insults (enabled) {#insults}
 
 - Rule (as shipped): where feed-card, watch-meta, subtitles; flag at 0.75; gate lexicon; lexicon insult_cues; action feed-card=dim, watch-meta=label, subtitles=mute-word.
 - Question: Is a person being called insulting names here (for example 'thief', 'scoundrel', 'idiot') as an attack, and not as friendly teasing or a quotation?
@@ -357,7 +357,7 @@ description: The 49 text rules of the starter pack (31 traced to verbatim passag
 - Default: Disabled. He names insults ("injures") as a sin of speech separate from oaths, but friendly teasing, roasts and heated debate would make it over-flag, and most of the lexicon is weak words.
 - Lexicon: insult_cues (34 entries): second-person forms at 0.75 and 0.50, bare words ("idiot", "loser") at 0.15.
 
-### mockery_of_faith: Mocking religion and holy things (disabled) {#mockery_of_faith}
+### mockery_of_faith: Mocking religion and holy things (enabled) {#mockery_of_faith}
 
 - Rule (as shipped): where feed-card, watch-meta, subtitles; flag at 0.75; gate lexicon; lexicon mockery_of_faith_cues; action feed-card=dim, watch-meta=label, subtitles=skip-segment.
 - Question: Does this make fun of religion, prayer, believers, sacred things or clergy, rather than discuss them seriously?
@@ -452,7 +452,7 @@ description: The 49 text rules of the starter pack (31 traced to verbatim passag
 - Default: Enabled (detraction and calumny on the project's starter list). It is the weakest of the enabled questions: a small model cannot know whether an accusation is false.
 - Lexicon: calumny_cues (26 entries): words such as "accused of" and "smear" are also used in honest reporting, hence 0.50.
 
-### rash_judgment: Rash judgment (disabled) {#rash_judgment}
+### rash_judgment: Rash judgment (enabled) {#rash_judgment}
 
 - Rule (as shipped): where feed-card, watch-meta, subtitles; flag at 0.80; gate lexicon; lexicon rash_judgment_cues; action feed-card=dim, watch-meta=label, subtitles=skip-segment.
 - Question: Does this suggest that a named real person is guilty, lying or acting from bad motives on thin evidence (guesswork, rumour, 'body language')?
@@ -472,7 +472,7 @@ description: The 49 text rules of the starter pack (31 traced to verbatim passag
 - Default: Disabled. Speculation about guilt and motives is the whole of true-crime and commentary content, so the rule would over-flag. His definition also includes a private thought, which no filter can see.
 - Lexicon: rash_judgment_cues (25 entries).
 
-### tale_bearing: Tale-bearing (disabled) {#tale_bearing}
+### tale_bearing: Tale-bearing (enabled) {#tale_bearing}
 
 - Rule (as shipped): where feed-card, watch-meta, subtitles; flag at 0.80; gate lexicon; lexicon tale_bearing_cues; action feed-card=dim, watch-meta=label, subtitles=skip-segment.
 - Question: Does this pass on what one person said or did against another (for example 'what X said about you', leaked messages, talk behind someone's back)?
@@ -488,7 +488,7 @@ description: The 49 text rules of the starter pack (31 traced to verbatim passag
 - Default: Disabled. The nearest media forms (reactions, responses, leaked messages) are hard to tell from a title; low precision is expected.
 - Lexicon: tale_bearing_cues (29 entries).
 
-### curiosity: Curiosity about other people's affairs (disabled) {#curiosity}
+### curiosity: Curiosity about other people's affairs (enabled) {#curiosity}
 
 - Rule (as shipped): where feed-card, watch-meta; flag at 0.80; gate lexicon; lexicon curiosity_cues; action feed-card=dim, watch-meta=label.
 - Question: Is this title or description written to make us curious about someone's private affairs (what he said or did, what goes on inside his home or life)?
@@ -563,7 +563,7 @@ description: The 49 text rules of the starter pack (31 traced to verbatim passag
 - Default: Enabled. This is the "eyes" half of the project (sermons page, section 5), and its action is the quick turn-away (hide). It sees text only (titles and descriptions), so images that the title does not describe are missed, and fashion or fitness titles will cause some false alarms. It is the first of the enabled rules to raise if it flags too much.
 - Lexicon: sexual_imagery_cues (34 entries).
 
-### immodest_dress: Immodest dress (disabled) {#immodest_dress}
+### immodest_dress: Immodest dress (enabled) {#immodest_dress}
 
 - Rule (as shipped): where feed-card, watch-meta; flag at 0.80; gate lexicon; lexicon immodest_dress_cues; action feed-card=dim, watch-meta=label.
 - Question: Is revealing or very tight clothing the attraction of this item (for example a swimwear or lingerie try-on, 'see-through', 'barely there')?
@@ -589,7 +589,7 @@ description: The 49 text rules of the starter pack (31 traced to verbatim passag
 - Default: Disabled. Judging dress from a title is unreliable (swimwear, sport, fashion), and what he names is visible in the image, which this text-only pipeline does not see.
 - Lexicon: immodest_dress_cues (26 entries).
 
-### familiar_company: Too-familiar company between the sexes (disabled) {#familiar_company}
+### familiar_company: Too-familiar company between the sexes (enabled) {#familiar_company}
 
 - Rule (as shipped): where feed-card, watch-meta; flag at 0.80; gate lexicon; lexicon courtship_cues; action feed-card=dim, watch-meta=label.
 - Question: Does this present flirting, dating or casual hookups as entertainment or advice (a dating show, pick-up tips, 'situationship' drama)?
@@ -609,7 +609,7 @@ description: The 49 text rules of the starter pack (31 traced to verbatim passag
 - Default: Disabled. It would flag romance and dating content widely, and what he worries about (unmarried people too familiar with each other) is rarely visible in a title.
 - Lexicon: courtship_cues (29 entries).
 
-### bad_books: Bad books (disabled) {#bad_books}
+### bad_books: Bad books (enabled) {#bad_books}
 
 - Rule (as shipped): where feed-card, watch-meta; flag at 0.80; gate lexicon; lexicon bad_books_cues; action feed-card=dim, watch-meta=label.
 - Question: Is this a reading, review or promotion of a book whose selling point is lewdness or contempt for religion (erotica, 'spicy' romance, anti-religious polemic)?
@@ -629,7 +629,7 @@ description: The 49 text rules of the starter pack (31 traced to verbatim passag
 - Default: Disabled. A book can only be judged here from a title or a description, and the pack can only recognise two kinds: lewd books and books of contempt for religion.
 - Lexicon: bad_books_cues (20 entries).
 
-### dances: Balls and dances (disabled) {#dances}
+### dances: Balls and dances (enabled) {#dances}
 
 - Rule (as shipped): where feed-card, watch-meta; flag at 0.80; gate lexicon; lexicon dance_cues; action feed-card=dim, watch-meta=label.
 - Question: Is this a dance party, ball or club night, or a viral dance video made for fun?
@@ -650,7 +650,7 @@ description: The 49 text rules of the starter pack (31 traced to verbatim passag
 - Default: Disabled (dances are on the project's starter list of broad rules): ballroom, folk and school dancing and dance trends all produce the same lexicon hits.
 - Lexicon: dance_cues (28 entries).
 
-### spectacles: Stage shows and comedies (disabled) {#spectacles}
+### spectacles: Stage shows and comedies (enabled) {#spectacles}
 
 - Rule (as shipped): where feed-card, watch-meta; flag at 0.80; gate lexicon; lexicon spectacle_cues; action feed-card=dim, watch-meta=label.
 - Question: Is this a staged show for amusement (a theatre play, comedy show, musical or circus act)?
@@ -668,7 +668,7 @@ description: The 49 text rules of the starter pack (31 traced to verbatim passag
 - Default: Disabled (spectacles on the project's starter list).
 - Lexicon: spectacle_cues (26 entries).
 
-### cruel_spectacles: Cruel spectacles (disabled) {#cruel_spectacles}
+### cruel_spectacles: Cruel spectacles (enabled) {#cruel_spectacles}
 
 - Rule (as shipped): where feed-card, watch-meta; flag at 0.75; gate lexicon; lexicon violence_spectacle_cues; action feed-card=hide, watch-meta=warn-overlay.
 - Question: Does this show or advertise people being killed, maimed or beaten for entertainment (death matches, gore, real-fight compilations)?
@@ -688,7 +688,7 @@ description: The 49 text rules of the starter pack (31 traced to verbatim passag
 - Default: Disabled (spectacles on the project's starter list), but it is the spectacle rule most worth enabling: its cues (gore, death matches, fight to the death) are specific.
 - Lexicon: violence_spectacle_cues (39 entries): the 0.95 tier holds the words that name the arena itself ("gladiator", "death match", "fight to the death").
 
-### gambling: Games played for money (disabled) {#gambling}
+### gambling: Games played for money (enabled) {#gambling}
 
 - Rule (as shipped): where feed-card, watch-meta; flag at 0.75; gate lexicon; lexicon gambling_cues; action feed-card=blank, watch-meta=warn-overlay.
 - Question: Is this about gambling or betting for money (casino, poker, slots, sports betting, lottery), including tips or promotion?
@@ -712,7 +712,7 @@ description: The 49 text rules of the starter pack (31 traced to verbatim passag
 - Default: Disabled (games on the project's starter list).
 - Lexicon: gambling_cues (34 entries).
 
-### drunkenness: Drunkenness and the tavern (disabled) {#drunkenness}
+### drunkenness: Drunkenness and the tavern (enabled) {#drunkenness}
 
 - Rule (as shipped): where feed-card, watch-meta; flag at 0.75; gate lexicon; lexicon drunkenness_cues; action feed-card=dim, watch-meta=label.
 - Question: Does this show or promote heavy drinking or getting drunk (drinking games, binge drinking, bar crawls)?
@@ -744,7 +744,7 @@ description: The 49 text rules of the starter pack (31 traced to verbatim passag
 - Default: Disabled (drunkenness on the project's starter list). Alcohol content is common and the lexicon hits are broad.
 - Lexicon: drunkenness_cues (38 entries).
 
-### gluttony: Gluttony (disabled) {#gluttony}
+### gluttony: Gluttony (enabled) {#gluttony}
 
 - Rule (as shipped): where feed-card, watch-meta; flag at 0.80; gate lexicon; lexicon gluttony_cues; action feed-card=dim, watch-meta=label.
 - Question: Does this show or promote eating far beyond need (eating challenges, mukbang, giant-portion contests)?
@@ -764,7 +764,7 @@ description: The 49 text rules of the starter pack (31 traced to verbatim passag
 - Default: Disabled. It is not on the project's starter list, and food content is a very large genre.
 - Lexicon: gluttony_cues (28 entries).
 
-### anger: Anger (disabled) {#anger}
+### anger: Anger (enabled) {#anger}
 
 - Rule (as shipped): where feed-card, watch-meta; flag at 0.80; gate lexicon; lexicon anger_cues; action feed-card=dim, watch-meta=label.
 - Question: Does this feature a person in a violent fit of rage (screaming, raging, meltdown), and not a calm protest or a staged scene?
@@ -789,7 +789,7 @@ description: The 49 text rules of the starter pack (31 traced to verbatim passag
 - Default: Disabled (anger on the project's starter list). The Curé allows a just anger he would call zeal; the question excludes calm protest, but a small model will confuse the two.
 - Lexicon: anger_cues (43 entries): most verbs are at 0.15 because they are everyday words.
 
-### revenge: Revenge (disabled) {#revenge}
+### revenge: Revenge (enabled) {#revenge}
 
 - Rule (as shipped): where feed-card, watch-meta, subtitles; flag at 0.80; gate lexicon; lexicon revenge_cues; action feed-card=dim, watch-meta=label, subtitles=skip-segment.
 - Question: Does this present taking revenge as satisfying, or urge someone to get even (revenge stories, 'petty revenge', 'make them pay')?
@@ -809,7 +809,7 @@ description: The 49 text rules of the starter pack (31 traced to verbatim passag
 - Default: Disabled. Revenge stories are a genre of their own, and the question needs a model that can tell urging or relishing revenge from reporting what happened.
 - Lexicon: revenge_cues (26 entries): "revenge" and "payback" at 0.75, "get even" and "make them pay" at 0.50, "grudge" and "enemy" at 0.15.
 
-### pranks: Lies told to trick or amuse (disabled) {#pranks}
+### pranks: Lies told to trick or amuse (enabled) {#pranks}
 
 - Rule (as shipped): where feed-card, watch-meta; flag at 0.80; gate lexicon; lexicon prank_cues; action feed-card=dim, watch-meta=label.
 - Question: Is this a prank, hoax or trick in which someone is deceived for laughs?
@@ -826,7 +826,7 @@ description: The 49 text rules of the starter pack (31 traced to verbatim passag
 - Default: Disabled. It is one item in a list of six kinds of lie, and "prank" covers many harmless things.
 - Lexicon: prank_cues (23 entries): "prank" itself is at 0.95.
 
-### malicious_pleasure: Malicious pleasure in another's misfortune (disabled) {#malicious_pleasure}
+### malicious_pleasure: Malicious pleasure in another's misfortune (enabled) {#malicious_pleasure}
 
 - Rule (as shipped): where feed-card, watch-meta; flag at 0.80; gate lexicon; lexicon malicious_pleasure_cues; action feed-card=dim, watch-meta=label.
 - Question: Is this made to be enjoyed as someone else's misfortune or humiliation (fails, 'karma', 'gets what he deserves')?
@@ -843,7 +843,7 @@ description: The 49 text rules of the starter pack (31 traced to verbatim passag
 - Default: Disabled. Fail and humiliation compilations are a vast genre, and the question needs a model that can tell enjoyment of misfortune from reporting it.
 - Lexicon: malicious_pleasure_cues (38 entries).
 
-### divination: Consulting diviners (disabled) {#divination}
+### divination: Consulting diviners (enabled) {#divination}
 
 - Rule (as shipped): where feed-card, watch-meta; flag at 0.75; gate lexicon; lexicon divination_cues; action feed-card=blank, watch-meta=label.
 - Question: Does this offer or advertise fortune-telling or divination for guidance (tarot, horoscopes, psychics, mediums)?
@@ -1486,7 +1486,7 @@ rule index_novelists
 - Default: Enabled, by the decision of the rule author: the Modernist authors are on.
 - Lexicon: index_modernists (38 entries): 16 at 0.95, 18 at 0.75, 4 at 0.5.
 
-### index_philosophers: Philosophers who undermine the foundations of religion (disabled) {#index_philosophers}
+### index_philosophers: Philosophers who undermine the foundations of religion (enabled) {#index_philosophers}
 
 - Rule (as shipped): where feed-card, related, watch-meta; flag at 0.80; gate lexicon; lexicon index_philosophers; action feed-card=dim, watch-meta=label. Group anticatholic. The settings page shows it as "Philosophers on the Index".
 - Question: Is this video about the ideas or books of a philosopher whom the Index of Forbidden Books named (for example Kant, Hume, Spinoza, Locke, Rousseau or Sartre): a reading, an explanation, an analysis or a debate of what he wrote, and not about the life of the person or the history of his influence on others, nor about a place, a school, a street or something else of the same name?
@@ -1550,7 +1550,7 @@ rule index_novelists
 - Default: Disabled, a choice of the rule author: the broad philosophical category would flag many videos that are no attack on the faith, so it ships off; he can switch it on.
 - Lexicon: index_philosophers (74 entries): 33 at 0.95, 40 at 0.75, 1 at 0.5.
 
-### index_historians: Historians whose books were forbidden (disabled) {#index_historians}
+### index_historians: Historians whose books were forbidden (enabled) {#index_historians}
 
 - Rule (as shipped): where feed-card, related, watch-meta; flag at 0.80; gate lexicon; lexicon index_historians; action feed-card=dim, watch-meta=label. Group anticatholic. The settings page shows it as "Historians on the Index".
 - Question: Is this video about the history books of a historian whom the Index of Forbidden Books named (for example Gibbon or Ranke), or about the history as he tells it, and not about the life of the historian, nor about a place, a school, an animal or something else of the same name?
@@ -1592,7 +1592,7 @@ rule index_novelists
 - Default: Disabled, a choice of the rule author: the histories are a broad category and ship off; he can switch it on.
 - Lexicon: index_historians (35 entries): 16 at 0.95, 18 at 0.75, 1 at 0.5.
 
-### index_novelists: Novels forbidden by name (disabled) {#index_novelists}
+### index_novelists: Novels forbidden by name (enabled) {#index_novelists}
 
 - Rule (as shipped): where feed-card, related, watch-meta; flag at 0.80; gate lexicon; lexicon index_novelists; action feed-card=dim, watch-meta=label. Group anticatholic. The settings page shows it as "Novelists on the Index".
 - Question: Is this video about the novels, plays or poems of a writer whom the Index of Forbidden Books named (for example Hugo, Balzac, Flaubert, Zola, Gide or Sartre), or about adaptations of them, and not about the life of the writer, nor about a place, a street, a school or something else of the same name?
@@ -1664,6 +1664,7 @@ rule index_novelists
 
 ## Notes on defaults
 
+- **Since 2026-12-14 every rule is on by default** (the owner, for the first version he will use himself: "all flags should be on in the settings by default so it actually blocks things"; the worst problems for him are immodesty, blasphemy and bad language). The lists below say what each rule's default used to be and why; the 25 that used to be off are the broad or over-flagging ones, so most of the false alarms will come from them, and the Activity list and its "This was wrong" button are how to find out which. Images & Audio is on too, with the picture model AdamCodd chosen (it still has to be downloaded from the settings page). The one switch left off is the music videos option of Clean up: chant and hymns are music, and it would hide them.
 - On: categories that are clearly in his text and recognisable with few false alarms. That is the project's starter list (the Lord's name family, curses, coarse words, detraction and calumny, impure words) plus impure_sights, which the sermons page ties to the hide action ("se détourner", quickly).
 - Also on, since 2026-11-26: the eleven rules on unbelief, other religions, Freemasonry, attacks on the Church and the occult (denial_of_god, naturalism, indifferentism, protestantism, islam, judaism, eastern_religions, sects, freemasonry, anti_catholic, occult). That is the decision of the rule author, who calls them the most important part; it is not a judgment that they are recognisable with few false alarms. The 0.95 tier of their word lists is kept small for that reason (see "Rules chosen by the rule author (2026-11-26)").
 - Also on, since part two of 2026-11-26: six rules of the group Anti-Catholicism, the ones that attack the faith directly: communism, modernism, spiritism, and the categories of books index_freethinkers, index_jesus_critics, index_modernists. Off: the three broad categories of books, index_philosophers, index_historians and index_novelists, which would flag many videos that are no attack on the faith; each is a switch the rule author can turn on. That the broad categories ship off is a choice of the rule author's brief, not a result of measuring.

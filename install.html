@@ -1,8 +1,9 @@
 ---
 layout: default
 title: Install
-description: Install Vianney Content Blocker in Chrome, Edge or Brave.
+description: Install Vianney Content Blocker in Chrome, Edge, Brave or Firefox, on a computer or a phone.
 ---
+<div class="platform" data-for="desktop">
 <div class="group">
   <div class="row">
     <span class="tile c-blue">{% include icon.html name="download" size=16 %}</span>
@@ -32,3 +33,40 @@ description: Install Vianney Content Blocker in Chrome, Edge or Brave.
   </div>
 </div>
 {%- endif %}
+</div>
+
+<div class="platform" data-for="android">
+<div class="group-title">Android</div>
+<div class="group">
+  <div class="row">
+    <span class="tile c-orange">{% include icon.html name="download" size=16 %}</span>
+    {%- if site.data.release.firefox %}
+    <div class="label"><span class="title">Firefox for Android</span><span class="sub">Version {{ site.data.release.firefox.version }}, signed by Mozilla</span></div>
+    <a class="btn primary" href="{{ '/downloads/' | append: site.data.release.firefox.file | relative_url }}">Add to Firefox</a>
+    {%- else %}
+    <div class="label"><span class="title">Firefox for Android</span><span class="sub">The signed add-on is not published yet</span></div>
+    {%- endif %}
+  </div>
+  <div class="row top"><span class="num">1</span><div class="label"><span class="title">Add it to Firefox</span></div></div>
+  <div class="row top"><span class="num">2</span><div class="label"><span class="title">Open youtube.com and choose Desktop site in the menu</span></div></div>
+</div>
+<p class="note">It is made for the desktop version of YouTube, not yet for the mobile one. Chrome for Android has no extensions, and Brave for Android only in its Nightly version.</p>
+</div>
+
+<div class="platform" data-for="ios">
+<div class="group-title">iPhone and iPad</div>
+<div class="group">
+  <div class="row">
+    <span class="tile c-blue">{% include icon.html name="download" size=16 %}</span>
+    {%- if site.data.release.ios %}
+    <div class="label"><span class="title">Safari</span><span class="sub">{{ site.data.release.ios.label }}</span></div>
+    <a class="btn primary" href="{{ site.data.release.ios.url }}">Get the app</a>
+    {%- else %}
+    <div class="label"><span class="title">Safari</span><span class="sub">The app is not in the App Store yet</span></div>
+    {%- endif %}
+  </div>
+</div>
+<p class="note">On an iPhone Safari needs an app for it, and it is made for the desktop version of YouTube: choose Request Desktop Website.</p>
+</div>
+
+<p class="note platform-other">Another device? <a href="?platform=desktop">Computer</a> · <a href="?platform=android">Android</a> · <a href="?platform=ios">iPhone</a></p>

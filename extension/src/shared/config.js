@@ -24,15 +24,18 @@ export const DEFAULT_SETTINGS = {
   // shots: how many of a rule's examples and spared lines (each side) go to the model beside its question (core/shots.js); 0 = none [choice: 2 of each side, examples
   // first, was the best of 11 configurations of Kev-0.6B on the rule author's own lines, 3 and 5 were worse: research/kev-accuracy-smoke.md]
   ai: { enabled: true, backend: 'auto', shots: 2 },
-  // Experimental: judge thumbnails and sound with Chrome's on-device model (Gemini Nano). Off until switched on.
+  // Judge thumbnails and sound: thumbnails with a small picture model that the settings page downloads (default: AdamCodd, 50 MB) or with Chrome's own
+  // model (Gemini Nano), sound with Chrome's model. On by default since 2026-12-14 (the owner wants the first version to block things); nothing is judged
+  // until a model is there, and a picture that cannot be judged is shown.
   media: {
-    enabled: false,
+    enabled: true,
     votes: 2,                 // 1 = fast, 3 = careful: how many prompt wordings must agree
     refusalIsFlag: true,      // the model's "unsafe response" counts as a flag for rules that say `refusal: flag`
     rememberFlagged: true,    // remember videos a sound check flagged, so that feeds can hide them next time
     rememberedAction: 'hide', // what a feed card of such a video gets: hide | dim | label
     // hold: keep a thumbnail invisible until it was checked; after holdSeconds it is shown anyway (0 = never show unchecked)
-    thumbnails: { enabled: true, hold: true, holdSeconds: 6, maxPerPage: 60, nearViewOnly: true },
+    // model: who looks at the pictures: 'prompt' = Chrome's own model (Gemini Nano), or the id of a small picture classifier (core/picmodels.js), which is downloaded first
+    thumbnails: { enabled: true, hold: true, holdSeconds: 6, maxPerPage: 60, nearViewOnly: true, model: 'adamcodd-vit-384' },
     audio: { enabled: true, windowSeconds: 8, startAfterSeconds: 3, onlyWithoutCaptions: true, maxWindowsPerVideo: 150 },
   },
   // Allow and block lists. They always win over a classifier; allow wins over block.

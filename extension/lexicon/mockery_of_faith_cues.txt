@@ -1,21 +1,21 @@
-0.75 | /\b(mocking|mocks|mock|making fun of|make fun of|ridiculing|ridicule|trolling|roasting|roast|owning|destroying) (christians?|catholics?|believers|the pope|priests?|nuns?|pastors?|preachers?|the church|jesus|god|the bible|religion|religious people)\b/
-0.75 | /\breligion is (a )?(lie|scam|poison|cancer|nonsense|delusion|fairy ?tale|joke)\b/
-0.50 | sky daddy
-0.50 | sky fairy
-0.50 | invisible friend
-0.50 | imaginary friend in the sky
-0.50 | bible thumper*
-0.50 | holy roller*
-0.50 | jesus freak*
-0.50 | religious nut*
-0.50 | god botherer*
-0.50 | brainwashed
-0.50 | sheeple
-0.50 | fairy tale
-0.50 | fairytale
-0.50 | religious people are
-0.50 | cringe christians
-0.50 | /\b(priest|nun|pastor|preacher|pope|bible|jesus|christian|church) jokes?\b/
-0.15 | blasphemous
-0.15 | satire
-0.15 | parody
+0.75 | b64:L1xiKG1vY2tpbmd8bW9ja3N8bW9ja3xtYWtpbmcgZnVuIG9mfG1ha2UgZnVuIG9mfHJpZGljdWxpbmd8cmlkaWN1bGV8dHJvbGxpbmd8cm9hc3Rpbmd8cm9hc3R8b3duaW5nfGRlc3Ryb3lpbmcpIChjaHJpc3RpYW5zP3xjYXRob2xpY3M/fGJlbGlldmVyc3x0aGUgcG9wZXxwcmllc3RzP3xudW5zP3xwYXN0b3JzP3xwcmVhY2hlcnM/fHRoZSBjaHVyY2h8amVzdXN8Z29kfHRoZSBiaWJsZXxyZWxpZ2lvbnxyZWxpZ2lvdXMgcGVvcGxlKVxiLw==
+0.75 | b64:L1xicmVsaWdpb24gaXMgKGEgKT8obGllfHNjYW18cG9pc29ufGNhbmNlcnxub25zZW5zZXxkZWx1c2lvbnxmYWlyeSA/dGFsZXxqb2tlKVxiLw==
+0.50 | b64:c2t5IGRhZGR5
+0.50 | b64:c2t5IGZhaXJ5
+0.50 | b64:aW52aXNpYmxlIGZyaWVuZA==
+0.50 | b64:aW1hZ2luYXJ5IGZyaWVuZCBpbiB0aGUgc2t5
+0.50 | b64:YmlibGUgdGh1bXBlcio=
+0.50 | b64:aG9seSByb2xsZXIq
+0.50 | b64:amVzdXMgZnJlYWsq
+0.50 | b64:cmVsaWdpb3VzIG51dCo=
+0.50 | b64:Z29kIGJvdGhlcmVyKg==
+0.50 | b64:YnJhaW53YXNoZWQ=
+0.50 | b64:c2hlZXBsZQ==
+0.50 | b64:ZmFpcnkgdGFsZQ==
+0.50 | b64:ZmFpcnl0YWxl
+0.50 | b64:cmVsaWdpb3VzIHBlb3BsZSBhcmU=
+0.50 | b64:Y3JpbmdlIGNocmlzdGlhbnM=
+0.50 | b64:L1xiKHByaWVzdHxudW58cGFzdG9yfHByZWFjaGVyfHBvcGV8YmlibGV8amVzdXN8Y2hyaXN0aWFufGNodXJjaCkgam9rZXM/XGIv
+0.15 | b64:Ymxhc3BoZW1vdXM=
+0.15 | b64:c2F0aXJl
+0.15 | b64:cGFyb2R5

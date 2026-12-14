@@ -39,7 +39,7 @@ export async function start() {
     mediaEnabled: { image: false, audio: false }, // it can judge pictures / sound, and the settings allow it
     askNoul: (question, text) => send({ type: 'ai-ask', kind: 'noul', question, text }),
     askScore: (question, levels, text) => send({ type: 'ai-ask', kind: 'score', question, levels, text }),
-    askMedia: (kind, question, media, opts) => send({ type: 'media-ask', kind, question, media, votes: opts && opts.votes }),
+    askMedia: (kind, question, media, opts) => send({ type: 'media-ask', kind, question, media, votes: opts && opts.votes, classifier: opts && opts.classifier }),
   };
 
   const makeEngine = () => new Engine({ rules: pack.parsed.rules, lexicons: pack.lexicons, settings, backend });
@@ -158,6 +158,7 @@ export async function start() {
     }
     if (changes.flaggedVideos) feed.setRemembered(changes.flaggedVideos.newValue || {});
     if (changes.kevEpoch) refreshAi();   // the local model was downloaded or deleted: look at once, not in a minute
+    if (changes.picEpoch) applyMedia();  // the same for a picture model
     if (changes.breakState) {
       breakState = changes.breakState.newValue || null;
       refreshBreak();

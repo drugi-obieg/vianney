@@ -1,26 +1,26 @@
-0.75 | slander*
-0.75 | defam*
-0.75 | false accusation*
-0.75 | falsely accused
-0.50 | libel*
-0.50 | smear*
-0.50 | accused of
-0.50 | accusation*
-0.50 | allegation*
-0.50 | exposed as
-0.50 | caught lying
-0.50 | lied about
-0.50 | grifter*
-0.50 | fraud*
-0.50 | scammer*
-0.50 | con artist*
-0.50 | /\b(is|was|are|were) (a|an) (liar|fraud|con artist|criminal|thief|predator|scammer|cheater|abuser|pedophile|murderer|rapist|cult leader|grifter)\b/
-0.50 | /\bproof (that )?(he|she|they)\b/
-0.15 | predator*
-0.15 | liar*
-0.15 | lying
-0.15 | fake
-0.15 | cheater*
-0.15 | criminal*
-0.15 | guilty
-0.15 | thief
+0.75 | b64:c2xhbmRlcio=
+0.75 | b64:ZGVmYW0q
+0.75 | b64:ZmFsc2UgYWNjdXNhdGlvbio=
+0.75 | b64:ZmFsc2VseSBhY2N1c2Vk
+0.50 | b64:bGliZWwq
+0.50 | b64:c21lYXIq
+0.50 | b64:YWNjdXNlZCBvZg==
+0.50 | b64:YWNjdXNhdGlvbio=
+0.50 | b64:YWxsZWdhdGlvbio=
+0.50 | b64:ZXhwb3NlZCBhcw==
+0.50 | b64:Y2F1Z2h0IGx5aW5n
+0.50 | b64:bGllZCBhYm91dA==
+0.50 | b64:Z3JpZnRlcio=
+0.50 | b64:ZnJhdWQq
+0.50 | b64:c2NhbW1lcio=
+0.50 | b64:Y29uIGFydGlzdCo=
+0.50 | b64:L1xiKGlzfHdhc3xhcmV8d2VyZSkgKGF8YW4pIChsaWFyfGZyYXVkfGNvbiBhcnRpc3R8Y3JpbWluYWx8dGhpZWZ8cHJlZGF0b3J8c2NhbW1lcnxjaGVhdGVyfGFidXNlcnxwZWRvcGhpbGV8bXVyZGVyZXJ8cmFwaXN0fGN1bHQgbGVhZGVyfGdyaWZ0ZXIpXGIv
+0.50 | b64:L1xicHJvb2YgKHRoYXQgKT8oaGV8c2hlfHRoZXkpXGIv
+0.15 | b64:cHJlZGF0b3Iq
+0.15 | b64:bGlhcio=
+0.15 | b64:bHlpbmc=
+0.15 | b64:ZmFrZQ==
+0.15 | b64:Y2hlYXRlcio=
+0.15 | b64:Y3JpbWluYWwq
+0.15 | b64:Z3VpbHR5
+0.15 | b64:dGhpZWY=

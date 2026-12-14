@@ -1,20 +1,20 @@
-0.75 | smut
-0.75 | erotica
-0.75 | /\bspicy (book|books|read|reads|romance)\b/
-0.75 | steamy romance
-0.75 | dark romance
-0.75 | /\b(fifty|50) shades\b/
-0.75 | satanic bible
-0.50 | romantasy
-0.50 | booktok
-0.50 | romance novel*
-0.50 | banned book*
-0.50 | forbidden book*
-0.50 | the god delusion
-0.50 | /\banti[- ]?religious (book|novel|polemic)\b/
-0.50 | why i am not a christian
-0.50 | book review*
-0.50 | book haul
-0.50 | book recommendations
-0.15 | novel*
-0.15 | audiobook*
+0.75 | b64:c211dA==
+0.75 | b64:ZXJvdGljYQ==
+0.75 | b64:L1xic3BpY3kgKGJvb2t8Ym9va3N8cmVhZHxyZWFkc3xyb21hbmNlKVxiLw==
+0.75 | b64:c3RlYW15IHJvbWFuY2U=
+0.75 | b64:ZGFyayByb21hbmNl
+0.75 | b64:L1xiKGZpZnR5fDUwKSBzaGFkZXNcYi8=
+0.75 | b64:c2F0YW5pYyBiaWJsZQ==
+0.50 | b64:cm9tYW50YXN5
+0.50 | b64:Ym9va3Rvaw==
+0.50 | b64:cm9tYW5jZSBub3ZlbCo=
+0.50 | b64:YmFubmVkIGJvb2sq
+0.50 | b64:Zm9yYmlkZGVuIGJvb2sq
+0.50 | b64:dGhlIGdvZCBkZWx1c2lvbg==
+0.50 | b64:L1xiYW50aVstIF0/cmVsaWdpb3VzIChib29rfG5vdmVsfHBvbGVtaWMpXGIv
+0.50 | b64:d2h5IGkgYW0gbm90IGEgY2hyaXN0aWFu
+0.50 | b64:Ym9vayByZXZpZXcq
+0.50 | b64:Ym9vayBoYXVs
+0.50 | b64:Ym9vayByZWNvbW1lbmRhdGlvbnM=
+0.15 | b64:bm92ZWwq
+0.15 | b64:YXVkaW9ib29rKg==

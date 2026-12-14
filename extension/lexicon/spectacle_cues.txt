@@ -1,26 +1,26 @@
-0.75 | stage play
-0.75 | theatre show
-0.75 | theater show
-0.75 | broadway
-0.75 | west end
-0.75 | comedy show*
-0.75 | comedy special*
-0.75 | comedy club*
-0.75 | /\bstand[- ]?up (special|show|set|comedy)\b/
-0.75 | variety show*
-0.50 | circus
-0.50 | theatre
-0.50 | theater
-0.50 | live show
-0.50 | live performance
-0.50 | sketch comedy
-0.50 | skit*
-0.50 | pantomime
-0.50 | burlesque
-0.50 | cabaret
-0.50 | opening night
-0.50 | curtain call
-0.15 | musical
-0.15 | opera
-0.15 | the play
-0.15 | acting
+0.75 | b64:c3RhZ2UgcGxheQ==
+0.75 | b64:dGhlYXRyZSBzaG93
+0.75 | b64:dGhlYXRlciBzaG93
+0.75 | b64:YnJvYWR3YXk=
+0.75 | b64:d2VzdCBlbmQ=
+0.75 | b64:Y29tZWR5IHNob3cq
+0.75 | b64:Y29tZWR5IHNwZWNpYWwq
+0.75 | b64:Y29tZWR5IGNsdWIq
+0.75 | b64:L1xic3RhbmRbLSBdP3VwIChzcGVjaWFsfHNob3d8c2V0fGNvbWVkeSlcYi8=
+0.75 | b64:dmFyaWV0eSBzaG93Kg==
+0.50 | b64:Y2lyY3Vz
+0.50 | b64:dGhlYXRyZQ==
+0.50 | b64:dGhlYXRlcg==
+0.50 | b64:bGl2ZSBzaG93
+0.50 | b64:bGl2ZSBwZXJmb3JtYW5jZQ==
+0.50 | b64:c2tldGNoIGNvbWVkeQ==
+0.50 | b64:c2tpdCo=
+0.50 | b64:cGFudG9taW1l
+0.50 | b64:YnVybGVzcXVl
+0.50 | b64:Y2FiYXJldA==
+0.50 | b64:b3BlbmluZyBuaWdodA==
+0.50 | b64:Y3VydGFpbiBjYWxs
+0.15 | b64:bXVzaWNhbA==
+0.15 | b64:b3BlcmE=
+0.15 | b64:dGhlIHBsYXk=
+0.15 | b64:YWN0aW5n

@@ -136,6 +136,9 @@ a.row:hover { background: var(--hover); text-decoration: none; }
 .pill { display: inline-block; font-size: 11px; letter-spacing: .02em; padding: 1px 7px; border-radius: 9px; background: var(--hover); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; vertical-align: 1px; }
 .pill.exp { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
 .note { color: var(--muted); font-size: 13.5px; margin: 8px 4px; }
+/* the install page: the steps of the device that opens it (the layout sets <html data-platform>); without a script all of them show */
+html[data-platform="desktop"] .platform:not([data-for="desktop"]), html[data-platform="android"] .platform:not([data-for="android"]), html[data-platform="ios"] .platform:not([data-for="ios"]) { display: none; }
+.platform-other { margin-top: 18px; }
 .cta { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 6px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); padding: 4px 16px; margin: 8px 0; }
 .card > p { margin: 10px 0; }

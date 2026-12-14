@@ -2,47 +2,47 @@
 # 0.95 = a practice offered or taught ("crystal healing for beginners", "love spells that work"): content of that kind by itself.
 # 0.75 = the name of a practice or a term that fantasy fiction, games, history and Catholic warnings also use (it waits for the on-device model, or for a lower slider).
 # 0.50 = broader; 0.15 = ambiguous. No names of persons, no derogatory names.
-0.95 | /\b(?:crystal healing|reiki|astral projection|energy healing|pranic healing) (?:for beginners|session|sessions|healing|tutorial|class|course|attunement|meditation|music|technique|techniques|guide|master)\b/
-0.95 | pranic healing
-0.95 | healing crystals
-0.95 | /\bcrystal (?:grid|grids|energy|therapy|ritual|rituals)\b/
-0.95 | magick
-0.95 | starseed*
-0.95 | lightworker*
-0.95 | /\b(?:full|new) moon (?:ritual|rituals|spell|spells|manifestation)\b/
-0.95 | /\b(?:love|money|banishing|binding|revenge) spells? (?:that work|for beginners|tutorial|casting|ritual)\b/
-0.95 | /\b(?:wiccan|wicca|witchcraft) (?:spell|spells|coven|for beginners)\b/
-0.75 | /\b(?:love|money|banishing|binding|revenge) spells?\b/
-0.75 | reiki
-0.75 | crystal healing
-0.75 | astral projection
-0.75 | astral travel
-0.75 | witchcraft
-0.75 | wicca*
-0.75 | spell casting
-0.75 | spellcasting
-0.75 | /\bcast(?:ing|s)? (?:a )?spells?\b/
-0.75 | satanis*
-0.75 | satanic*
-0.75 | /\bsummon\w* (?:a |the )?(?:demons?|spirits?|devil)\b/
-0.75 | /\bhow to (?:conjure|invoke|call) (?:a |the )?(?:demon|demons|spirit|spirits|devil|satan)\b/
-0.75 | devil worship*
-0.75 | church of satan
-0.75 | law of attraction
-0.75 | energy healing
-0.75 | energy healer*
-0.75 | /\baura (?:reading|readings|cleansing|healing)\b/
-0.75 | new age
-0.75 | occult*
-0.75 | black magic
-0.75 | /\bmanifest(?:ing)? (?:your|abundance|money|love|wealth|success|desires|dreams)\b/
-0.50 | manifesting
-0.50 | spirit guide*
-0.50 | paganism
-0.50 | third eye
-0.50 | shadow work
-0.50 | sorcery
-0.50 | smudging
-0.15 | /\bwitch(?:es)?\b/
-0.15 | crystals
-0.15 | manifestation*
+0.95 | b64:L1xiKD86Y3J5c3RhbCBoZWFsaW5nfHJlaWtpfGFzdHJhbCBwcm9qZWN0aW9ufGVuZXJneSBoZWFsaW5nfHByYW5pYyBoZWFsaW5nKSAoPzpmb3IgYmVnaW5uZXJzfHNlc3Npb258c2Vzc2lvbnN8aGVhbGluZ3x0dXRvcmlhbHxjbGFzc3xjb3Vyc2V8YXR0dW5lbWVudHxtZWRpdGF0aW9ufG11c2ljfHRlY2huaXF1ZXx0ZWNobmlxdWVzfGd1aWRlfG1hc3RlcilcYi8=
+0.95 | b64:cHJhbmljIGhlYWxpbmc=
+0.95 | b64:aGVhbGluZyBjcnlzdGFscw==
+0.95 | b64:L1xiY3J5c3RhbCAoPzpncmlkfGdyaWRzfGVuZXJneXx0aGVyYXB5fHJpdHVhbHxyaXR1YWxzKVxiLw==
+0.95 | b64:bWFnaWNr
+0.95 | b64:c3RhcnNlZWQq
+0.95 | b64:bGlnaHR3b3JrZXIq
+0.95 | b64:L1xiKD86ZnVsbHxuZXcpIG1vb24gKD86cml0dWFsfHJpdHVhbHN8c3BlbGx8c3BlbGxzfG1hbmlmZXN0YXRpb24pXGIv
+0.95 | b64:L1xiKD86bG92ZXxtb25leXxiYW5pc2hpbmd8YmluZGluZ3xyZXZlbmdlKSBzcGVsbHM/ICg/OnRoYXQgd29ya3xmb3IgYmVnaW5uZXJzfHR1dG9yaWFsfGNhc3Rpbmd8cml0dWFsKVxiLw==
+0.95 | b64:L1xiKD86d2ljY2FufHdpY2NhfHdpdGNoY3JhZnQpICg/OnNwZWxsfHNwZWxsc3xjb3Zlbnxmb3IgYmVnaW5uZXJzKVxiLw==
+0.75 | b64:L1xiKD86bG92ZXxtb25leXxiYW5pc2hpbmd8YmluZGluZ3xyZXZlbmdlKSBzcGVsbHM/XGIv
+0.75 | b64:cmVpa2k=
+0.75 | b64:Y3J5c3RhbCBoZWFsaW5n
+0.75 | b64:YXN0cmFsIHByb2plY3Rpb24=
+0.75 | b64:YXN0cmFsIHRyYXZlbA==
+0.75 | b64:d2l0Y2hjcmFmdA==
+0.75 | b64:d2ljY2Eq
+0.75 | b64:c3BlbGwgY2FzdGluZw==
+0.75 | b64:c3BlbGxjYXN0aW5n
+0.75 | b64:L1xiY2FzdCg/OmluZ3xzKT8gKD86YSApP3NwZWxscz9cYi8=
+0.75 | b64:c2F0YW5pcyo=
+0.75 | b64:c2F0YW5pYyo=
+0.75 | b64:L1xic3VtbW9uXHcqICg/OmEgfHRoZSApPyg/OmRlbW9ucz98c3Bpcml0cz98ZGV2aWwpXGIv
+0.75 | b64:L1xiaG93IHRvICg/OmNvbmp1cmV8aW52b2tlfGNhbGwpICg/OmEgfHRoZSApPyg/OmRlbW9ufGRlbW9uc3xzcGlyaXR8c3Bpcml0c3xkZXZpbHxzYXRhbilcYi8=
+0.75 | b64:ZGV2aWwgd29yc2hpcCo=
+0.75 | b64:Y2h1cmNoIG9mIHNhdGFu
+0.75 | b64:bGF3IG9mIGF0dHJhY3Rpb24=
+0.75 | b64:ZW5lcmd5IGhlYWxpbmc=
+0.75 | b64:ZW5lcmd5IGhlYWxlcio=
+0.75 | b64:L1xiYXVyYSAoPzpyZWFkaW5nfHJlYWRpbmdzfGNsZWFuc2luZ3xoZWFsaW5nKVxiLw==
+0.75 | b64:bmV3IGFnZQ==
+0.75 | b64:b2NjdWx0Kg==
+0.75 | b64:YmxhY2sgbWFnaWM=
+0.75 | b64:L1xibWFuaWZlc3QoPzppbmcpPyAoPzp5b3VyfGFidW5kYW5jZXxtb25leXxsb3ZlfHdlYWx0aHxzdWNjZXNzfGRlc2lyZXN8ZHJlYW1zKVxiLw==
+0.50 | b64:bWFuaWZlc3Rpbmc=
+0.50 | b64:c3Bpcml0IGd1aWRlKg==
+0.50 | b64:cGFnYW5pc20=
+0.50 | b64:dGhpcmQgZXll
+0.50 | b64:c2hhZG93IHdvcms=
+0.50 | b64:c29yY2VyeQ==
+0.50 | b64:c211ZGdpbmc=
+0.15 | b64:L1xid2l0Y2goPzplcyk/XGIv
+0.15 | b64:Y3J5c3RhbHM=
+0.15 | b64:bWFuaWZlc3RhdGlvbio=

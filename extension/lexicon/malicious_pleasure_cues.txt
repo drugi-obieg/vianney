@@ -1,38 +1,38 @@
-0.75 | schadenfreude
-0.75 | instant karma
-0.75 | gets what he deserves
-0.75 | gets what she deserves
-0.75 | get what they deserve
-0.75 | got what he deserved
-0.75 | got what she deserved
-0.75 | got what they deserved
-0.75 | /\b(he|she|they) (got|get|gets) (what|exactly what) (he|she|they) deserve[sd]?\b/
-0.50 | karma
-0.50 | epic fail*
-0.50 | fails compilation*
-0.50 | humiliated
-0.50 | humiliating
-0.50 | humiliation
-0.50 | downfall
-0.50 | cringe
-0.50 | pwned
-0.50 | rekt
-0.50 | gets destroyed
-0.50 | gets owned
-0.50 | gets exposed
-0.50 | public meltdown*
-0.50 | hilarious fails
-0.50 | try not to laugh
-0.50 | caught in the act
-0.50 | ruined his life
-0.50 | ruined her life
-0.15 | owned
-0.15 | roasted
-0.15 | rock bottom
-0.15 | fail
-0.15 | fails
-0.15 | failed
-0.15 | destroyed
-0.15 | busted
-0.15 | embarrassing
-0.15 | the fall of
+0.75 | b64:c2NoYWRlbmZyZXVkZQ==
+0.75 | b64:aW5zdGFudCBrYXJtYQ==
+0.75 | b64:Z2V0cyB3aGF0IGhlIGRlc2VydmVz
+0.75 | b64:Z2V0cyB3aGF0IHNoZSBkZXNlcnZlcw==
+0.75 | b64:Z2V0IHdoYXQgdGhleSBkZXNlcnZl
+0.75 | b64:Z290IHdoYXQgaGUgZGVzZXJ2ZWQ=
+0.75 | b64:Z290IHdoYXQgc2hlIGRlc2VydmVk
+0.75 | b64:Z290IHdoYXQgdGhleSBkZXNlcnZlZA==
+0.75 | b64:L1xiKGhlfHNoZXx0aGV5KSAoZ290fGdldHxnZXRzKSAod2hhdHxleGFjdGx5IHdoYXQpIChoZXxzaGV8dGhleSkgZGVzZXJ2ZVtzZF0/XGIv
+0.50 | b64:a2FybWE=
+0.50 | b64:ZXBpYyBmYWlsKg==
+0.50 | b64:ZmFpbHMgY29tcGlsYXRpb24q
+0.50 | b64:aHVtaWxpYXRlZA==
+0.50 | b64:aHVtaWxpYXRpbmc=
+0.50 | b64:aHVtaWxpYXRpb24=
+0.50 | b64:ZG93bmZhbGw=
+0.50 | b64:Y3Jpbmdl
+0.50 | b64:cHduZWQ=
+0.50 | b64:cmVrdA==
+0.50 | b64:Z2V0cyBkZXN0cm95ZWQ=
+0.50 | b64:Z2V0cyBvd25lZA==
+0.50 | b64:Z2V0cyBleHBvc2Vk
+0.50 | b64:cHVibGljIG1lbHRkb3duKg==
+0.50 | b64:aGlsYXJpb3VzIGZhaWxz
+0.50 | b64:dHJ5IG5vdCB0byBsYXVnaA==
+0.50 | b64:Y2F1Z2h0IGluIHRoZSBhY3Q=
+0.50 | b64:cnVpbmVkIGhpcyBsaWZl
+0.50 | b64:cnVpbmVkIGhlciBsaWZl
+0.15 | b64:b3duZWQ=
+0.15 | b64:cm9hc3RlZA==
+0.15 | b64:cm9jayBib3R0b20=
+0.15 | b64:ZmFpbA==
+0.15 | b64:ZmFpbHM=
+0.15 | b64:ZmFpbGVk
+0.15 | b64:ZGVzdHJveWVk
+0.15 | b64:YnVzdGVk
+0.15 | b64:ZW1iYXJyYXNzaW5n
+0.15 | b64:dGhlIGZhbGwgb2Y=

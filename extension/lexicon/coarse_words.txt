@@ -3,45 +3,45 @@
 #   0.95 unambiguous in any context   0.75 usually a violation   0.50 needs context   0.15 bare ambiguous word
 # Slurs and insults aimed at groups are NOT listed here; add them to your own copy of this file if you want them.
 
-# YouTube shows a bleeped word in auto-captions as [ __ ]
-0.95 | <censored>
+# YouTube shows a bleeped word in auto-captions as [ __ ]; a caption that names the word ([expletive]) and a bleep made of symbols (@#$%) count the same
+0.95 | b64:PGNlbnNvcmVkPg==
 
-# the f-word family, including compounds and masked spellings
-0.95 | /\b\w*fuck\w*\b/
-0.90 | /\bf[*#@$]+\w*/
-0.90 | /\bf\*+k\w*/
+# Masked spellings (f***, f**k, sh*t, bulls***, a**hole, f#ck, f@#$, sh!t, f--k) are not listed: the tokenizer (core/text.js) reads them as the word they hide,
+# so an entry for the plain word catches every masking of it.
 
-0.95 | cunt*
-0.90 | /\b\w*shit\w*\b/
-0.90 | /\bsh[*#@$]+t\w*/
-0.90 | /\b\w*(?:asshole|dumbass|jackass|asswipe|asshat)\w*\b/
-0.75 | bitch*
-0.75 | whore*
-0.75 | slut*
-0.75 | twat*
-0.75 | wanker*
-0.75 | bollocks
-0.90 | piece of shit
-0.90 | son of a bitch
-0.75 | /\bbull\s?shit\b/
+# the f-word family, including compounds
+0.95 | b64:L1xiXHcqZnVja1x3KlxiLw==
 
-0.50 | bastard*
-0.50 | crap
-0.50 | crappy
-0.50 | piss
-0.50 | pissed
-0.50 | pissing
-0.50 | douche*
-0.50 | arse*
-0.50 | dick
-0.50 | dickhead*
-0.50 | prick
-0.50 | what the hell
-0.50 | damn
-0.50 | damned
+0.95 | b64:Y3VudCo=
+0.90 | b64:L1xiXHcqc2hpdFx3KlxiLw==
+0.90 | b64:L1xiXHcqKD86YXNzaG9sZXxkdW1iYXNzfGphY2thc3N8YXNzd2lwZXxhc3NoYXQpXHcqXGIv
+0.75 | b64:Yml0Y2gq
+0.75 | b64:d2hvcmUq
+0.75 | b64:c2x1dCo=
+0.75 | b64:dHdhdCo=
+0.75 | b64:d2Fua2VyKg==
+0.75 | b64:Ym9sbG9ja3M=
+0.90 | b64:cGllY2Ugb2Ygc2hpdA==
+0.90 | b64:c29uIG9mIGEgYml0Y2g=
+0.75 | b64:L1xiYnVsbFxzP3NoaXRcYi8=
+
+0.50 | b64:YmFzdGFyZCo=
+0.50 | b64:Y3JhcA==
+0.50 | b64:Y3JhcHB5
+0.50 | b64:cGlzcw==
+0.50 | b64:cGlzc2Vk
+0.50 | b64:cGlzc2luZw==
+0.50 | b64:ZG91Y2hlKg==
+0.50 | b64:YXJzZSo=
+0.50 | b64:ZGljaw==
+0.50 | b64:ZGlja2hlYWQq
+0.50 | b64:cHJpY2s=
+0.50 | b64:d2hhdCB0aGUgaGVsbA==
+0.50 | b64:ZGFtbg==
+0.50 | b64:ZGFtbmVk
 
 # ambiguous bare words: flag only at the most lenient setting
-0.15 | ass
-0.15 | hell
-0.15 | cock
-0.15 | pussy
+0.15 | b64:YXNz
+0.15 | b64:aGVsbA==
+0.15 | b64:Y29jaw==
+0.15 | b64:cHVzc3k=

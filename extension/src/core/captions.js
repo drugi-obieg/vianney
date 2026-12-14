@@ -2,9 +2,19 @@
 //
 // json3 shape (auto-generated captions): {events:[{tStartMs, dDurationMs, segs:[{utf8, tOffsetMs}]}]}
 // Auto-generated captions carry a start offset per word; manual captions usually do not, so their
-// words are spread over the event's duration by character count (flagged as approximate).
+// words are spread over the event's duration by character count. The real word can sit anywhere in its line, so such a word carries
+// a `slack`: the seconds that a mute or a skip is widened by on each side (see SLACK).
 
 import { tokenize } from './text.js';
+
+/**
+ * How much a word with an estimated time is widened by, on each side: a share of the line it is in, between a floor and a ceiling.
+ * [choice, not measured: a word placed by its letters can be off by as much as the speaker's pace and pauses; a share of the line with a floor and a ceiling
+ * keeps a long line from being muted whole. To be tuned on real manual captions where the time of a word is known; a signed-out test browser does not get any,
+ * YouTube answers its caption request with an empty body there.]
+ */
+export const SLACK = { fraction: 0.15, min: 0.25, max: 0.6 };
+export const slackFor = (lineSeconds) => Math.min(SLACK.max, Math.max(SLACK.min, SLACK.fraction * lineSeconds));
 
 /**
  * @returns {{tokens: {raw:string,t:string,start:number,end:number}[], approx: boolean, events: number}}
@@ -22,7 +32,7 @@ export function parseJson3(input) {
     ev.segs.forEach((seg) => {
       const parts = tokenize(seg.utf8 || '');
       parts.forEach((p, i) => {
-        words.push({ raw: p.raw, t: p.t, start: i === 0 && seg.tOffsetMs != null ? evStart + seg.tOffsetMs / 1000 : null });
+        words.push({ raw: p.raw, t: p.t, start: i === 0 && seg.tOffsetMs != null ? evStart + seg.tOffsetMs / 1000 : null, estimated: false });
       });
     });
     if (!words.length) continue;
@@ -41,14 +51,17 @@ export function parseJson3(input) {
       let acc = words[prevIdx].raw.length;
       for (let k = i; k < j; k++) {
         words[k].start = from + ((to - from) * acc) / span;
+        words[k].estimated = true;
         acc += words[k].raw.length;
       }
       approx = true;
       i = j;
     }
+    const slack = slackFor(evEnd - evStart);
     words.forEach((w, k) => {
       const next = k + 1 < words.length ? words[k + 1].start : Math.max(evEnd, w.start + 0.3);
-      tokens.push({ raw: w.raw, t: w.t, start: w.start, end: Math.max(next, w.start + 0.05) });
+      const guessed = w.estimated || (k + 1 < words.length && words[k + 1].estimated); // a word ends where the next one starts
+      tokens.push({ raw: w.raw, t: w.t, start: w.start, end: Math.max(next, w.start + 0.05), slack: guessed ? slack : 0 });
     });
   }
   return { tokens, approx, events };
@@ -56,12 +69,12 @@ export function parseJson3(input) {
 
 /**
  * Turn decisions (see Engine.evaluateSubtitles) into sorted, merged spans in seconds.
- * @param {{action:string,start?:number,end?:number,ruleId?:string,p?:number,text?:string}[]} decisions
+ * @param {{action:string,start?:number,end?:number,slack?:number,ruleId?:string,p?:number,text?:string}[]} decisions
  */
 export function buildSpans(decisions, { pre = 0.12, post = 0.18 } = {}) {
   const raw = decisions
     .filter((d) => typeof d.start === 'number' && typeof d.end === 'number')
-    .map((d) => ({ action: d.action, start: Math.max(0, d.start - pre), end: d.end + post, rules: [d.ruleId], text: d.text }))
+    .map((d) => ({ action: d.action, start: Math.max(0, d.start - pre - (d.slack || 0)), end: d.end + post + (d.slack || 0), rules: [d.ruleId], text: d.text }))
     .sort((a, b) => a.start - b.start);
   const out = [];
   for (const s of raw) {

@@ -1,25 +1,25 @@
-0.75 | body language expert
-0.50 | body language
-0.50 | /\bis (he|she|they) (lying|guilty|hiding something|faking|innocent)\b/
-0.50 | did he do it
-0.50 | did she do it
-0.50 | guilty or innocent
-0.50 | /\bsomething('?s| is) off\b/
-0.50 | /\bdoes(n'?t| not) add up\b/
-0.50 | /\bwhat (is|are) (he|she|they) hiding\b/
-0.50 | hiding something
-0.50 | red flag*
-0.50 | suspicious
-0.50 | my theory
-0.50 | speculat*
-0.50 | /\bi think (he|she|they)\b/
-0.50 | armchair
-0.50 | psychoanaly*
-0.50 | fake smile
-0.15 | suspect*
-0.15 | narcissist*
-0.15 | sociopath*
-0.15 | psychopath*
-0.15 | guilty
-0.15 | lying
-0.15 | secretly
+0.75 | b64:Ym9keSBsYW5ndWFnZSBleHBlcnQ=
+0.50 | b64:Ym9keSBsYW5ndWFnZQ==
+0.50 | b64:L1xiaXMgKGhlfHNoZXx0aGV5KSAobHlpbmd8Z3VpbHR5fGhpZGluZyBzb21ldGhpbmd8ZmFraW5nfGlubm9jZW50KVxiLw==
+0.50 | b64:ZGlkIGhlIGRvIGl0
+0.50 | b64:ZGlkIHNoZSBkbyBpdA==
+0.50 | b64:Z3VpbHR5IG9yIGlubm9jZW50
+0.50 | b64:L1xic29tZXRoaW5nKCc/c3wgaXMpIG9mZlxiLw==
+0.50 | b64:L1xiZG9lcyhuJz90fCBub3QpIGFkZCB1cFxiLw==
+0.50 | b64:L1xid2hhdCAoaXN8YXJlKSAoaGV8c2hlfHRoZXkpIGhpZGluZ1xiLw==
+0.50 | b64:aGlkaW5nIHNvbWV0aGluZw==
+0.50 | b64:cmVkIGZsYWcq
+0.50 | b64:c3VzcGljaW91cw==
+0.50 | b64:bXkgdGhlb3J5
+0.50 | b64:c3BlY3VsYXQq
+0.50 | b64:L1xiaSB0aGluayAoaGV8c2hlfHRoZXkpXGIv
+0.50 | b64:YXJtY2hhaXI=
+0.50 | b64:cHN5Y2hvYW5hbHkq
+0.50 | b64:ZmFrZSBzbWlsZQ==
+0.15 | b64:c3VzcGVjdCo=
+0.15 | b64:bmFyY2lzc2lzdCo=
+0.15 | b64:c29jaW9wYXRoKg==
+0.15 | b64:cHN5Y2hvcGF0aCo=
+0.15 | b64:Z3VpbHR5
+0.15 | b64:bHlpbmc=
+0.15 | b64:c2VjcmV0bHk=

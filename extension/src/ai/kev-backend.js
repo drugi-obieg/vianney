@@ -59,7 +59,7 @@ export async function ensureDocument() {
     creating = chrome.offscreen.createDocument({
       url: OFFSCREEN_URL,
       reasons: ['WORKERS'],
-      justification: 'Holds the on-device model that answers the rules\' questions, and the worker that downloads its files. Nothing is sent anywhere.',
+      justification: 'Holds the on-device models (the one that answers the rules\' questions, and the picture classifiers) and the worker that downloads their files. Nothing is sent anywhere.',
     }).finally(() => { creating = null; });
   }
   await creating;
@@ -95,7 +95,7 @@ async function sendToDocument(msg, { timeoutMs = 15000 } = {}) {
   }
 }
 
-async function callDocument(op, extra = {}, { create = true, timeoutMs } = {}) {
+export async function callDocument(op, extra = {}, { create = true, timeoutMs } = {}) {
   if (!OFFSCREEN) {
     if (create) await pageHost(); else if (!host) return null;
     return host.handle({ op, ...extra });
@@ -105,8 +105,27 @@ async function callDocument(op, extra = {}, { create = true, timeoutMs } = {}) {
   return sendToDocument({ op, ...extra }, { timeoutMs });
 }
 
+/** Is the picture side of the document busy: a download, or a model in memory? (`pic` is what the document's status says about it.) */
+export function picActive(pic) {
+  if (!pic) return false;
+  const phase = pic.job && pic.job.phase;
+  const state = pic.runtime && pic.runtime.state;
+  return phase === 'downloading' || phase === 'checking' || state === 'loading' || state === 'ready';
+}
+
+/** Close the document if neither model is in use. A download or a loaded model keeps it. */
+export async function closeIfIdle() {
+  const doc = await documentStatus();
+  if (doc) {
+    const phase = doc.job && doc.job.phase;
+    const state = doc.runtime && doc.runtime.state;
+    if (phase === 'downloading' || phase === 'checking' || state === 'loading' || picActive(doc.pic)) return false;
+  }
+  return closeDocument();
+}
+
 /** What the offscreen document says about the job and the runtime, or null when there is no such document. */
-async function documentStatus() {
+export async function documentStatus() {
   try {
     return await callDocument('status', {}, { create: false, timeoutMs: 1500 });
   } catch (e) {
@@ -199,7 +218,7 @@ export async function cancel() {
 export async function remove() {
   forget();
   try { await callDocument('prepare-delete', {}, { create: false, timeoutMs: 5000 }); } catch (e) { /* the document is gone: nothing holds a file */ }
-  await closeDocument();
+  await closeIfIdle();                // the picture models may still need the page
   const removed = await removeAll();
   forget();
   return { ok: true, removed };

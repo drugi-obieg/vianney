@@ -6,18 +6,18 @@
 # A name at 0.95 is a pattern that stands down to the plain 0.75 line under it (the model decides) when a word of a street, a school, a hotel, a station or the like stands next to it (Rue Voltaire, Hotel Victor Hugo): the guard is looked at only after the name has matched.
 # No title is translated: a title appears only as the Index prints it. A name or a title that is also a place, a cathedral or an everyday word is not a cue (see rules.md).
 # @ Denizart-Rivail, Hippolyte-Léon
-0.75 | allan kardec*
-0.75 | kardec*
-0.75 | denizart rivail*
-0.75 | le livre des esprits
-0.75 | le livre des mediums
-0.75 | le spiritisme a sa plus simple expression
+0.75 | b64:YWxsYW4ga2FyZGVjKg==
+0.75 | b64:a2FyZGVjKg==
+0.75 | b64:ZGVuaXphcnQgcml2YWlsKg==
+0.75 | b64:bGUgbGl2cmUgZGVzIGVzcHJpdHM=
+0.75 | b64:bGUgbGl2cmUgZGVzIG1lZGl1bXM=
+0.75 | b64:bGUgc3Bpcml0aXNtZSBhIHNhIHBsdXMgc2ltcGxlIGV4cHJlc3Npb24=
 # @ Guldenstubbe, Louis de
-0.75 | guldenstubbe*
+0.75 | b64:Z3VsZGVuc3R1YmJlKg==
 # @ Cahagnet, Louis-Alphonse
-0.75 | louis alphonse cahagnet*
-0.75 | cahagnet*
+0.75 | b64:bG91aXMgYWxwaG9uc2UgY2FoYWduZXQq
+0.75 | b64:Y2FoYWduZXQq
 # @ (without the author’s name)
-0.75 | revue spirite
-0.75 | revue spiritualiste
-0.75 | le magnetiseur spiritualiste
+0.75 | b64:cmV2dWUgc3Bpcml0ZQ==
+0.75 | b64:cmV2dWUgc3Bpcml0dWFsaXN0ZQ==
+0.75 | b64:bGUgbWFnbmV0aXNldXIgc3Bpcml0dWFsaXN0ZQ==

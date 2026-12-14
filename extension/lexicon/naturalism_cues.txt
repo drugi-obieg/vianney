@@ -1,38 +1,38 @@
 # Naturalism and rationalism: the claim that nature or matter is all there is, or that science rules out God, miracles or the soul.
 # A choice of the rule author (2026-11-26), see rules.md. 0.95 = a flat claim; 0.75 = a topic word that a Catholic reply or a philosophy talk also uses;
 # 0.50 = a broader word; 0.15 = an ambiguous bare word. No names of persons, no derogatory names.
-0.95 | /\bthere is no (?:such thing as )?(?:the )?(?:supernatural|soul|afterlife|spirit world)\b/
-0.95 | /\b(?:the )?(?:supernatural|soul|spirit world) (?:does not|doesn'?t) exist\b/
-0.95 | /\b(?:the )?soul is (?:a|an) (?:myth|illusion|fiction|fairy ?tale)\b/
-0.95 | /\b(?:nature|matter|the universe|the physical world|physical reality) is (?:all|everything) (?:there is|that exists)\b/
-0.95 | /\bnothing (?:exists )?(?:but|except|beyond) (?:matter|nature|the physical|the material)\b/
-0.95 | /\bmiracles (?:are|is) (?:impossible|a myth|myths|fake|fiction|nonsense|not real)\b/
-0.95 | /\bmiracles (?:do not|don'?t|never) (?:happen|exist|occur)\b/
-0.95 | /(?<!\b(?:has|have|had|did|can|could) )\bscience (?:has )?(?:disproved|disproves|disproven|refuted|refutes|debunked|debunks) (?:god|religion|the soul|miracles|the bible|faith)\b/
-0.95 | /\bjesus (?:never existed|did not exist|didn'?t exist|is a myth|was a myth)\b/
-0.95 | /\bthe resurrection (?:is|was) (?:a )?(?:myth|legend|hoax|fiction|fake|fairy ?tale)\b/
-0.75 | scientism
-0.75 | secular humanis*
-0.75 | methodological naturalism
-0.75 | philosophical naturalism
-0.75 | metaphysical naturalism
-0.75 | scientific materialism
-0.75 | naturalistic worldview
-0.75 | no supernatural
-0.75 | /\bscience (?:vs|versus|v|or) (?:god|religion|faith)\b/
-0.75 | /\bdisprov(?:e|es|ed|ing) (?:god|miracles|the soul|the resurrection)\b/
-0.75 | /\bmiracles (?:debunked|disproved|explained away)\b/
-0.75 | /\b(?:debunking|debunked|debunks) miracles\b/
-0.50 | humanis*
-0.50 | naturalism
-0.50 | materialis*
-0.50 | physicalism
-0.50 | rationalism
-0.50 | rationalist*
-0.50 | freethought
-0.50 | freethinker*
-0.50 | free thinker*
-0.50 | god of the gaps
-0.15 | skeptic*
-0.15 | sceptic*
-0.15 | secular*
+0.95 | b64:L1xidGhlcmUgaXMgbm8gKD86c3VjaCB0aGluZyBhcyApPyg/OnRoZSApPyg/OnN1cGVybmF0dXJhbHxzb3VsfGFmdGVybGlmZXxzcGlyaXQgd29ybGQpXGIv
+0.95 | b64:L1xiKD86dGhlICk/KD86c3VwZXJuYXR1cmFsfHNvdWx8c3Bpcml0IHdvcmxkKSAoPzpkb2VzIG5vdHxkb2Vzbic/dCkgZXhpc3RcYi8=
+0.95 | b64:L1xiKD86dGhlICk/c291bCBpcyAoPzphfGFuKSAoPzpteXRofGlsbHVzaW9ufGZpY3Rpb258ZmFpcnkgP3RhbGUpXGIv
+0.95 | b64:L1xiKD86bmF0dXJlfG1hdHRlcnx0aGUgdW5pdmVyc2V8dGhlIHBoeXNpY2FsIHdvcmxkfHBoeXNpY2FsIHJlYWxpdHkpIGlzICg/OmFsbHxldmVyeXRoaW5nKSAoPzp0aGVyZSBpc3x0aGF0IGV4aXN0cylcYi8=
+0.95 | b64:L1xibm90aGluZyAoPzpleGlzdHMgKT8oPzpidXR8ZXhjZXB0fGJleW9uZCkgKD86bWF0dGVyfG5hdHVyZXx0aGUgcGh5c2ljYWx8dGhlIG1hdGVyaWFsKVxiLw==
+0.95 | b64:L1xibWlyYWNsZXMgKD86YXJlfGlzKSAoPzppbXBvc3NpYmxlfGEgbXl0aHxteXRoc3xmYWtlfGZpY3Rpb258bm9uc2Vuc2V8bm90IHJlYWwpXGIv
+0.95 | b64:L1xibWlyYWNsZXMgKD86ZG8gbm90fGRvbic/dHxuZXZlcikgKD86aGFwcGVufGV4aXN0fG9jY3VyKVxiLw==
+0.95 | b64:Lyg/PCFcYig/Omhhc3xoYXZlfGhhZHxkaWR8Y2FufGNvdWxkKSApXGJzY2llbmNlICg/OmhhcyApPyg/OmRpc3Byb3ZlZHxkaXNwcm92ZXN8ZGlzcHJvdmVufHJlZnV0ZWR8cmVmdXRlc3xkZWJ1bmtlZHxkZWJ1bmtzKSAoPzpnb2R8cmVsaWdpb258dGhlIHNvdWx8bWlyYWNsZXN8dGhlIGJpYmxlfGZhaXRoKVxiLw==
+0.95 | b64:L1xiamVzdXMgKD86bmV2ZXIgZXhpc3RlZHxkaWQgbm90IGV4aXN0fGRpZG4nP3QgZXhpc3R8aXMgYSBteXRofHdhcyBhIG15dGgpXGIv
+0.95 | b64:L1xidGhlIHJlc3VycmVjdGlvbiAoPzppc3x3YXMpICg/OmEgKT8oPzpteXRofGxlZ2VuZHxob2F4fGZpY3Rpb258ZmFrZXxmYWlyeSA/dGFsZSlcYi8=
+0.75 | b64:c2NpZW50aXNt
+0.75 | b64:c2VjdWxhciBodW1hbmlzKg==
+0.75 | b64:bWV0aG9kb2xvZ2ljYWwgbmF0dXJhbGlzbQ==
+0.75 | b64:cGhpbG9zb3BoaWNhbCBuYXR1cmFsaXNt
+0.75 | b64:bWV0YXBoeXNpY2FsIG5hdHVyYWxpc20=
+0.75 | b64:c2NpZW50aWZpYyBtYXRlcmlhbGlzbQ==
+0.75 | b64:bmF0dXJhbGlzdGljIHdvcmxkdmlldw==
+0.75 | b64:bm8gc3VwZXJuYXR1cmFs
+0.75 | b64:L1xic2NpZW5jZSAoPzp2c3x2ZXJzdXN8dnxvcikgKD86Z29kfHJlbGlnaW9ufGZhaXRoKVxiLw==
+0.75 | b64:L1xiZGlzcHJvdig/OmV8ZXN8ZWR8aW5nKSAoPzpnb2R8bWlyYWNsZXN8dGhlIHNvdWx8dGhlIHJlc3VycmVjdGlvbilcYi8=
+0.75 | b64:L1xibWlyYWNsZXMgKD86ZGVidW5rZWR8ZGlzcHJvdmVkfGV4cGxhaW5lZCBhd2F5KVxiLw==
+0.75 | b64:L1xiKD86ZGVidW5raW5nfGRlYnVua2VkfGRlYnVua3MpIG1pcmFjbGVzXGIv
+0.50 | b64:aHVtYW5pcyo=
+0.50 | b64:bmF0dXJhbGlzbQ==
+0.50 | b64:bWF0ZXJpYWxpcyo=
+0.50 | b64:cGh5c2ljYWxpc20=
+0.50 | b64:cmF0aW9uYWxpc20=
+0.50 | b64:cmF0aW9uYWxpc3Qq
+0.50 | b64:ZnJlZXRob3VnaHQ=
+0.50 | b64:ZnJlZXRoaW5rZXIq
+0.50 | b64:ZnJlZSB0aGlua2VyKg==
+0.50 | b64:Z29kIG9mIHRoZSBnYXBz
+0.15 | b64:c2tlcHRpYyo=
+0.15 | b64:c2NlcHRpYyo=
+0.15 | b64:c2VjdWxhcio=

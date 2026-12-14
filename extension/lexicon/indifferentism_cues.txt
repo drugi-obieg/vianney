@@ -1,33 +1,33 @@
 # Indifferentism: the claim that all religions are equally true, or that it does not matter which religion one follows.
 # A choice of the rule author (2026-11-26), see rules.md. The 0.95 entries match only the flat statement, so the question form ("Are all religions the same?")
 # and the denial ("not all religions are the same") are spared. 0.75 = a topic word that a Catholic reply also uses; 0.50 = broader; 0.15 = ambiguous.
-0.95 | /(?<!\bnot )\ball (?:the )?(?:religions|faiths) (?:are|were) (?:the same|equal|equally (?:true|valid|good|right)|one|true|valid)\b/
-0.95 | /\bevery religion is (?:true|valid|equal|the same|right|good)\b/
-0.95 | /\bno religion is (?:better|truer|superior|more true)\b/
-0.95 | /\bit (?:does not|doesn'?t) (?:really )?matter (?:what|which) (?:religion|faith|god|you believe|we believe|one believes)\b/
-0.95 | /\b(?:any|whatever) religion (?:will do|is fine|is good|is as good as any other)\b/
-0.75 | /\ball (?:religions|faiths|paths|roads|ways) (?:lead|point|go|climb) to (?:god|heaven|the same|one|truth|enlightenment)\b/
-0.75 | /\b(?:one god many paths|many paths to god|many ways to god|many roads to god|many paths one god)\b/
-0.75 | /\bthe same god (?:by|with|under) (?:different|many) names\b/
-0.75 | /\b(?:we all|all religions|everyone|all people) worships? the same god\b/
-0.75 | /\ball religions? (?:teach|say|preach) the same\b/
-0.75 | spiritual but not religious
-0.75 | religious pluralism
-0.75 | religious relativism
-0.75 | unitarian universalis*
-0.75 | /\b(?:choose|make|build|create|design|pick) your own religion\b/
-0.75 | /\breligion (?:does not|doesn'?t|really doesn'?t) matter\b/
-0.50 | interfaith
-0.50 | inter faith
-0.50 | interreligious
-0.50 | inter religious
-0.50 | multifaith
-0.50 | multi faith
-0.50 | all religions
-0.50 | universalism
-0.50 | perennial philosophy
-0.50 | comparative religion*
-0.15 | coexist
-0.15 | world religions
-0.15 | relativism
-0.15 | pluralism
+0.95 | b64:Lyg/PCFcYm5vdCApXGJhbGwgKD86dGhlICk/KD86cmVsaWdpb25zfGZhaXRocykgKD86YXJlfHdlcmUpICg/OnRoZSBzYW1lfGVxdWFsfGVxdWFsbHkgKD86dHJ1ZXx2YWxpZHxnb29kfHJpZ2h0KXxvbmV8dHJ1ZXx2YWxpZClcYi8=
+0.95 | b64:L1xiZXZlcnkgcmVsaWdpb24gaXMgKD86dHJ1ZXx2YWxpZHxlcXVhbHx0aGUgc2FtZXxyaWdodHxnb29kKVxiLw==
+0.95 | b64:L1xibm8gcmVsaWdpb24gaXMgKD86YmV0dGVyfHRydWVyfHN1cGVyaW9yfG1vcmUgdHJ1ZSlcYi8=
+0.95 | b64:L1xiaXQgKD86ZG9lcyBub3R8ZG9lc24nP3QpICg/OnJlYWxseSApP21hdHRlciAoPzp3aGF0fHdoaWNoKSAoPzpyZWxpZ2lvbnxmYWl0aHxnb2R8eW91IGJlbGlldmV8d2UgYmVsaWV2ZXxvbmUgYmVsaWV2ZXMpXGIv
+0.95 | b64:L1xiKD86YW55fHdoYXRldmVyKSByZWxpZ2lvbiAoPzp3aWxsIGRvfGlzIGZpbmV8aXMgZ29vZHxpcyBhcyBnb29kIGFzIGFueSBvdGhlcilcYi8=
+0.75 | b64:L1xiYWxsICg/OnJlbGlnaW9uc3xmYWl0aHN8cGF0aHN8cm9hZHN8d2F5cykgKD86bGVhZHxwb2ludHxnb3xjbGltYikgdG8gKD86Z29kfGhlYXZlbnx0aGUgc2FtZXxvbmV8dHJ1dGh8ZW5saWdodGVubWVudClcYi8=
+0.75 | b64:L1xiKD86b25lIGdvZCBtYW55IHBhdGhzfG1hbnkgcGF0aHMgdG8gZ29kfG1hbnkgd2F5cyB0byBnb2R8bWFueSByb2FkcyB0byBnb2R8bWFueSBwYXRocyBvbmUgZ29kKVxiLw==
+0.75 | b64:L1xidGhlIHNhbWUgZ29kICg/OmJ5fHdpdGh8dW5kZXIpICg/OmRpZmZlcmVudHxtYW55KSBuYW1lc1xiLw==
+0.75 | b64:L1xiKD86d2UgYWxsfGFsbCByZWxpZ2lvbnN8ZXZlcnlvbmV8YWxsIHBlb3BsZSkgd29yc2hpcHM/IHRoZSBzYW1lIGdvZFxiLw==
+0.75 | b64:L1xiYWxsIHJlbGlnaW9ucz8gKD86dGVhY2h8c2F5fHByZWFjaCkgdGhlIHNhbWVcYi8=
+0.75 | b64:c3Bpcml0dWFsIGJ1dCBub3QgcmVsaWdpb3Vz
+0.75 | b64:cmVsaWdpb3VzIHBsdXJhbGlzbQ==
+0.75 | b64:cmVsaWdpb3VzIHJlbGF0aXZpc20=
+0.75 | b64:dW5pdGFyaWFuIHVuaXZlcnNhbGlzKg==
+0.75 | b64:L1xiKD86Y2hvb3NlfG1ha2V8YnVpbGR8Y3JlYXRlfGRlc2lnbnxwaWNrKSB5b3VyIG93biByZWxpZ2lvblxiLw==
+0.75 | b64:L1xicmVsaWdpb24gKD86ZG9lcyBub3R8ZG9lc24nP3R8cmVhbGx5IGRvZXNuJz90KSBtYXR0ZXJcYi8=
+0.50 | b64:aW50ZXJmYWl0aA==
+0.50 | b64:aW50ZXIgZmFpdGg=
+0.50 | b64:aW50ZXJyZWxpZ2lvdXM=
+0.50 | b64:aW50ZXIgcmVsaWdpb3Vz
+0.50 | b64:bXVsdGlmYWl0aA==
+0.50 | b64:bXVsdGkgZmFpdGg=
+0.50 | b64:YWxsIHJlbGlnaW9ucw==
+0.50 | b64:dW5pdmVyc2FsaXNt
+0.50 | b64:cGVyZW5uaWFsIHBoaWxvc29waHk=
+0.50 | b64:Y29tcGFyYXRpdmUgcmVsaWdpb24q
+0.15 | b64:Y29leGlzdA==
+0.15 | b64:d29ybGQgcmVsaWdpb25z
+0.15 | b64:cmVsYXRpdmlzbQ==
+0.15 | b64:cGx1cmFsaXNt

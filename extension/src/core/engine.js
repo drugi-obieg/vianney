@@ -15,6 +15,7 @@ import { makeMatcher, maxWeight } from './lexicon.js';
 import { flagAtFor, uncertainFloor, isFlagged, VETO_BELOW, SPARE_DROP } from './sensitivity.js';
 import { withExamples } from './shots.js';
 import { ACTIONS } from './rules.js';
+import { PROMPT_MODEL, modelSetting, offers } from './picmodels.js';
 
 const SEVERITY = { hide: 5, blank: 4, 'warn-overlay': 4, 'pause-overlay': 4, 'skip-segment': 4, blackout: 3.5, blur: 3, 'mute-next': 3, 'mute-word': 3, 'censor-caption': 2, dim: 2, label: 1 };
 
@@ -60,8 +61,19 @@ export class Engine {
     return o === undefined ? rule.enabled : !!o;
   }
 
+  /**
+   * The picture model that answers the thumbnail rules: Chrome's own model (PROMPT_MODEL, the default) or one of the classifiers of core/picmodels.js.
+   * Whichever it is, only its rules run: the rules with `ask` lines for Chrome's model, the rules with `classifier:` for a classifier that offers their category.
+   */
+  mediaModel() {
+    return modelSetting(this.settings);
+  }
+
   rulesFor(surface) {
-    return this.rules.filter((r) => r.where.includes(surface) && this.isEnabled(r));
+    const rules = this.rules.filter((r) => r.where.includes(surface) && this.isEnabled(r));
+    if (surface !== 'thumbnail') return rules;
+    const model = this.mediaModel();
+    return model === PROMPT_MODEL ? rules.filter((r) => r.asks.length) : rules.filter((r) => r.classifier && offers(model, r.classifier));
   }
 
   textFor(item, surface) {
@@ -175,22 +187,35 @@ export class Engine {
     return !!this.backend && !!(this.backend.mediaEnabled && this.backend.mediaEnabled[kind]);
   }
 
-  /** Ask the model one question about a picture or a piece of sound. */
+  /** Ask the model one question about a picture or a piece of sound; for a classifier, ask it for the score of the rule's category. */
   async askMedia(rule, surface, item) {
     const kind = surface === 'thumbnail' ? 'image' : 'audio';
-    const key = `${surface}|${item.id}|${item.window === undefined ? '' : item.window}|${rule.id}`;
+    const model = surface === 'thumbnail' ? this.mediaModel() : PROMPT_MODEL;
+    const key = `${surface}|${item.id}|${item.window === undefined ? '' : item.window}|${rule.id}|${model}`;
     if (this.cache.has(key)) return this.cache.get(key);
     let best = null;
     let error = null;
-    for (const q of rule.asks) {
+    const votes = (this.settings.media && this.settings.media.votes) || 2;
+    if (model !== PROMPT_MODEL) {
       let r;
       try {
-        r = await this.backend.askMedia(kind, q.question, item.media, { votes: (this.settings.media && this.settings.media.votes) || 2 });
+        r = await this.backend.askMedia(kind, '', item.media, { votes, classifier: { model, category: rule.classifier } });
       } catch (e) {
         r = { p: null, error: String((e && e.name) || e) };
       }
-      if (r && typeof r.p === 'number') best = best === null ? r.p : Math.max(best, r.p);
+      if (r && typeof r.p === 'number') best = r.p;
       else if (r && r.error) error = r.error;
+    } else {
+      for (const q of rule.asks) {
+        let r;
+        try {
+          r = await this.backend.askMedia(kind, q.question, item.media, { votes });
+        } catch (e) {
+          r = { p: null, error: String((e && e.name) || e) };
+        }
+        if (r && typeof r.p === 'number') best = best === null ? r.p : Math.max(best, r.p);
+        else if (r && r.error) error = r.error;
+      }
     }
     const out = best === null ? { p: null, error: error || 'unavailable' } : { p: best };
     if (best !== null && item.window === undefined) this.cache.set(key, out); // pictures are cached; sound windows are not repeated
@@ -208,7 +233,7 @@ export class Engine {
     let p = 0;
     let via = 'none';
     let modelError = null;
-    if (typeof m.p === 'number') { p = m.p; via = 'model'; }
+    if (typeof m.p === 'number') { p = m.p; via = surface === 'thumbnail' && this.mediaModel() !== PROMPT_MODEL ? 'classifier' : 'model'; }
     else if (m.error === 'NotReadableError' && rule.refusal === 'flag' && !(this.settings.media && this.settings.media.refusalIsFlag === false)) { p = 1; via = 'refusal'; }
     else modelError = m.error;
     return { ...base, p, flagged: isFlagged(p, flagAt), uncertain: p > 0 && p < flagAt && p >= low - 1e-9, via, modelError };
@@ -228,9 +253,12 @@ export class Engine {
       results.push(r);
     }
     const flagged = results.filter((r) => r.flagged).sort((a, b) => b.p - a.p);
+    // a classifier gives a probability for every picture (never exactly 0): only the scores that count are kept for the log: flagged, or at least half the level
+    // of the rule (so that the Activity list shows what was close; the uncertain band of the text rules would be the whole range at a level of 0.20)
     const ps = {};
-    for (const r of results) if (r.p > 0) ps[r.ruleId] = r.p;
-    return { surface, results, flagged, ps, action: strongestAction(flagged.map((r) => r.action)), top: flagged[0] || null };
+    for (const r of results) if (r.p > 0 && (r.via !== 'classifier' || r.flagged || r.p >= r.flagAt / 2 - 1e-9)) ps[r.ruleId] = r.p;
+    const model = surface === 'thumbnail' ? this.mediaModel() : null;
+    return { surface, results, flagged, ps, action: strongestAction(flagged.map((r) => r.action)), top: flagged[0] || null, model: model === PROMPT_MODEL ? null : model };
   }
 
   /**
@@ -317,7 +345,7 @@ export class Engine {
 
   /**
    * Evaluate caption tokens (with start/end seconds). Returns one decision per lexicon hit that flags.
-   * @param {{raw:string,t:string,start?:number,end?:number}[]} tokens
+   * @param {{raw:string,t:string,start?:number,end?:number,slack?:number}[]} tokens
    */
   async evaluateSubtitles(tokens, { context = 24, maxModelCalls = 40 } = {}) {
     const decisions = [];
@@ -349,7 +377,7 @@ export class Engine {
           ruleId: rule.id, title: rule.name, action, p, flagAt, via,
           from: h.from, to: h.to, entry: h.entry,
           text: tokens.slice(h.from, h.to + 1).map((t) => t.raw).join(' '),
-          start: first && first.start, end: last && last.end,
+          start: first && first.start, end: last && last.end, slack: Math.max((first && first.slack) || 0, (last && last.slack) || 0),
         });
       }
     }

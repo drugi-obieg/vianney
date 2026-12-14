@@ -87,7 +87,13 @@ test('the site serves the add-on as an add-on, and the install page offers it on
   const install = read('install.html');
   const block = install.slice(install.indexOf('{%- if site.data.release.firefox %}'), install.indexOf('{%- endif %}', install.indexOf('{%- if site.data.release.firefox %}')));
   assert.ok(block.includes('Add to Firefox') && block.includes("site.data.release.firefox.file"));
-  assert.equal((install.match(/Firefox/g) || []).length, (block.match(/Firefox/g) || []).length, 'Firefox is named only inside that block');
+  const desktop = install.slice(install.indexOf('data-for="desktop"'), install.indexOf('data-for="android"'));
+  assert.equal((desktop.match(/Firefox/g) || []).length, (block.match(/Firefox/g) || []).length, 'on a computer, Firefox is named only inside that block');
+  const android = install.slice(install.indexOf('data-for="android"'), install.indexOf('data-for="ios"'));
+  const offered = android.slice(android.indexOf('{%- if site.data.release.firefox %}'), android.indexOf('{%- else %}'));
+  assert.ok(offered.includes('Add to Firefox') && offered.includes('site.data.release.firefox.file'), 'on Android the button is inside the condition too');
+  assert.equal((android.match(/Add to Firefox/g) || []).length, 1, 'and there is no other button');
+  assert.ok(!install.slice(install.indexOf('data-for="ios"')).includes('Firefox'), 'the iPhone block does not mention Firefox');
 });
 
 test('the signing script ends by putting the file on the site, and says what to commit', () => {

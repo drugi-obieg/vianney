@@ -1,28 +1,28 @@
-0.95 | mukbang
-0.75 | eating challenge*
-0.75 | food challenge*
-0.75 | eating contest*
-0.75 | /\bhot dog eating\b/
-0.75 | all you can eat
-0.75 | binge eating
-0.75 | cheat day
-0.50 | /\b\d{1,2},\d{3} calories?\b/
-0.50 | giant burger*
-0.50 | huge portion*
-0.50 | massive portion*
-0.50 | stuffed myself
-0.50 | stuff myself
-0.50 | pig out
-0.50 | pigging out
-0.50 | overeat*
-0.50 | extreme eating
-0.50 | eat everything
-0.50 | /\beat(ing)? (the )?(whole|entire)\b/
-0.50 | /\b(24|48) hours? (of )?eating\b/
-0.50 | buffet
-0.15 | challenge
-0.15 | feast
-0.15 | gorge*
-0.15 | binge
-0.15 | calories
-0.15 | portion*
+0.95 | b64:bXVrYmFuZw==
+0.75 | b64:ZWF0aW5nIGNoYWxsZW5nZSo=
+0.75 | b64:Zm9vZCBjaGFsbGVuZ2Uq
+0.75 | b64:ZWF0aW5nIGNvbnRlc3Qq
+0.75 | b64:L1xiaG90IGRvZyBlYXRpbmdcYi8=
+0.75 | b64:YWxsIHlvdSBjYW4gZWF0
+0.75 | b64:YmluZ2UgZWF0aW5n
+0.75 | b64:Y2hlYXQgZGF5
+0.50 | b64:L1xiXGR7MSwyfSxcZHszfSBjYWxvcmllcz9cYi8=
+0.50 | b64:Z2lhbnQgYnVyZ2VyKg==
+0.50 | b64:aHVnZSBwb3J0aW9uKg==
+0.50 | b64:bWFzc2l2ZSBwb3J0aW9uKg==
+0.50 | b64:c3R1ZmZlZCBteXNlbGY=
+0.50 | b64:c3R1ZmYgbXlzZWxm
+0.50 | b64:cGlnIG91dA==
+0.50 | b64:cGlnZ2luZyBvdXQ=
+0.50 | b64:b3ZlcmVhdCo=
+0.50 | b64:ZXh0cmVtZSBlYXRpbmc=
+0.50 | b64:ZWF0IGV2ZXJ5dGhpbmc=
+0.50 | b64:L1xiZWF0KGluZyk/ICh0aGUgKT8od2hvbGV8ZW50aXJlKVxiLw==
+0.50 | b64:L1xiKDI0fDQ4KSBob3Vycz8gKG9mICk/ZWF0aW5nXGIv
+0.50 | b64:YnVmZmV0
+0.15 | b64:Y2hhbGxlbmdl
+0.15 | b64:ZmVhc3Q=
+0.15 | b64:Z29yZ2Uq
+0.15 | b64:YmluZ2U=
+0.15 | b64:Y2Fsb3JpZXM=
+0.15 | b64:cG9ydGlvbio=

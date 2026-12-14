@@ -1,36 +1,36 @@
-0.75 | god hates me
-0.75 | god has abandoned me
-0.75 | god abandoned me
-0.75 | god has forsaken me
-0.75 | god forsook me
-0.75 | /\bgod (doesn'?t|does not|didn'?t|did not) (care|love me|listen|hear me)\b/
-0.75 | i hate god
-0.75 | hate god
-0.75 | curse god
-0.75 | cursed god
-0.75 | cursing god
-0.75 | to hell with god
-0.75 | screw god
-0.75 | damn god
-0.75 | down with god
-0.50 | god is cruel
-0.50 | god is unfair
-0.50 | god is unjust
-0.50 | god is punishing me
-0.50 | god has it in for me
-0.50 | /\b(done|finished|through) with god\b/
-0.50 | /\bi (don'?t|do not) believe in god (anymore|any more)\b/
-0.50 | i give up on god
-0.50 | where was god
-0.50 | where is god
-0.50 | where is your god
-0.50 | why would god let
-0.50 | why did god let
-0.50 | why does god allow
-0.50 | how could god allow
-0.50 | how can god allow
-0.50 | angry at god
-0.50 | mad at god
-0.50 | furious with god
-0.15 | blame god
-0.15 | blaming god
+0.75 | b64:Z29kIGhhdGVzIG1l
+0.75 | b64:Z29kIGhhcyBhYmFuZG9uZWQgbWU=
+0.75 | b64:Z29kIGFiYW5kb25lZCBtZQ==
+0.75 | b64:Z29kIGhhcyBmb3JzYWtlbiBtZQ==
+0.75 | b64:Z29kIGZvcnNvb2sgbWU=
+0.75 | b64:L1xiZ29kIChkb2Vzbic/dHxkb2VzIG5vdHxkaWRuJz90fGRpZCBub3QpIChjYXJlfGxvdmUgbWV8bGlzdGVufGhlYXIgbWUpXGIv
+0.75 | b64:aSBoYXRlIGdvZA==
+0.75 | b64:aGF0ZSBnb2Q=
+0.75 | b64:Y3Vyc2UgZ29k
+0.75 | b64:Y3Vyc2VkIGdvZA==
+0.75 | b64:Y3Vyc2luZyBnb2Q=
+0.75 | b64:dG8gaGVsbCB3aXRoIGdvZA==
+0.75 | b64:c2NyZXcgZ29k
+0.75 | b64:ZGFtbiBnb2Q=
+0.75 | b64:ZG93biB3aXRoIGdvZA==
+0.50 | b64:Z29kIGlzIGNydWVs
+0.50 | b64:Z29kIGlzIHVuZmFpcg==
+0.50 | b64:Z29kIGlzIHVuanVzdA==
+0.50 | b64:Z29kIGlzIHB1bmlzaGluZyBtZQ==
+0.50 | b64:Z29kIGhhcyBpdCBpbiBmb3IgbWU=
+0.50 | b64:L1xiKGRvbmV8ZmluaXNoZWR8dGhyb3VnaCkgd2l0aCBnb2RcYi8=
+0.50 | b64:L1xiaSAoZG9uJz90fGRvIG5vdCkgYmVsaWV2ZSBpbiBnb2QgKGFueW1vcmV8YW55IG1vcmUpXGIv
+0.50 | b64:aSBnaXZlIHVwIG9uIGdvZA==
+0.50 | b64:d2hlcmUgd2FzIGdvZA==
+0.50 | b64:d2hlcmUgaXMgZ29k
+0.50 | b64:d2hlcmUgaXMgeW91ciBnb2Q=
+0.50 | b64:d2h5IHdvdWxkIGdvZCBsZXQ=
+0.50 | b64:d2h5IGRpZCBnb2QgbGV0
+0.50 | b64:d2h5IGRvZXMgZ29kIGFsbG93
+0.50 | b64:aG93IGNvdWxkIGdvZCBhbGxvdw==
+0.50 | b64:aG93IGNhbiBnb2QgYWxsb3c=
+0.50 | b64:YW5ncnkgYXQgZ29k
+0.50 | b64:bWFkIGF0IGdvZA==
+0.50 | b64:ZnVyaW91cyB3aXRoIGdvZA==
+0.15 | b64:YmxhbWUgZ29k
+0.15 | b64:YmxhbWluZyBnb2Q=

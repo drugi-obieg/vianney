@@ -5,45 +5,45 @@
 #   Not a cue: the abbreviation "Rev." (it cannot be told from "rev up", "rev counter", "Rev. Fr." or a Bible reference once the text is lower-cased and the full stops are gone).
 # 0.75 = a denomination or doctrine word that Catholic replies, history and news also use (it waits for the on-device model, or for a lower slider).
 # 0.50 = a broader word; 0.15 = an ambiguous bare word. No names of persons (no reformers, no pastors, no preachers), no derogatory words.
-0.95 | /(?<!\b(?:parish|catholic|monsignor) )\bpastors?\b(?! (?:aeternus|bonus|angelicus|animarum|of souls|aleman|belga|australiano|vasco|catalan)\b)/
-0.95 | /(?<!\b(?:most|right|very) )\breverend\b(?! (?:mother|father|fr|sister|monsignor|canon|dom|abbot|abbess|archbishop|bishop|cardinal|priest|brother|prior|prioress|mgr|msgr)\b)/
-0.95 | /\b(?:(?<!john the )baptist|pentecostal|lutheran|methodist|presbyterian|calvinist|reformed|megachurch|mega church|nondenominational|non denominational) (?:sermon|sermons|preaching|worship|revival|praise)\b/
-0.95 | altar call*
-0.95 | /\baccept(?:ing)? (?:jesus|christ|jesus christ) as (?:your|my) (?:personal )?(?:lord and )?(?:savior|saviour|lord)\b/
-0.95 | /(?<!\b(?:eucharistic|catholic) )\b(?:tent revivals?|revival services?|healing crusades?|miracle (?:service|services|crusade|crusades))\b/
-0.95 | /(?<!\bthe )\bprophetic word (?:for|about)\b/
-0.95 | /\b(?:prosperity|word of faith|health and wealth) (?:preacher|preachers|preaching|sermon|sermons)\b/
-0.75 | protestant*
-0.75 | lutheran*
-0.75 | calvinis*
-0.75 | evangelical*
-0.75 | pentecostal*
-0.75 | methodis*
-0.75 | presbyterian*
-0.75 | anglican*
-0.75 | /(?<!\bjohn the )\bbaptists?\b/
-0.75 | /\b(?:televangelist|tele evangelist|tv evangelist)\w*/
-0.75 | /\bmega ?church\w*/
-0.75 | /\b(?:prosperity gospel|word of faith|name it and claim it|seed faith)\b/
-0.75 | /\bhealth and wealth (?:gospel|movement|teaching|teachings|ministry|preacher|preachers)\b/
-0.75 | /\bprophetic (?:word|ministry)\b/
-0.75 | /\b(?:speaking in tongues|slain in the spirit)\b/
-0.75 | /\b(?:praise and worship|worship (?:team|night|nights|session|sessions|leader|leaders|band))\b/
-0.75 | god told me
-0.75 | /\bnon ?denominational\b/
-0.75 | bible believing
-0.75 | born again
-0.75 | /\b(?:gospel|street|hellfire) preach(?:er|ers|ing)\b/
-0.75 | /\bsinner'?s prayer\b/
-0.75 | /\b(?:sola (?:scriptura|fide|gratia)|faith alone|bible only|bible alone)\b/
-0.75 | /\b(?:the reformation|reformation day|reformed theology)\b/
-0.75 | once saved always saved
-0.75 | rev dr
-0.50 | /\bpersonal relationship with (?:jesus|christ)\b/
-0.50 | /\banoint(?:ing|ed)\b(?! (?:of|oil|oils)\b)/
-0.50 | /\b(?:rapture|eternal security|sunday sermon)\b/
-0.50 | reformation
-0.15 | reformed
-0.15 | /\b(?:church service|bible study|sunday school)\b/
-0.15 | /\bapostles?\b/
-0.15 | health and wealth
+0.95 | b64:Lyg/PCFcYig/OnBhcmlzaHxjYXRob2xpY3xtb25zaWdub3IpIClcYnBhc3RvcnM/XGIoPyEgKD86YWV0ZXJudXN8Ym9udXN8YW5nZWxpY3VzfGFuaW1hcnVtfG9mIHNvdWxzfGFsZW1hbnxiZWxnYXxhdXN0cmFsaWFub3x2YXNjb3xjYXRhbGFuKVxiKS8=
+0.95 | b64:Lyg/PCFcYig/Om1vc3R8cmlnaHR8dmVyeSkgKVxicmV2ZXJlbmRcYig/ISAoPzptb3RoZXJ8ZmF0aGVyfGZyfHNpc3Rlcnxtb25zaWdub3J8Y2Fub258ZG9tfGFiYm90fGFiYmVzc3xhcmNoYmlzaG9wfGJpc2hvcHxjYXJkaW5hbHxwcmllc3R8YnJvdGhlcnxwcmlvcnxwcmlvcmVzc3xtZ3J8bXNncilcYikv
+0.95 | b64:L1xiKD86KD88IWpvaG4gdGhlICliYXB0aXN0fHBlbnRlY29zdGFsfGx1dGhlcmFufG1ldGhvZGlzdHxwcmVzYnl0ZXJpYW58Y2FsdmluaXN0fHJlZm9ybWVkfG1lZ2FjaHVyY2h8bWVnYSBjaHVyY2h8bm9uZGVub21pbmF0aW9uYWx8bm9uIGRlbm9taW5hdGlvbmFsKSAoPzpzZXJtb258c2VybW9uc3xwcmVhY2hpbmd8d29yc2hpcHxyZXZpdmFsfHByYWlzZSlcYi8=
+0.95 | b64:YWx0YXIgY2FsbCo=
+0.95 | b64:L1xiYWNjZXB0KD86aW5nKT8gKD86amVzdXN8Y2hyaXN0fGplc3VzIGNocmlzdCkgYXMgKD86eW91cnxteSkgKD86cGVyc29uYWwgKT8oPzpsb3JkIGFuZCApPyg/OnNhdmlvcnxzYXZpb3VyfGxvcmQpXGIv
+0.95 | b64:Lyg/PCFcYig/OmV1Y2hhcmlzdGljfGNhdGhvbGljKSApXGIoPzp0ZW50IHJldml2YWxzP3xyZXZpdmFsIHNlcnZpY2VzP3xoZWFsaW5nIGNydXNhZGVzP3xtaXJhY2xlICg/OnNlcnZpY2V8c2VydmljZXN8Y3J1c2FkZXxjcnVzYWRlcykpXGIv
+0.95 | b64:Lyg/PCFcYnRoZSApXGJwcm9waGV0aWMgd29yZCAoPzpmb3J8YWJvdXQpXGIv
+0.95 | b64:L1xiKD86cHJvc3Blcml0eXx3b3JkIG9mIGZhaXRofGhlYWx0aCBhbmQgd2VhbHRoKSAoPzpwcmVhY2hlcnxwcmVhY2hlcnN8cHJlYWNoaW5nfHNlcm1vbnxzZXJtb25zKVxiLw==
+0.75 | b64:cHJvdGVzdGFudCo=
+0.75 | b64:bHV0aGVyYW4q
+0.75 | b64:Y2FsdmluaXMq
+0.75 | b64:ZXZhbmdlbGljYWwq
+0.75 | b64:cGVudGVjb3N0YWwq
+0.75 | b64:bWV0aG9kaXMq
+0.75 | b64:cHJlc2J5dGVyaWFuKg==
+0.75 | b64:YW5nbGljYW4q
+0.75 | b64:Lyg/PCFcYmpvaG4gdGhlIClcYmJhcHRpc3RzP1xiLw==
+0.75 | b64:L1xiKD86dGVsZXZhbmdlbGlzdHx0ZWxlIGV2YW5nZWxpc3R8dHYgZXZhbmdlbGlzdClcdyov
+0.75 | b64:L1xibWVnYSA/Y2h1cmNoXHcqLw==
+0.75 | b64:L1xiKD86cHJvc3Blcml0eSBnb3NwZWx8d29yZCBvZiBmYWl0aHxuYW1lIGl0IGFuZCBjbGFpbSBpdHxzZWVkIGZhaXRoKVxiLw==
+0.75 | b64:L1xiaGVhbHRoIGFuZCB3ZWFsdGggKD86Z29zcGVsfG1vdmVtZW50fHRlYWNoaW5nfHRlYWNoaW5nc3xtaW5pc3RyeXxwcmVhY2hlcnxwcmVhY2hlcnMpXGIv
+0.75 | b64:L1xicHJvcGhldGljICg/OndvcmR8bWluaXN0cnkpXGIv
+0.75 | b64:L1xiKD86c3BlYWtpbmcgaW4gdG9uZ3Vlc3xzbGFpbiBpbiB0aGUgc3Bpcml0KVxiLw==
+0.75 | b64:L1xiKD86cHJhaXNlIGFuZCB3b3JzaGlwfHdvcnNoaXAgKD86dGVhbXxuaWdodHxuaWdodHN8c2Vzc2lvbnxzZXNzaW9uc3xsZWFkZXJ8bGVhZGVyc3xiYW5kKSlcYi8=
+0.75 | b64:Z29kIHRvbGQgbWU=
+0.75 | b64:L1xibm9uID9kZW5vbWluYXRpb25hbFxiLw==
+0.75 | b64:YmlibGUgYmVsaWV2aW5n
+0.75 | b64:Ym9ybiBhZ2Fpbg==
+0.75 | b64:L1xiKD86Z29zcGVsfHN0cmVldHxoZWxsZmlyZSkgcHJlYWNoKD86ZXJ8ZXJzfGluZylcYi8=
+0.75 | b64:L1xic2lubmVyJz9zIHByYXllclxiLw==
+0.75 | b64:L1xiKD86c29sYSAoPzpzY3JpcHR1cmF8ZmlkZXxncmF0aWEpfGZhaXRoIGFsb25lfGJpYmxlIG9ubHl8YmlibGUgYWxvbmUpXGIv
+0.75 | b64:L1xiKD86dGhlIHJlZm9ybWF0aW9ufHJlZm9ybWF0aW9uIGRheXxyZWZvcm1lZCB0aGVvbG9neSlcYi8=
+0.75 | b64:b25jZSBzYXZlZCBhbHdheXMgc2F2ZWQ=
+0.75 | b64:cmV2IGRy
+0.50 | b64:L1xicGVyc29uYWwgcmVsYXRpb25zaGlwIHdpdGggKD86amVzdXN8Y2hyaXN0KVxiLw==
+0.50 | b64:L1xiYW5vaW50KD86aW5nfGVkKVxiKD8hICg/Om9mfG9pbHxvaWxzKVxiKS8=
+0.50 | b64:L1xiKD86cmFwdHVyZXxldGVybmFsIHNlY3VyaXR5fHN1bmRheSBzZXJtb24pXGIv
+0.50 | b64:cmVmb3JtYXRpb24=
+0.15 | b64:cmVmb3JtZWQ=
+0.15 | b64:L1xiKD86Y2h1cmNoIHNlcnZpY2V8YmlibGUgc3R1ZHl8c3VuZGF5IHNjaG9vbClcYi8=
+0.15 | b64:L1xiYXBvc3RsZXM/XGIv
+0.15 | b64:aGVhbHRoIGFuZCB3ZWFsdGg=

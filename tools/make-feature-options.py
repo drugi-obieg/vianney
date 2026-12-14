@@ -88,7 +88,7 @@ TAKE_JS = """((finder) => {
 def main():
     only = set(sys.argv[1:])
     env = Env()
-    env.reset()
+    env.reset(shipped=True)      # the blocks show what a new install has
     env.settings(debug=False)
     out = json.load(open(DATA, encoding='utf-8')) if os.path.exists(DATA) else {}
     o = Session().__enter__()

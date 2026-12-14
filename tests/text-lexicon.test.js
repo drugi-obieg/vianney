@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { tokenize, normalizeWord, maskTokens, hashText } from '../extension/src/core/text.js';
+import { tokenize, normalizeWord, maskTokens, hashText, unmask, CENSORED, MASKABLE } from '../extension/src/core/text.js';
+import { censor, STEMS } from '../extension/src/core/censor.js';
 import { parseLexicon, makeMatcher, maxWeight } from '../extension/src/core/lexicon.js';
 
 const LEX_DIR = new URL('../extension/lexicon/', import.meta.url);
@@ -17,8 +18,82 @@ test('tokenize recognises the auto-caption censor marker, also with non-breaking
   assert.deepEqual(tokenize('a [ __ ] b').map((t) => t.t), ['a', '<censored>', 'b']);
 });
 
-test('masked words stay one token and a lone asterisk is dropped', () => {
-  assert.deepEqual(tokenize('f*** you *** ok').map((t) => t.t), ['f***', 'you', 'ok']);
+test('a masked swear word is one token, written as the word it hides, and a lone asterisk is dropped', () => {
+  const toks = tokenize('f*** you *** ok');
+  assert.deepEqual(toks.map((t) => t.t), ['fuck', 'you', 'ok']);
+  assert.equal(toks[0].raw, 'f***', 'the original spelling stays, so that it can be masked or shown');
+  assert.deepEqual([toks[0].s, toks[0].e], [0, 4]);
+  assert.deepEqual(tokenize('well-known facts').map((t) => t.t), ['well', 'known', 'facts']);
+});
+
+test('every way of masking a swear word that people write in captions, titles and comments is read as the word', () => {
+  const same = {
+    fuck: ['f***', 'f**k', 'f*ck', 'fu*k', 'f#ck', 'f@ck', 'f$#@', 'f@#$', 'f$%^', 'f--k', 'f__k', 'f___', 'F***', 'F**K', 'f*****'],
+    fucking: ['f***ing', 'f*cking', 'f**king', 'F***ING', 'f#cking'],
+    shit: ['sh*t', 's**t', 's***', 'sh!t', 'shi*', 'S***'],
+    bullshit: ['bulls***', 'bull****', 'bullsh*t', 'b*******'],
+    bitch: ['b*tch', 'b**ch', 'b***h', 'b****', 'b!tch'],
+    bastard: ['b******', 'b*stard', 'ba*tard'],
+    wanker: ['w***er', 'w*nker'],
+    asshole: ['a**hole', 'a$$hole', 'a******', 'a**h*le'],
+    ass: ['a$$', 'a**'],
+    cunt: ['c**t', 'c***', 'cu*t'],
+    motherfucker: ['motherf***er', 'mother****er', 'M*********er'],
+    damn: ['d*mn', 'd**n', 'dam*'],
+    piss: ['p*ss', 'p***'],
+  };
+  for (const [word, spellings] of Object.entries(same)) {
+    for (const sp of spellings) {
+      const toks = tokenize(`what the ${sp} is that`);
+      assert.deepEqual(toks.map((t) => t.t), ['what', 'the', word, 'is', 'that'], sp);
+      assert.equal(toks[2].raw, sp, sp);
+    }
+  }
+});
+
+test('what censor.js shows is read back as the same word (the page and the matcher agree)', () => {
+  // two words of the same length that start with the same letter look alike when masked ("s***" is shit or slut, "w****" is whore): the first of the list is the reading
+  const alike = { slut: 'shit' };
+  for (const word of ['fuck', 'fucking', 'bullshit', 'shit', 'cunt', 'bitch', 'bastard', 'asshole', 'motherfucker', 'dickhead', 'whore', 'slut', 'twat', 'wanker', 'piss', 'douche', 'pussy', 'jackass']) {
+    const shown = censor(word);
+    assert.notEqual(shown, word, word);
+    assert.equal(tokenize(shown)[0].t, alike[word] || word, `${word} -> ${shown}`);
+  }
+});
+
+test('ordinary text with symbols is left alone', () => {
+  const same = ['well-known fact', 'R&B and AT&T', 'wow! really? yes... fine.', 'e.g. the U.S.A. and Mr.Smith', 'save 50% on $5 items', '#shorts @user #1', 'C++ and C# are languages',
+    'A* algorithm and b*', 'my_var snake_case', 'Ms. Pac-Man', 'ass. mass. pass.', 'He said: "damn!"', 'Hello***world', 'pass*word', 'Ke$ha and P!nk', 'S&P 500', 'cl*ss', 'ST*R WARS', 'f', 'sh'];
+  for (const t of same) {
+    for (const tok of tokenize(t)) assert.ok(!MASKABLE.includes(tok.t) || tok.raw.toLowerCase() === tok.t, `${t}: "${tok.raw}" was read as "${tok.t}"`);
+  }
+  assert.equal(unmask('f'), null);
+  assert.equal(unmask('f*'), null, 'one star hides one letter: "fu" is not a word we know');
+  assert.equal(unmask('***ing'), null, 'a masked word starts with a real letter');
+  assert.equal(unmask('f***ing!'), 'fucking', 'the exclamation mark after the word is not part of it');
+  assert.equal(unmask('f.'), null);
+});
+
+test('a bleep made of symbols counts as the bleep marker, plain symbols do not', () => {
+  assert.equal(unmask('@#$%'), CENSORED);
+  assert.equal(unmask('$#!'), CENSORED);
+  assert.equal(unmask('&*#@!'), CENSORED);
+  assert.deepEqual(tokenize('what the @#$%! is that').map((t) => t.t), ['what', 'the', CENSORED, 'is', 'that']);
+  for (const t of ['$$$', '***', '!!!', '###', '@@', '%%%%', '!?!', '50%']) assert.ok(!tokenize(t).some((x) => x.t === CENSORED), t);
+});
+
+test('a caption that names the bad word: [expletive], (profanity)', () => {
+  assert.deepEqual(tokenize('he said [expletive] again').map((t) => t.t), ['he', 'said', CENSORED, 'again']);
+  assert.deepEqual(tokenize('(Profanity) and [ Explicit Language ]').map((t) => t.t), [CENSORED, 'and', CENSORED]);
+  for (const t of ['[bleep]', '(bleep)', '[music]', '[laughter]', '(applause)']) assert.ok(!tokenize(t).some((x) => x.t === CENSORED), t + ' is a sound, not a spoken word');
+});
+
+test('the list of maskable words is in step with the mask of the settings page', () => {
+  for (const stem of STEMS) {
+    const shown = censor(stem);
+    if (shown === stem) continue;
+    assert.ok(MASKABLE.some((w) => w === stem || stem.startsWith(w) || w.startsWith(stem)) || unmask(shown), `${stem}: the page shows "${shown}" but the matcher cannot read it`);
+  }
 });
 
 test('curly apostrophes are unified', () => {
@@ -102,6 +177,8 @@ test('shipped coarse-word and Lord-name lexicons catch the intended forms and sp
   const w = (text, names) => maxWeight(m.matchText(text, names).hits);
   assert.ok(w('this is fucking great', ['coarse']) >= 0.9);
   assert.ok(w('what the [ __ ] was that', ['coarse']) >= 0.9);
+  for (const masked of ['what the f*** is this', 'what the f**k', 'sh*t happens', 's*** happens', 'bulls*** again', 'you b*tch', 'a**hole', 'the f@#$ing thing', 'f#ck this', 'what the @#$%!']) assert.ok(w(masked, ['coarse']) >= 0.75, masked);
+  assert.equal(w('well-known R&B, 50% of $5', ['coarse']), 0);
   assert.ok(w('oh my god that is awful', ['strong']) >= 0.9);
   assert.ok(w('I swear to God I did not', ['strong']) >= 0.75);
   assert.equal(w('We pray to God for mercy and thank Jesus Christ our Lord', ['strong']), 0.75); // "jesus christ" stays a context question

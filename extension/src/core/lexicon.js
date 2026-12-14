@@ -6,8 +6,11 @@
 // entry   words matched on normalised tokens; a trailing * on a word means prefix match;
 //         several words match consecutive tokens; /regex/ is tested on the normalised text;
 //         <censored> matches YouTube's auto-caption marker for a bleeped word.
+//         The entry may be stored as `b64:<base64 of the UTF-8 text>` (core/stored.js), so that the repository does not show the words in plain sight; the shipped
+//         word lists are stored that way, and tools/samples.mjs decodes and encodes them. A plain entry works the same.
 
 import { tokenize, normalizeWord, CENSORED } from './text.js';
+import { readSample, isStored } from './stored.js';
 
 /** @returns {{entries: object[], errors: {line:number,message:string}[]}} */
 export function parseLexicon(text, name = '') {
@@ -27,6 +30,10 @@ export function parseLexicon(text, name = '') {
       return;
     }
     let body = m[2].trim();
+    if (isStored(body)) {
+      try { body = readSample(body); } catch (e) { errors.push({ line: idx + 1, message: 'the b64: entry cannot be read' }); return; }
+      if (!body) { errors.push({ line: idx + 1, message: 'empty entry' }); return; }
+    }
     if (body.startsWith('/')) {
       const last = body.lastIndexOf('/');
       if (last <= 0) {

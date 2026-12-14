@@ -74,9 +74,9 @@ test('the new rules have the settings the rule author decided on 2026-11-26', ()
   assert.equal(d.group, 'belief');
   assert.equal(d.action.subtitles, 'skip-segment');
   assert.equal(d.action['watch-meta'], 'warn-overlay');
-  // the two older rules of the group "anticatholic" that are off stay off
-  assert.equal(byId.mockery_of_faith.enabled, false);
-  assert.equal(byId.divination.enabled, false);
+  // the two older rules of the group "anticatholic" shipped off; every rule is on since 2026-12-14
+  assert.equal(byId.mockery_of_faith.enabled, true);
+  assert.equal(byId.divination.enabled, true);
   // Judaism and Freemasonry were added the same day, at the rule author's instruction: after Islam, and last (Freemasonry then moved to "anticatholic")
   assert.deepEqual([byId.judaism.name, byId.freemasonry.name], ['Judaism', 'Freemasonry']);
   assert.equal(byId.freemasonry.group, 'anticatholic');
@@ -381,7 +381,7 @@ test('rules.md says what the pack says: the counts, the enabled and disabled lis
   assert.equal(Number(enabledLine[1]), on.length);
   assert.equal(Number(disabledLine[1]), off.length);
   assert.deepEqual(enabledLine[2].split(', ').sort(), [...on].sort());
-  assert.deepEqual(disabledLine[2].split(', ').sort(), [...off].sort());
+  assert.deepEqual(disabledLine[2] === 'none' ? [] : disabledLine[2].split(', ').sort(), [...off].sort());   // "none" when nothing ships off
   for (const r of text) {
     const state = r.enabled ? 'enabled' : 'disabled';
     assert.ok(md.includes(`\n### ${r.id}: ${r.title} (${state}) {#${r.id}}\n`), `${r.id}: heading with its title and "${state}"`);

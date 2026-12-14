@@ -245,6 +245,12 @@ summary { cursor: pointer;  padding: 4px 2px; }
 .model .lede { color: var(--muted); }
 .model .facts, .model .progress-text { color: var(--muted); font-size: 12px; }
 .model progress { width: 220px; }
+.model .stat-line { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 14px; margin: 4px 0; font-size: 12.5px; }
+.model .stat-line > span:first-child { flex: 1 1 360px; }
+.hist { display: inline-flex; align-items: flex-end; gap: 1px; height: 26px; width: 100px; flex: none; }
+.hist i { flex: 1 1 0; background: var(--faint); border-radius: 1px 1px 0 0; min-height: 0; }
+.hist i:nth-child(n+11) { background: var(--warn); }
+
 /* the checklist for Chrome's model (core/nanocheck.js): a verdict on top, then one card for each thing that has to be true */
 details.nano { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px 14px 10px; }
 details.nano > summary { font-weight: 600; }

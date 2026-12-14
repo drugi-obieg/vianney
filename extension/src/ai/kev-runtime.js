@@ -11,6 +11,7 @@ import { KEV, filesFor } from './kev-manifest.js';
 import { prepareRun, decodeAnswers, backendAnswer } from './kev-core.js';
 import { completeSet, openFile } from './kev-store.js';
 import { probeGpu } from './kev-gpu.js';
+import { configureRuntime, provideFiles } from './tf-env.js';
 
 const ASK_TIMEOUT_MS = 60000;      // CHOICE: a question that takes longer than this means the GPU or the runtime is stuck
 
@@ -68,30 +69,14 @@ export class KevRuntime {
       }
       const dtype = stored.set;
       const tf = await import(chrome.runtime.getURL(KEV.runtime.transformers));
-      const { env, AutoTokenizer, PreTrainedModel, Tensor } = tf;
-      env.allowLocalModels = false;
-      env.allowRemoteModels = true;                 // the "remote" files are answered by the custom cache below: nothing is fetched
-      env.useBrowserCache = false;
-      env.useWasmCache = false;
-      const plain = device === 'wasm';
-      env.backends.onnx.wasm.wasmPaths = {
-        mjs: chrome.runtime.getURL(plain ? KEV.runtime.ortPlainModule : KEV.runtime.ortModule),
-        wasm: chrome.runtime.getURL(plain ? KEV.runtime.ortPlainWasm : KEV.runtime.ortWasm),
-      };
-      env.backends.onnx.wasm.proxy = false;
-      env.backends.onnx.wasm.numThreads = 1;        // more threads need cross-origin isolation, which the extension does not ask for
-      env.useCustomCache = true;
-      env.customCache = {
-        async match(key) {
-          const m = /\/resolve\/[^/]+\/(.+)$/.exec(String(key));
-          if (!m) return undefined;
-          const file = filesFor(dtype).find((f) => f.path === m[1]);
-          if (!file) return undefined;
-          const blob = await openFile(file.path);
-          return blob && blob.size === file.size ? new Response(blob, { status: 200 }) : undefined;
-        },
-        async put() { /* nothing is ever stored here: the files come from our own download */ },
-      };
+      const { AutoTokenizer, PreTrainedModel, Tensor } = tf;
+      const env = configureRuntime(tf, { device, runtime: KEV.runtime });       // one setup for every model of the page (tf-env.js)
+      provideFiles(KEV.repo, async (path) => {
+        const file = filesFor(dtype).find((f) => f.path === path);
+        if (!file) return null;
+        const blob = await openFile(file.path);
+        return blob && blob.size === file.size ? blob : null;
+      });
       const tokenizer = await AutoTokenizer.from_pretrained(KEV.repo, { revision: KEV.commit });
       const encode = (t) => Array.from(tokenizer(t, { add_special_tokens: false }).input_ids.data, Number);
       for (const [k, name] of Object.entries(KEV.delimiterTokens)) {

@@ -1,29 +1,29 @@
-0.75 | /\bwhat \w+ (really )?said about (me|you|us|her|him|them)\b/
-0.75 | said about you
-0.75 | said about me
-0.50 | talking about you
-0.50 | talking behind
-0.50 | /\bbehind (your|my|her|his|their) backs?\b/
-0.50 | leaked messages
-0.50 | leaked texts
-0.50 | leaked dms
-0.50 | leaked audio
-0.50 | leaked call
-0.50 | leaked chat
-0.50 | private messages
-0.50 | secretly recorded
-0.50 | recorded without
-0.50 | diss track
-0.50 | reacting to what
-0.50 | reaction to what
-0.15 | screenshots
-0.15 | text messages
-0.15 | call out
-0.15 | called out
-0.15 | callout
-0.15 | responds to
-0.15 | responding to
-0.15 | response to
-0.15 | dms
-0.15 | texts
-0.15 | exposed
+0.75 | b64:L1xid2hhdCBcdysgKHJlYWxseSApP3NhaWQgYWJvdXQgKG1lfHlvdXx1c3xoZXJ8aGltfHRoZW0pXGIv
+0.75 | b64:c2FpZCBhYm91dCB5b3U=
+0.75 | b64:c2FpZCBhYm91dCBtZQ==
+0.50 | b64:dGFsa2luZyBhYm91dCB5b3U=
+0.50 | b64:dGFsa2luZyBiZWhpbmQ=
+0.50 | b64:L1xiYmVoaW5kICh5b3VyfG15fGhlcnxoaXN8dGhlaXIpIGJhY2tzP1xiLw==
+0.50 | b64:bGVha2VkIG1lc3NhZ2Vz
+0.50 | b64:bGVha2VkIHRleHRz
+0.50 | b64:bGVha2VkIGRtcw==
+0.50 | b64:bGVha2VkIGF1ZGlv
+0.50 | b64:bGVha2VkIGNhbGw=
+0.50 | b64:bGVha2VkIGNoYXQ=
+0.50 | b64:cHJpdmF0ZSBtZXNzYWdlcw==
+0.50 | b64:c2VjcmV0bHkgcmVjb3JkZWQ=
+0.50 | b64:cmVjb3JkZWQgd2l0aG91dA==
+0.50 | b64:ZGlzcyB0cmFjaw==
+0.50 | b64:cmVhY3RpbmcgdG8gd2hhdA==
+0.50 | b64:cmVhY3Rpb24gdG8gd2hhdA==
+0.15 | b64:c2NyZWVuc2hvdHM=
+0.15 | b64:dGV4dCBtZXNzYWdlcw==
+0.15 | b64:Y2FsbCBvdXQ=
+0.15 | b64:Y2FsbGVkIG91dA==
+0.15 | b64:Y2FsbG91dA==
+0.15 | b64:cmVzcG9uZHMgdG8=
+0.15 | b64:cmVzcG9uZGluZyB0bw==
+0.15 | b64:cmVzcG9uc2UgdG8=
+0.15 | b64:ZG1z
+0.15 | b64:dGV4dHM=
+0.15 | b64:ZXhwb3NlZA==

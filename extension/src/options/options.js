@@ -20,6 +20,8 @@ import * as ai from '../ai/prompt-backend.js';
 import { checklist, reportText } from '../core/nanocheck.js';
 import { collectFacts } from '../shared/nanoprobe.js';
 import { TARGET } from '../shared/target.js';
+import { createPictures } from './pictures.js';
+import { PROMPT_MODEL, picModel, modelSetting } from '../core/picmodels.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -69,9 +71,11 @@ async function update(mutator) {
   await saveSettings(settings);
 }
 
+const pictures = createPictures({ $, h, help, getSettings: () => settings, update, getPack: () => pack });
+
 const pct = (x) => Math.round(x * 100) + '%';
 // How a verdict was reached (the engine's `via`).
-const VIA_LABEL = { mark: "YouTube's music mark", lexicon: 'word list', 'lexicon+model': 'word list, confirmed by on-device AI', model: 'on-device AI', refusal: 'browser refusal', list: 'your list', remembered: 'remembered audio' };
+const VIA_LABEL = { mark: "YouTube's music mark", lexicon: 'word list', 'lexicon+model': 'word list, confirmed by on-device AI', model: 'on-device AI', classifier: 'picture model', refusal: 'browser refusal', list: 'your list', remembered: 'remembered audio' };
 
 // ------------------------------------------------------------------ plain words and the shape of the page
 const SURFACE_NAME = {
@@ -891,8 +895,9 @@ async function timeOnce(fn) {
   return performance.now() - t;
 }
 
+// The rules that Chrome's model answers (the benchmark times that model): a picture rule with `classifier:` has no question and is not Chrome's to answer.
 function enabledRules(surface) {
-  return pack.parsed.rules.filter((r) => r.where.includes(surface) && (settings.ruleEnabled[r.id] !== undefined ? settings.ruleEnabled[r.id] : r.enabled));
+  return pack.parsed.rules.filter((r) => r.where.includes(surface) && r.asks.length && (settings.ruleEnabled[r.id] !== undefined ? settings.ruleEnabled[r.id] : r.enabled));
 }
 
 async function runBenchmark() {
@@ -997,12 +1002,18 @@ async function mediaAvailability() {
   return { image: await ai.getMediaAvailability('image'), audio: await ai.getMediaAvailability('audio') };
 }
 
+// the words for a picture classifier that is chosen (the service worker says its availability in the same words as Chrome's model)
+const PIC_TEXT = { available: 'ready', downloading: 'downloading', downloadable: 'not downloaded yet', unavailable: 'cannot run (see its row below)', unsupported: 'not available in this browser' };
+
 async function renderMediaStatus() {
   const r = await mediaAvailability();
   const label = (a, id) => statusInfo(a, id).label;
-  $('media-status').textContent = `Images: ${label(r.image, 'image')} · Audio: ${label(r.audio, 'audio')}`;
+  const classifier = r.imageModel ? picModel(r.imageModel) : null;
+  const imageLabel = classifier ? `${classifier.short}, ${PIC_TEXT[r.image] || r.image}` : label(r.image, 'image');
+  const imageExplain = classifier ? `${classifier.name} looks at the thumbnails. ${classifier.plain}` : statusInfo(r.image, 'image').explain;
+  $('media-status').textContent = `Images: ${imageLabel} · Audio: ${label(r.audio, 'audio')}`;
   $('media-help').replaceChildren(help(h('div', {},
-    h('p', {}, `Images: ${statusInfo(r.image, 'image').explain}`),
+    h('p', {}, `Images: ${imageExplain}`),
     h('p', {}, `Audio: ${statusInfo(r.audio, 'audio').explain}`),
     h('p', {}, h('a', { href: '#ai' }, 'Models and benchmark'))), 'About compatibility'));
   return r;
@@ -1087,6 +1098,17 @@ function bindMedia() {
     if (!file) { out.textContent = 'Choose a file first.'; return; }
     const audio = file.type.startsWith('audio/');
     const kind = audio ? 'audio' : 'image';
+    if (!audio && modelSetting(settings) !== PROMPT_MODEL) {          // a picture classifier is chosen: it, not Chrome's model, looks at the file
+      out.textContent = 'Analyzing…';
+      try {
+        const lines = await pictures.testFile(file);
+        out.textContent = '';
+        out.append(...lines);
+      } catch (e) {
+        out.textContent = `Analysis failed: ${(e && e.message) || e}`;
+      }
+      return;
+    }
     const avail = await ai.getMediaAvailability(kind);
     if (avail !== 'available') { out.append(h('div', { class: 'r' }, `${audio ? 'Audio' : 'Image'} analysis is unavailable. ${MEDIA_TEXT[avail] || ''}`.trim())); return; }
     out.textContent = 'Analyzing…';
@@ -1111,6 +1133,7 @@ function bindMedia() {
     }
   });
 
+  pictures.bind();
   renderMediaStatus();
 }
 
@@ -1131,6 +1154,20 @@ function logActions(e) {
   if (flagged) {
     add('Allow this video', 'allowVideos', e.id);
     if (e.channel) add('Allow this channel', 'allowChannels', e.channel);
+    // a picture classifier flagged it: the owner says whether that was right, and the statistics of the model count it (Images & Audio, What each model did)
+    const category = e.model && picModel(e.model) ? ((pack.parsed.rules.find((r) => e.flagged.includes(r.id) && r.classifier) || {}).classifier || null) : null;
+    if (category) {
+      const p = Math.max(0, ...e.flagged.map((id) => (e.ps || {})[id] || 0));
+      row.append(h('button', {
+        class: 'small',
+        'data-wrong': e.wrong ? 'yes' : 'no',
+        onclick: async (ev) => {
+          const now = ev.target.dataset.wrong !== 'yes';
+          const r = await chrome.runtime.sendMessage({ type: 'pic-mark', model: e.model, category, id: e.id, p, wrong: now });
+          if (r && r.ok) { ev.target.dataset.wrong = now ? 'yes' : 'no'; ev.target.textContent = now ? 'Marked wrong (undo)' : 'This was wrong'; }
+        },
+      }, e.wrong ? 'Marked wrong (undo)' : 'This was wrong'));
+    }
   } else {
     add('Block this video', 'denyVideos', e.id);
     if (e.channel) add('Block this channel', 'denyChannels', e.channel);
@@ -1148,7 +1185,7 @@ function renderLog() {
   for (const e of items) {
     const ps = Object.entries(e.ps || {}).map(([r, p]) => `${nameOf(r)} ${pct(p)}`).join(', ');
     list.append(h('li', {},
-      h('div', { class: 't' }, `${new Date(e.t).toLocaleTimeString()} · ${SURFACE_NAME[e.surface] || e.surface}${e.n > 1 ? ` · seen ${e.n}×` : ''}${e.via ? ' · ' + (VIA_LABEL[e.via] || e.via) : ''}`),
+      h('div', { class: 't' }, `${new Date(e.t).toLocaleTimeString()} · ${SURFACE_NAME[e.surface] || e.surface}${e.n > 1 ? ` · seen ${e.n}×` : ''}${e.via ? ' · ' + (VIA_LABEL[e.via] || e.via) : ''}${e.model && picModel(e.model) ? ' · ' + picModel(e.model).short : ''}${e.wrong ? ' · marked wrong' : ''}`),
       h('div', {}, [censor(e.title || '(no title)'), e.channel ? ` (${e.channel})` : '']),
       h('div', {}, [
         e.flagged && e.flagged.length ? h('span', { class: 'flag' }, `Flagged: ${e.flagged.map(nameOf).join(', ')}${e.action ? ' → ' + e.action.split(',').map((a) => ACTION_LABEL[a] || a).join(', ') : ''}  `) : '',

@@ -31,7 +31,7 @@ class Model {
 const engine = (rule, backend = null) => new Engine({ rules, lexicons, settings: { ruleEnabled: { [rule.id]: true } }, backend });
 
 test('every rule has a plain name, a one-line description and a known group', () => {
-  assert.equal(rules.length, 55);
+  assert.equal(rules.length, 57);
   for (const r of rules) {
     assert.ok(r.name && r.name !== r.title, `${r.id}: a plain name that differs from the traditional title`);
     assert.ok(r.plain.length > 20 && r.plain.length < 160, `${r.id}: one sentence (${r.plain.length} characters)`);

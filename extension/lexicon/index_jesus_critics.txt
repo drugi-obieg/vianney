@@ -6,35 +6,35 @@
 # A name at 0.95 is a pattern that stands down to the plain 0.75 line under it (the model decides) when a word of a street, a school, a hotel, a station or the like stands next to it (Rue Voltaire, Hotel Victor Hugo): the guard is looked at only after the name has matched.
 # No title is translated: a title appears only as the Index prints it. A name or a title that is also a place, a cathedral or an everyday word is not a cue (see rules.md).
 # @ Renan, Ernest
-0.95 | /\bernest renan(?:'s)?\b(?<!\b(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus) ernest renan(?:'s)?)(?!(?:'s)?\s(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus)\b)/
-0.75 | ernest renan*
-0.95 | renan* vie de jesus
-0.75 | renan
-0.75 | renan's
-0.50 | vie de jesus
+0.95 | b64:L1xiZXJuZXN0IHJlbmFuKD86J3MpP1xiKD88IVxiKD86cnVlfGF2ZW51ZXxwbGFjZXxib3VsZXZhcmR8bHljZWV8Y29sbGVnZXxzY2hvb2x8aG90ZWx8bWV0cm98c3RhdGlvbnxzdHJlZXR8c3F1YXJlfGNhZmV8cmVzdGF1cmFudHxhaXJwb3J0fHVuaXZlcnNpdHl8bXVzZXVtfG11c2VlfG1haXNvbnxob3VzZXxicmlkZ2V8cm9hZHxwbGF6YXxjYW1wdXMpIGVybmVzdCByZW5hbig/OidzKT8pKD8hKD86J3MpP1xzKD86cnVlfGF2ZW51ZXxwbGFjZXxib3VsZXZhcmR8bHljZWV8Y29sbGVnZXxzY2hvb2x8aG90ZWx8bWV0cm98c3RhdGlvbnxzdHJlZXR8c3F1YXJlfGNhZmV8cmVzdGF1cmFudHxhaXJwb3J0fHVuaXZlcnNpdHl8bXVzZXVtfG11c2VlfG1haXNvbnxob3VzZXxicmlkZ2V8cm9hZHxwbGF6YXxjYW1wdXMpXGIpLw==
+0.75 | b64:ZXJuZXN0IHJlbmFuKg==
+0.95 | b64:cmVuYW4qIHZpZSBkZSBqZXN1cw==
+0.75 | b64:cmVuYW4=
+0.75 | b64:cmVuYW4ncw==
+0.50 | b64:dmllIGRlIGplc3Vz
 # @ Strauss, David Friedrich
-0.95 | /\bdavid friedrich strauss(?:'s)?\b(?<!\b(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus) david friedrich strauss(?:'s)?)(?!(?:'s)?\s(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus)\b)/
-0.75 | david friedrich strauss*
-0.95 | strauss* das leben jesu
-0.75 | david strauss*
-0.50 | das leben jesu
+0.95 | b64:L1xiZGF2aWQgZnJpZWRyaWNoIHN0cmF1c3MoPzoncyk/XGIoPzwhXGIoPzpydWV8YXZlbnVlfHBsYWNlfGJvdWxldmFyZHxseWNlZXxjb2xsZWdlfHNjaG9vbHxob3RlbHxtZXRyb3xzdGF0aW9ufHN0cmVldHxzcXVhcmV8Y2FmZXxyZXN0YXVyYW50fGFpcnBvcnR8dW5pdmVyc2l0eXxtdXNldW18bXVzZWV8bWFpc29ufGhvdXNlfGJyaWRnZXxyb2FkfHBsYXphfGNhbXB1cykgZGF2aWQgZnJpZWRyaWNoIHN0cmF1c3MoPzoncyk/KSg/ISg/OidzKT9ccyg/OnJ1ZXxhdmVudWV8cGxhY2V8Ym91bGV2YXJkfGx5Y2VlfGNvbGxlZ2V8c2Nob29sfGhvdGVsfG1ldHJvfHN0YXRpb258c3RyZWV0fHNxdWFyZXxjYWZlfHJlc3RhdXJhbnR8YWlycG9ydHx1bml2ZXJzaXR5fG11c2V1bXxtdXNlZXxtYWlzb258aG91c2V8YnJpZGdlfHJvYWR8cGxhemF8Y2FtcHVzKVxiKS8=
+0.75 | b64:ZGF2aWQgZnJpZWRyaWNoIHN0cmF1c3Mq
+0.95 | b64:c3RyYXVzcyogZGFzIGxlYmVuIGplc3U=
+0.75 | b64:ZGF2aWQgc3RyYXVzcyo=
+0.50 | b64:ZGFzIGxlYmVuIGplc3U=
 # @ Steinmann, Jean
-0.95 | steinmann* la vie de jesus
-0.75 | jean steinmann*
+0.95 | b64:c3RlaW5tYW5uKiBsYSB2aWUgZGUgamVzdXM=
+0.75 | b64:amVhbiBzdGVpbm1hbm4q
 # @ Kazantzakis, Nikos
-0.75 | nikos kazantzakis*
-0.75 | kazantzakis*
-0.75 | die letzte versuchung
+0.75 | b64:bmlrb3Mga2F6YW50emFraXMq
+0.75 | b64:a2F6YW50emFraXMq
+0.75 | b64:ZGllIGxldHp0ZSB2ZXJzdWNodW5n
 # @ Guignebert, Charles
-0.95 | /\bcharles guignebert(?:'s)?\b(?<!\b(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus) charles guignebert(?:'s)?)(?!(?:'s)?\s(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus)\b)/
-0.75 | charles guignebert*
-0.75 | guignebert*
+0.95 | b64:L1xiY2hhcmxlcyBndWlnbmViZXJ0KD86J3MpP1xiKD88IVxiKD86cnVlfGF2ZW51ZXxwbGFjZXxib3VsZXZhcmR8bHljZWV8Y29sbGVnZXxzY2hvb2x8aG90ZWx8bWV0cm98c3RhdGlvbnxzdHJlZXR8c3F1YXJlfGNhZmV8cmVzdGF1cmFudHxhaXJwb3J0fHVuaXZlcnNpdHl8bXVzZXVtfG11c2VlfG1haXNvbnxob3VzZXxicmlkZ2V8cm9hZHxwbGF6YXxjYW1wdXMpIGNoYXJsZXMgZ3VpZ25lYmVydCg/OidzKT8pKD8hKD86J3MpP1xzKD86cnVlfGF2ZW51ZXxwbGFjZXxib3VsZXZhcmR8bHljZWV8Y29sbGVnZXxzY2hvb2x8aG90ZWx8bWV0cm98c3RhdGlvbnxzdHJlZXR8c3F1YXJlfGNhZmV8cmVzdGF1cmFudHxhaXJwb3J0fHVuaXZlcnNpdHl8bXVzZXVtfG11c2VlfG1haXNvbnxob3VzZXxicmlkZ2V8cm9hZHxwbGF6YXxjYW1wdXMpXGIpLw==
+0.75 | b64:Y2hhcmxlcyBndWlnbmViZXJ0Kg==
+0.75 | b64:Z3VpZ25lYmVydCo=
 # @ Couchoud, Paul-Louis
-0.95 | /\bpaul louis couchoud(?:'s)?\b(?<!\b(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus) paul louis couchoud(?:'s)?)(?!(?:'s)?\s(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus)\b)/
-0.75 | paul louis couchoud*
-0.75 | couchoud*
+0.95 | b64:L1xicGF1bCBsb3VpcyBjb3VjaG91ZCg/OidzKT9cYig/PCFcYig/OnJ1ZXxhdmVudWV8cGxhY2V8Ym91bGV2YXJkfGx5Y2VlfGNvbGxlZ2V8c2Nob29sfGhvdGVsfG1ldHJvfHN0YXRpb258c3RyZWV0fHNxdWFyZXxjYWZlfHJlc3RhdXJhbnR8YWlycG9ydHx1bml2ZXJzaXR5fG11c2V1bXxtdXNlZXxtYWlzb258aG91c2V8YnJpZGdlfHJvYWR8cGxhemF8Y2FtcHVzKSBwYXVsIGxvdWlzIGNvdWNob3VkKD86J3MpPykoPyEoPzoncyk/XHMoPzpydWV8YXZlbnVlfHBsYWNlfGJvdWxldmFyZHxseWNlZXxjb2xsZWdlfHNjaG9vbHxob3RlbHxtZXRyb3xzdGF0aW9ufHN0cmVldHxzcXVhcmV8Y2FmZXxyZXN0YXVyYW50fGFpcnBvcnR8dW5pdmVyc2l0eXxtdXNldW18bXVzZWV8bWFpc29ufGhvdXNlfGJyaWRnZXxyb2FkfHBsYXphfGNhbXB1cylcYikv
+0.75 | b64:cGF1bCBsb3VpcyBjb3VjaG91ZCo=
+0.75 | b64:Y291Y2hvdWQq
 # @ Jacolliot, Louis
-0.95 | /\blouis jacolliot(?:'s)?\b(?<!\b(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus) louis jacolliot(?:'s)?)(?!(?:'s)?\s(?:rue|avenue|place|boulevard|lycee|college|school|hotel|metro|station|street|square|cafe|restaurant|airport|university|museum|musee|maison|house|bridge|road|plaza|campus)\b)/
-0.75 | louis jacolliot*
-0.95 | la bible dans l'inde
-0.75 | jacolliot*
+0.95 | b64:L1xibG91aXMgamFjb2xsaW90KD86J3MpP1xiKD88IVxiKD86cnVlfGF2ZW51ZXxwbGFjZXxib3VsZXZhcmR8bHljZWV8Y29sbGVnZXxzY2hvb2x8aG90ZWx8bWV0cm98c3RhdGlvbnxzdHJlZXR8c3F1YXJlfGNhZmV8cmVzdGF1cmFudHxhaXJwb3J0fHVuaXZlcnNpdHl8bXVzZXVtfG11c2VlfG1haXNvbnxob3VzZXxicmlkZ2V8cm9hZHxwbGF6YXxjYW1wdXMpIGxvdWlzIGphY29sbGlvdCg/OidzKT8pKD8hKD86J3MpP1xzKD86cnVlfGF2ZW51ZXxwbGFjZXxib3VsZXZhcmR8bHljZWV8Y29sbGVnZXxzY2hvb2x8aG90ZWx8bWV0cm98c3RhdGlvbnxzdHJlZXR8c3F1YXJlfGNhZmV8cmVzdGF1cmFudHxhaXJwb3J0fHVuaXZlcnNpdHl8bXVzZXVtfG11c2VlfG1haXNvbnxob3VzZXxicmlkZ2V8cm9hZHxwbGF6YXxjYW1wdXMpXGIpLw==
+0.75 | b64:bG91aXMgamFjb2xsaW90Kg==
+0.95 | b64:bGEgYmlibGUgZGFucyBsJ2luZGU=
+0.75 | b64:amFjb2xsaW90Kg==

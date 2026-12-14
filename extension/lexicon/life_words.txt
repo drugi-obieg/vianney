@@ -4,53 +4,53 @@
 # that's the difficulty". The Index forbade BOOKS; a biography of Hume, or a Catholic talk on how his thought passed to Newman, is not his book.
 # A CHOICE of the rule author: the words are not from a source; edit the list to suit. "Life" alone is NOT a word of this list: Renan's and Strauss's books are called "Life of Jesus".
 # Only words of a person's life and of his influence: biography, birth and death, exile, "influence on". NOT "history of" or "historical": Draper's book is called "History of the Conflict between Religion and Science" (tests/channel-guard.test.js checks that no title of the Index lists is hit by this list). The weights do not matter (a hit is a hit); accents are not written.
-0.95 | biography
-0.95 | biographies
-0.95 | biographical
-0.95 | biopic
-0.95 | autobiography
-0.95 | memoir*
-0.95 | his life
-0.95 | her life
-0.95 | his early life
-0.95 | early life
-0.95 | later life
-0.95 | late life
-0.95 | life story
-0.95 | life and times
-0.95 | his years
-0.95 | early years
-0.95 | last years
-0.95 | final years
-0.95 | childhood
-0.95 | was born
-0.95 | born in
-0.95 | birth of
-0.95 | birthplace
-0.95 | died
-0.95 | death of
-0.95 | funeral
-0.95 | grave
-0.95 | tomb
-0.95 | exile
-0.95 | exiled
-0.95 | imprisoned
-0.95 | arrested
-0.95 | friendship with
-0.95 | friend of
-0.95 | influence on
-0.95 | influence upon
-0.95 | influenced
-0.95 | influences
-0.95 | influence of
-0.95 | legacy
-0.95 | who was
-0.95 | who is
-0.95 | the man behind
-0.95 | the man and
-0.95 | portrait of
-0.95 | portraits
-0.95 | house of
-0.95 | home of
-0.95 | museum
-0.95 | statue
+0.95 | b64:YmlvZ3JhcGh5
+0.95 | b64:YmlvZ3JhcGhpZXM=
+0.95 | b64:YmlvZ3JhcGhpY2Fs
+0.95 | b64:YmlvcGlj
+0.95 | b64:YXV0b2Jpb2dyYXBoeQ==
+0.95 | b64:bWVtb2lyKg==
+0.95 | b64:aGlzIGxpZmU=
+0.95 | b64:aGVyIGxpZmU=
+0.95 | b64:aGlzIGVhcmx5IGxpZmU=
+0.95 | b64:ZWFybHkgbGlmZQ==
+0.95 | b64:bGF0ZXIgbGlmZQ==
+0.95 | b64:bGF0ZSBsaWZl
+0.95 | b64:bGlmZSBzdG9yeQ==
+0.95 | b64:bGlmZSBhbmQgdGltZXM=
+0.95 | b64:aGlzIHllYXJz
+0.95 | b64:ZWFybHkgeWVhcnM=
+0.95 | b64:bGFzdCB5ZWFycw==
+0.95 | b64:ZmluYWwgeWVhcnM=
+0.95 | b64:Y2hpbGRob29k
+0.95 | b64:d2FzIGJvcm4=
+0.95 | b64:Ym9ybiBpbg==
+0.95 | b64:YmlydGggb2Y=
+0.95 | b64:YmlydGhwbGFjZQ==
+0.95 | b64:ZGllZA==
+0.95 | b64:ZGVhdGggb2Y=
+0.95 | b64:ZnVuZXJhbA==
+0.95 | b64:Z3JhdmU=
+0.95 | b64:dG9tYg==
+0.95 | b64:ZXhpbGU=
+0.95 | b64:ZXhpbGVk
+0.95 | b64:aW1wcmlzb25lZA==
+0.95 | b64:YXJyZXN0ZWQ=
+0.95 | b64:ZnJpZW5kc2hpcCB3aXRo
+0.95 | b64:ZnJpZW5kIG9m
+0.95 | b64:aW5mbHVlbmNlIG9u
+0.95 | b64:aW5mbHVlbmNlIHVwb24=
+0.95 | b64:aW5mbHVlbmNlZA==
+0.95 | b64:aW5mbHVlbmNlcw==
+0.95 | b64:aW5mbHVlbmNlIG9m
+0.95 | b64:bGVnYWN5
+0.95 | b64:d2hvIHdhcw==
+0.95 | b64:d2hvIGlz
+0.95 | b64:dGhlIG1hbiBiZWhpbmQ=
+0.95 | b64:dGhlIG1hbiBhbmQ=
+0.95 | b64:cG9ydHJhaXQgb2Y=
+0.95 | b64:cG9ydHJhaXRz
+0.95 | b64:aG91c2Ugb2Y=
+0.95 | b64:aG9tZSBvZg==
+0.95 | b64:bXVzZXVt
+0.95 | b64:c3RhdHVl

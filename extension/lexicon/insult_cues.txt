@@ -1,35 +1,35 @@
-0.75 | /\byou('?re| are)? (an? )?(idiot|moron|imbecile|fool|loser|clown|scoundrel|rascal|crook|thief|liar|swine|pig|disgrace|waste of space)\b/
+0.75 | b64:L1xieW91KCc/cmV8IGFyZSk/IChhbj8gKT8oaWRpb3R8bW9yb258aW1iZWNpbGV8Zm9vbHxsb3NlcnxjbG93bnxzY291bmRyZWx8cmFzY2FsfGNyb29rfHRoaWVmfGxpYXJ8c3dpbmV8cGlnfGRpc2dyYWNlfHdhc3RlIG9mIHNwYWNlKVxiLw==
 # third person and with an intensifier, as people really write it
-0.75 | /\b(a|an|the) (complete|total|absolute|utter|stupid|pathetic|worthless|f\w*ing) (idiot|moron|imbecile|loser|clown|scumbag|jerk|fool|twat|asshole|dickhead|dumbass)s?\b/
-0.75 | /\byou (stupid|dumb|pathetic|worthless|f\w*ing) (idiot|moron|loser|clown|fool|jerk|bitch|bastard|asshole)\b/
-0.75 | /\b(piece|pieces) of (trash|garbage|scum|filth)\b/
-0.50 | you idiot
-0.50 | you fool
-0.50 | you liar
-0.50 | you thief
-0.50 | what an idiot
-0.50 | dirty liar
-0.50 | scoundrel*
-0.50 | rascal*
-0.50 | crook*
-0.50 | swindler*
-0.50 | scumbag*
-0.50 | scum
-0.50 | lowlife*
-0.50 | /\bgood[- ]for[- ]nothing\b/
-0.15 | worthless
-0.15 | pathetic
-0.15 | idiot*
-0.15 | moron*
-0.15 | imbecile*
-0.15 | stupid
-0.15 | dumb
-0.15 | fool
-0.15 | loser*
-0.15 | clown
-0.15 | jerk*
-0.15 | creep*
-0.15 | liar*
-0.15 | thief
-0.15 | swine
-0.15 | disgrace
+0.75 | b64:L1xiKGF8YW58dGhlKSAoY29tcGxldGV8dG90YWx8YWJzb2x1dGV8dXR0ZXJ8c3R1cGlkfHBhdGhldGljfHdvcnRobGVzc3xmXHcqaW5nKSAoaWRpb3R8bW9yb258aW1iZWNpbGV8bG9zZXJ8Y2xvd258c2N1bWJhZ3xqZXJrfGZvb2x8dHdhdHxhc3Nob2xlfGRpY2toZWFkfGR1bWJhc3Mpcz9cYi8=
+0.75 | b64:L1xieW91IChzdHVwaWR8ZHVtYnxwYXRoZXRpY3x3b3J0aGxlc3N8Zlx3KmluZykgKGlkaW90fG1vcm9ufGxvc2VyfGNsb3dufGZvb2x8amVya3xiaXRjaHxiYXN0YXJkfGFzc2hvbGUpXGIv
+0.75 | b64:L1xiKHBpZWNlfHBpZWNlcykgb2YgKHRyYXNofGdhcmJhZ2V8c2N1bXxmaWx0aClcYi8=
+0.50 | b64:eW91IGlkaW90
+0.50 | b64:eW91IGZvb2w=
+0.50 | b64:eW91IGxpYXI=
+0.50 | b64:eW91IHRoaWVm
+0.50 | b64:d2hhdCBhbiBpZGlvdA==
+0.50 | b64:ZGlydHkgbGlhcg==
+0.50 | b64:c2NvdW5kcmVsKg==
+0.50 | b64:cmFzY2FsKg==
+0.50 | b64:Y3Jvb2sq
+0.50 | b64:c3dpbmRsZXIq
+0.50 | b64:c2N1bWJhZyo=
+0.50 | b64:c2N1bQ==
+0.50 | b64:bG93bGlmZSo=
+0.50 | b64:L1xiZ29vZFstIF1mb3JbLSBdbm90aGluZ1xiLw==
+0.15 | b64:d29ydGhsZXNz
+0.15 | b64:cGF0aGV0aWM=
+0.15 | b64:aWRpb3Qq
+0.15 | b64:bW9yb24q
+0.15 | b64:aW1iZWNpbGUq
+0.15 | b64:c3R1cGlk
+0.15 | b64:ZHVtYg==
+0.15 | b64:Zm9vbA==
+0.15 | b64:bG9zZXIq
+0.15 | b64:Y2xvd24=
+0.15 | b64:amVyayo=
+0.15 | b64:Y3JlZXAq
+0.15 | b64:bGlhcio=
+0.15 | b64:dGhpZWY=
+0.15 | b64:c3dpbmU=
+0.15 | b64:ZGlzZ3JhY2U=

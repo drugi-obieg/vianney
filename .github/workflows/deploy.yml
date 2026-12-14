@@ -46,6 +46,9 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24"
+      # The example lines of the rules and the entries of the word lists are stored as b64: text (tools/samples.mjs). A plain line left in a file fails here, with the way to fix it.
+      - name: Sample lines and word lists are stored encoded
+        run: node tools/samples.mjs check
       - name: Unit tests
         run: npm test
 

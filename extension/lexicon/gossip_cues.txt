@@ -1,41 +1,41 @@
-0.75 | gossip
-0.75 | gossiping
-0.75 | spill the tea
-0.75 | spilling the tea
-0.50 | celebrity gossip
-0.50 | exposed
-0.50 | exposing
-0.50 | scandal*
-0.50 | rumor*
-0.50 | rumour*
-0.50 | cheating scandal
-0.50 | caught cheating
-0.50 | cheated on
-0.50 | breakup drama
-0.50 | divorce drama
-0.50 | feud
-0.50 | /\bbehind (her|his|their|your|my) backs?\b/
-0.50 | what really happened
-0.50 | the real reason
-0.50 | leaked
-0.50 | allegedly
-0.50 | /\bi heard (that )?(she|he|they)\b/
-0.50 | /\bdid you hear (about|what)\b/
-0.50 | between you and me
-0.50 | /\bdon'?t tell (anyone|anybody|her|him)\b/
-0.50 | /\bguess what (she|he|they) (did|said)\b/
-0.15 | apparently
-0.15 | the tea
-0.15 | tea
-0.15 | drama
-0.15 | affair
-0.15 | beef
-0.15 | secret
-0.15 | secretly
-0.15 | secrets
-0.15 | receipts
-0.15 | cancelled
-0.15 | shocking
-0.15 | reveals
-0.15 | the truth about
-0.15 | /\b(she|he) (is|was) such an? \w+\b/
+0.75 | b64:Z29zc2lw
+0.75 | b64:Z29zc2lwaW5n
+0.75 | b64:c3BpbGwgdGhlIHRlYQ==
+0.75 | b64:c3BpbGxpbmcgdGhlIHRlYQ==
+0.50 | b64:Y2VsZWJyaXR5IGdvc3NpcA==
+0.50 | b64:ZXhwb3NlZA==
+0.50 | b64:ZXhwb3Npbmc=
+0.50 | b64:c2NhbmRhbCo=
+0.50 | b64:cnVtb3Iq
+0.50 | b64:cnVtb3VyKg==
+0.50 | b64:Y2hlYXRpbmcgc2NhbmRhbA==
+0.50 | b64:Y2F1Z2h0IGNoZWF0aW5n
+0.50 | b64:Y2hlYXRlZCBvbg==
+0.50 | b64:YnJlYWt1cCBkcmFtYQ==
+0.50 | b64:ZGl2b3JjZSBkcmFtYQ==
+0.50 | b64:ZmV1ZA==
+0.50 | b64:L1xiYmVoaW5kIChoZXJ8aGlzfHRoZWlyfHlvdXJ8bXkpIGJhY2tzP1xiLw==
+0.50 | b64:d2hhdCByZWFsbHkgaGFwcGVuZWQ=
+0.50 | b64:dGhlIHJlYWwgcmVhc29u
+0.50 | b64:bGVha2Vk
+0.50 | b64:YWxsZWdlZGx5
+0.50 | b64:L1xiaSBoZWFyZCAodGhhdCApPyhzaGV8aGV8dGhleSlcYi8=
+0.50 | b64:L1xiZGlkIHlvdSBoZWFyIChhYm91dHx3aGF0KVxiLw==
+0.50 | b64:YmV0d2VlbiB5b3UgYW5kIG1l
+0.50 | b64:L1xiZG9uJz90IHRlbGwgKGFueW9uZXxhbnlib2R5fGhlcnxoaW0pXGIv
+0.50 | b64:L1xiZ3Vlc3Mgd2hhdCAoc2hlfGhlfHRoZXkpIChkaWR8c2FpZClcYi8=
+0.15 | b64:YXBwYXJlbnRseQ==
+0.15 | b64:dGhlIHRlYQ==
+0.15 | b64:dGVh
+0.15 | b64:ZHJhbWE=
+0.15 | b64:YWZmYWly
+0.15 | b64:YmVlZg==
+0.15 | b64:c2VjcmV0
+0.15 | b64:c2VjcmV0bHk=
+0.15 | b64:c2VjcmV0cw==
+0.15 | b64:cmVjZWlwdHM=
+0.15 | b64:Y2FuY2VsbGVk
+0.15 | b64:c2hvY2tpbmc=
+0.15 | b64:cmV2ZWFscw==
+0.15 | b64:dGhlIHRydXRoIGFib3V0
+0.15 | b64:L1xiKHNoZXxoZSkgKGlzfHdhcykgc3VjaCBhbj8gXHcrXGIv

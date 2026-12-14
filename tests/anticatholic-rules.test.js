@@ -27,7 +27,7 @@ const BOOKS_OFF = ['index_philosophers', 'index_historians', 'index_novelists'];
 const BOOKS = [...BOOKS_ON, ...BOOKS_OFF];
 const NEW_RULES = [...NEW_IDEOLOGIES, ...BOOKS];
 
-// the three book rules that ship off are switched on here, so that their word lists are tried
+// the three book rules used to ship off (they are on since 2026-12-14); every rule is switched on here all the same
 const ALL_ON = { ruleEnabled: Object.fromEntries(rules.map((r) => [r.id, true])) };
 const engine = (settings = ALL_ON, backend = null) => new Engine({ rules, lexicons, settings, backend });
 const stage = (id, line) => { const e = engine(); const item = splitLine(line); return e.lexiconStage(byId[id], e.textFor(item, 'feed-card'), item.channel); };
@@ -38,12 +38,12 @@ class Model {
   async askScore() { return { p: this.p }; }
 }
 
-test('the pack parses cleanly: 55 rules, 49 with a word list, 27 of them on', () => {
+test('the pack parses cleanly: 57 rules, 49 with a word list, all of them on (since 2026-12-14)', () => {
   assert.deepEqual(errors, []);
-  assert.equal(rules.length, 55);
+  assert.equal(rules.length, 57);
   const text = rules.filter((r) => r.lexicon.length);
   assert.equal(text.length, 49);
-  assert.equal(text.filter((r) => r.enabled).length, 27);
+  assert.equal(text.filter((r) => r.enabled).length, 49);
   assert.equal(Object.keys(lexicons).length, 54);      // 52 word lists for the rules, catholic_channels (the channel names that spare a card) and life_words (the words of a life, which spare a book rule)
 });
 
@@ -64,7 +64,7 @@ test('the ideology rules look at lists, recommended videos, comments and the vid
   assert.deepEqual(byId.freemasonry.where, ['feed-card', 'related', 'watch-meta']);
   for (const id of BOOKS) assert.deepEqual(byId[id].where, ['feed-card', 'related', 'watch-meta'], `${id}: where`);
   for (const id of BOOKS_ON) { assert.equal(byId[id].enabled, true, id); assert.deepEqual(byId[id].action, { 'feed-card': 'blank', related: 'blank', 'watch-meta': 'warn-overlay' }, id); }
-  for (const id of BOOKS_OFF) { assert.equal(byId[id].enabled, false, id); assert.deepEqual(byId[id].action, { 'feed-card': 'dim', related: 'dim', 'watch-meta': 'label' }, id); }
+  for (const id of BOOKS_OFF) { assert.equal(byId[id].enabled, true, id); assert.deepEqual(byId[id].action, { 'feed-card': 'dim', related: 'dim', 'watch-meta': 'label' }, id); }
   for (const id of [...NEW_RULES, 'freemasonry']) {
     assert.equal(byId[id].gate, 'lexicon', id);
     assert.equal(byId[id].flagAt, 0.8, id);
@@ -200,7 +200,7 @@ test('the three new ideology rules also look at comments: a flat statement in a 
   assert.deepEqual(flaggedBy('How to communicate with the dead: join our spiritist center', ['spiritism'], 'comment'), ['spiritism']);
   assert.deepEqual(flaggedBy('Communism is intrinsically wrong, says Pius XI, and the Church said so at Fatima', IDEOLOGIES, 'comment'), []);
   assert.deepEqual(flaggedBy('Voltaire, Rousseau and Diderot were all on the Index', BOOKS, 'comment'), []);
-  assert.deepEqual(engine({}).rulesFor('comment').filter((r) => r.group === 'anticatholic').map((r) => r.id), ['communism', 'modernism', 'spiritism']);
+  assert.deepEqual(engine({}).rulesFor('comment').filter((r) => r.group === 'anticatholic').map((r) => r.id), ['mockery_of_faith', 'communism', 'modernism', 'spiritism'], 'every rule is on by default now');
   assert.deepEqual(e.rulesFor('comment').filter((r) => r.group === 'anticatholic').map((r) => r.id), ['mockery_of_faith', 'communism', 'modernism', 'spiritism']);
 });
 

@@ -7,9 +7,11 @@
 // neither a web page nor a content script can start, stop or delete a download or ask this page anything directly:
 //   {target: 'kev-offscreen', op: 'ask', kind, question, levels, text}   -> {p} | {p: null, error}
 //   {target: 'kev-offscreen', op: 'download', set, base?} | 'pause' | 'cancel' | 'prepare-delete' | 'unload'
-//   {target: 'kev-offscreen', op: 'status'}                                -> {job, runtime}     (any extension page may ask)
+//   {target: 'kev-offscreen', op: 'status'}                                -> {job, runtime, pic}     (any extension page may ask)
+//   the picture models (pic-host.js, the same page): op 'pic-ask' | 'pic-download' | 'pic-pause' | 'pic-cancel' | 'pic-delete' | 'pic-unload' (service worker only),
+//   'pic-status' (any extension page)
 // Sent by this page to whoever listens (the service worker and an open settings page):
-//   {type: 'kev-progress', job, runtime}   {type: 'kev-idle'}
+//   {type: 'kev-progress', job, runtime}   {type: 'pic-progress', job, runtime}   {type: 'kev-idle'}  (when the page may be closed: neither model is in use)
 import { createHost } from './kev-host.js';
 
 const SW_URL = chrome.runtime.getURL('src/background/service-worker.js');
@@ -22,7 +24,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || msg.target !== 'kev-offscreen') return false;            // not for this page
   const fromExtension = sender && sender.id === chrome.runtime.id && typeof sender.url === 'string' && sender.url.startsWith(EXT_BASE);
   const fromWorker = fromExtension && sender.url === SW_URL;
-  if (msg.op === 'status' ? !fromExtension : !fromWorker) { sendResponse({ error: 'refused' }); return false; }
+  if (msg.op === 'status' || msg.op === 'pic-status' ? !fromExtension : !fromWorker) { sendResponse({ error: 'refused' }); return false; }
   host.handle(msg).then(sendResponse, (e) => sendResponse({ p: null, error: String((e && e.message) || e) }));
   return true;
 });

@@ -9,68 +9,68 @@
 # "diocese", "seminary", "monastery"), the traditional Mass, and the same words in Portuguese, Spanish, Italian and French, where Catholic channels are many.
 # Left out on purpose, because a name or a word of another kind has them too: saint, santo, sao (Sword Art Online), monk, abbey, priest (Judas Priest), padre, marian, mariana,
 # rosario, fatima, lourdes, guadalupe (first names).
-0.95 | catholic*
-0.95 | catolic*
-0.95 | cattolic*
-0.95 | catholique*
-0.95 | apostolic*
-0.95 | apostolad*
-0.95 | apostolate*
-0.95 | carmel*
-0.95 | carmelit*
-0.95 | carmelo
-0.95 | dominican*
-0.95 | franciscan*
-0.95 | jesuit*
-0.95 | benedictin*
-0.95 | cistercian*
-0.95 | carthusian*
-0.95 | redemptorist*
-0.95 | capuchin*
-0.95 | opus dei
-0.95 | legion of mary
-0.95 | knights of columbus
-0.95 | rosary
-0.95 | our lady
-0.95 | nossa senhora
-0.95 | nuestra senora
-0.95 | immaculate*
-0.95 | sacred heart
-0.95 | sagrado coracao
-0.95 | sagrado corazon
-0.95 | divine mercy
-0.95 | eucharist*
-0.95 | eucaristia
-0.95 | holy mass
-0.95 | santa missa
-0.95 | latin mass
-0.95 | tridentine
-0.95 | traditional mass
-0.95 | sspx
-0.95 | fsspx
-0.95 | sspv
-0.95 | sedevacan*
-0.95 | vatican*
-0.95 | ewtn
-0.95 | church militant
-0.95 | christ the king
-0.95 | cristo rei
-0.95 | cristo rey
-0.95 | aquinas
-0.95 | thomis*
-0.95 | monastery
-0.95 | monasterio
-0.95 | mosteiro
-0.95 | abadia
-0.95 | parish*
-0.95 | paroquia
-0.95 | parroquia
-0.95 | diocese*
-0.95 | diocesis
-0.95 | seminary
-0.95 | seminario
-0.95 | convent
-0.95 | sacerdot*
-0.95 | igreja catolica
-0.95 | iglesia catolica
-0.95 | chiesa cattolica
+0.95 | b64:Y2F0aG9saWMq
+0.95 | b64:Y2F0b2xpYyo=
+0.95 | b64:Y2F0dG9saWMq
+0.95 | b64:Y2F0aG9saXF1ZSo=
+0.95 | b64:YXBvc3RvbGljKg==
+0.95 | b64:YXBvc3RvbGFkKg==
+0.95 | b64:YXBvc3RvbGF0ZSo=
+0.95 | b64:Y2FybWVsKg==
+0.95 | b64:Y2FybWVsaXQq
+0.95 | b64:Y2FybWVsbw==
+0.95 | b64:ZG9taW5pY2FuKg==
+0.95 | b64:ZnJhbmNpc2Nhbio=
+0.95 | b64:amVzdWl0Kg==
+0.95 | b64:YmVuZWRpY3Rpbio=
+0.95 | b64:Y2lzdGVyY2lhbio=
+0.95 | b64:Y2FydGh1c2lhbio=
+0.95 | b64:cmVkZW1wdG9yaXN0Kg==
+0.95 | b64:Y2FwdWNoaW4q
+0.95 | b64:b3B1cyBkZWk=
+0.95 | b64:bGVnaW9uIG9mIG1hcnk=
+0.95 | b64:a25pZ2h0cyBvZiBjb2x1bWJ1cw==
+0.95 | b64:cm9zYXJ5
+0.95 | b64:b3VyIGxhZHk=
+0.95 | b64:bm9zc2Egc2VuaG9yYQ==
+0.95 | b64:bnVlc3RyYSBzZW5vcmE=
+0.95 | b64:aW1tYWN1bGF0ZSo=
+0.95 | b64:c2FjcmVkIGhlYXJ0
+0.95 | b64:c2FncmFkbyBjb3JhY2Fv
+0.95 | b64:c2FncmFkbyBjb3Jhem9u
+0.95 | b64:ZGl2aW5lIG1lcmN5
+0.95 | b64:ZXVjaGFyaXN0Kg==
+0.95 | b64:ZXVjYXJpc3RpYQ==
+0.95 | b64:aG9seSBtYXNz
+0.95 | b64:c2FudGEgbWlzc2E=
+0.95 | b64:bGF0aW4gbWFzcw==
+0.95 | b64:dHJpZGVudGluZQ==
+0.95 | b64:dHJhZGl0aW9uYWwgbWFzcw==
+0.95 | b64:c3NweA==
+0.95 | b64:ZnNzcHg=
+0.95 | b64:c3Nwdg==
+0.95 | b64:c2VkZXZhY2FuKg==
+0.95 | b64:dmF0aWNhbio=
+0.95 | b64:ZXd0bg==
+0.95 | b64:Y2h1cmNoIG1pbGl0YW50
+0.95 | b64:Y2hyaXN0IHRoZSBraW5n
+0.95 | b64:Y3Jpc3RvIHJlaQ==
+0.95 | b64:Y3Jpc3RvIHJleQ==
+0.95 | b64:YXF1aW5hcw==
+0.95 | b64:dGhvbWlzKg==
+0.95 | b64:bW9uYXN0ZXJ5
+0.95 | b64:bW9uYXN0ZXJpbw==
+0.95 | b64:bW9zdGVpcm8=
+0.95 | b64:YWJhZGlh
+0.95 | b64:cGFyaXNoKg==
+0.95 | b64:cGFyb3F1aWE=
+0.95 | b64:cGFycm9xdWlh
+0.95 | b64:ZGlvY2VzZSo=
+0.95 | b64:ZGlvY2VzaXM=
+0.95 | b64:c2VtaW5hcnk=
+0.95 | b64:c2VtaW5hcmlv
+0.95 | b64:Y29udmVudA==
+0.95 | b64:c2FjZXJkb3Qq
+0.95 | b64:aWdyZWphIGNhdG9saWNh
+0.95 | b64:aWdsZXNpYSBjYXRvbGljYQ==
+0.95 | b64:Y2hpZXNhIGNhdHRvbGljYQ==
