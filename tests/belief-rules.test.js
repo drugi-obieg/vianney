@@ -34,7 +34,7 @@ test('the settings page lists the groups in the order the rule author chose (lew
   const body = js.match(/const RULE_GROUPS = \[([\s\S]*?)\n\];/);
   assert.ok(body, 'RULE_GROUPS is in options.js');
   const ids = [...body[1].matchAll(/id: '([a-z]+)'/g)].map((m) => m[1]);
-  assert.deepEqual(ids, ['purity', 'speech', 'people', 'belief', 'anticatholic', 'leisure', 'pictures', 'sound']);
+  assert.deepEqual(ids, ['purity', 'speech', 'people', 'belief', 'anticatholic', 'leisure', 'pictures']);
   assert.match(body[1], /id: 'belief', title: 'Unbelief and other religions'/);
   assert.match(body[1], /id: 'anticatholic', title: 'Anti-Catholicism'/);
   for (const r of rules) assert.ok(ids.includes(r.group), `${r.id}: group ${r.group}`);

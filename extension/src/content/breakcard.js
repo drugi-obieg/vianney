@@ -42,11 +42,13 @@
 
 import { cardSurface, inPlayer, extractMeta } from './discover.js';
 import { TITLES, CAPTIONS, pickTitle, pickCaption } from '../core/breaktitles.js';
+import { t } from '../shared/i18n.js';
 import { MIN_ITEMS, MAX_CARD_INDEX, MAX_COMMENT_INDEX, pickIndex, pickKind, locationKey, clockText, watchingText, sentenceText, agoText } from '../core/breakitem.js';
 import { PORTRAIT } from './vianney-image.js';
 import { onNavigated } from '../shared/nav.js';
 
-const CHANNEL = 'Vianney';   // CHOICE: the name of the "channel" and the handle of the "commenter"
+const CHANNEL = 'Vianney Content Blocker';   // the name of the "channel" (the owner, 2026-12-14: say who it is); not translated, it is the name of the extension
+const HANDLE = '@VianneyContentBlocker';     // the handle of the "commenter": a handle has no spaces
 
 // The shapes of the icons (viewBox 24 unless said otherwise). The first five are the ones YouTube draws.
 const ICON = {
@@ -113,7 +115,7 @@ h3 { margin: 0; font: inherit; }
 .vc[data-site="mobile"][data-layout="column"] .meta { padding-right: 36px; }
 
 /* row: a large thumbnail on the left (search results) */
-.vc[data-layout="row"] .thumb { margin-right: 16px; }
+.vc[data-layout="row"] .thumb { margin-right: 16px; align-self: flex-start; }
 .vc[data-layout="row"] .details { position: relative; flex: 1; min-width: 0; }
 .vc[data-layout="row"] .title { margin-right: 48px; }
 .vc[data-layout="row"] .more { top: -11px; right: 0; }
@@ -123,7 +125,7 @@ h3 { margin: 0; font: inherit; }
 .vc[data-layout="row"] .desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-bottom: 8px; }
 
 /* compact: a small thumbnail on the left, text on the right (the recommendations next to a video) */
-.vc[data-layout="compact"] .thumb { margin-right: 12px; }
+.vc[data-layout="compact"] .thumb { margin-right: 12px; align-self: flex-start; }   /* not stretched to a tall text column (the channel name wraps in 100 px) */
 .vc[data-layout="compact"] .details { position: relative; flex: 1; min-width: 0; }   /* positioned, so that it is drawn above the hover fill */
 .vc[data-layout="compact"] .channel, .vc[data-layout="compact"] .stats { margin-top: 2px; }
 .vc[data-layout="compact"] .more { bottom: 0; right: 0; opacity: 0; transition: opacity .1s; }
@@ -339,21 +341,21 @@ function el(tag, cls, text) {
 }
 
 function markup(layout, avatar, channelLine) {
-  const more = `<button class="more" data-act="menu" aria-label="Action menu" aria-haspopup="menu" aria-expanded="false">${ICON.dots}</button>`;
+  const more = `<button class="more" data-act="menu" aria-label="${t('Action menu')}" aria-haspopup="menu" aria-expanded="false">${ICON.dots}</button>`;
   const menu = `<div class="menu" role="menu" hidden>
-      <button class="item" role="menuitem" data-act="later">${ICON.clock}<span>Remind me later</span></button>
-      <button class="item" role="menuitem" data-act="dismiss">${ICON.close}<span>Dismiss</span></button></div>`;
+      <button class="item" role="menuitem" data-act="later">${ICON.clock}<span>${t('Remind me later')}</span></button>
+      <button class="item" role="menuitem" data-act="dismiss">${ICON.close}<span>${t('Dismiss')}</span></button></div>`;
   if (layout === 'comment') {
     return `<div class="avatar"><img alt=""></div>
       <div class="main">
         <div class="head"><span class="handle"></span><span class="ago"></span></div>
         <div class="text"></div>
-        <div class="actions"><button class="ic" data-act="like" aria-label="Like this comment">${ICON.like}</button><button class="ic" data-act="dislike" aria-label="Dislike this comment">${ICON.dislike}</button><button class="reply" data-act="later">Reply</button></div>
+        <div class="actions"><button class="ic" data-act="like" aria-label="${t('Like this comment')}">${ICON.like}</button><button class="ic" data-act="dislike" aria-label="${t('Dislike this comment')}">${ICON.dislike}</button><button class="reply" data-act="later">${t('Reply')}</button></div>
       </div>${more}${menu}`;
   }
   const thumb = `<div class="thumb" role="button" tabindex="0" data-act="later">
       <div class="cap"></div><img class="portrait" alt=""><div class="badge"></div>
-      <div class="quick"><button class="q" data-act="later" aria-label="Watch later">${ICON.clock}</button><button class="q" data-act="later" aria-label="Add to queue">${ICON.queue}</button></div></div>`;
+      <div class="quick"><button class="q" data-act="later" aria-label="${t('Watch later')}">${ICON.clock}</button><button class="q" data-act="later" aria-label="${t('Add to queue')}">${ICON.queue}</button></div></div>`;
   const title = '<h3><span class="title" role="button" tabindex="0" data-act="later"></span></h3>';
   if (layout === 'column') {
     return `${thumb}<div class="details">${avatar ? '<div class="avatar"><img alt=""></div>' : ''}
@@ -465,7 +467,7 @@ export class BreakUI {
     this.nodes = { vc, title: q('.title'), channel: q('.channel'), stats: q('.stats'), desc: q('.desc'), badge: q('.badge'), cap: q('.cap'), handle: q('.handle'), ago: q('.ago'), text: q('.text'), more: q('.more'), menu: q('.menu') };
     if (this.nodes.title) this.nodes.title.textContent = this.pick.title;
     if (this.nodes.channel) this.nodes.channel.textContent = CHANNEL;
-    if (this.nodes.handle) this.nodes.handle.textContent = '@' + CHANNEL;
+    if (this.nodes.handle) this.nodes.handle.textContent = HANDLE;
     if (this.nodes.cap) {
       this.nodes.cap.textContent = this.pick.caption;
       // A caption is drawn as large as the picture allows: 17% of its width, less for a long word, so that it ends before the portrait (a letter of this typeface is about half as wide as it is high).
@@ -516,12 +518,12 @@ export class BreakUI {
       put(n.stats, watchingText(s));
       put(n.badge, clockText(s));
       put(n.desc, sentenceText(s, this.cfg.message));
-      label = `Break reminder from ${CHANNEL}: ${p.title}. ${watchingText(s)}`;
+      label = t('Break reminder from {channel}: {text}', { channel: CHANNEL, text: `${p.title}. ${watchingText(s)}` });
     } else {
       const body = sentenceText(s, this.cfg.message);
       put(n.text, body);
       put(n.ago, agoText((this.now() - p.startedAt) / 60000));
-      label = `Break reminder from ${CHANNEL}: ${body}`;
+      label = t('Break reminder from {channel}: {text}', { channel: CHANNEL, text: body });
     }
     if (this.host.getAttribute('aria-label') !== label) this.host.setAttribute('aria-label', label);
     if (!this.host.isConnected || !p.anchor || !p.anchor.isConnected) return;

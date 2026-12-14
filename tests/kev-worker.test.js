@@ -62,14 +62,14 @@ test('a page of the extension may ask for the status', async () => {
   assert.equal(r.usage.quota, 1e10);
 });
 
-test('the status of the models for a tab: nothing downloaded, no Chrome model here: nothing can answer, and the key says so', async () => {
+test('the status of the models for a tab: nothing downloaded, nothing can answer, and the key says so', async () => {
   const r = await send({ type: 'ai-status' }, CONTENT);
-  assert.equal(r.availability, 'unsupported', 'what Chrome\'s model says (no Prompt API in Node) is passed on');
-  assert.equal(r.key, 'kev:0,prompt:0');
-  assert.equal(r.layers[0].name, 'kev');
+  assert.equal(r.availability, 'unavailable');
+  assert.equal(r.key, 'kev:0');
+  assert.deepEqual(r.layers.map((l) => l.name), ['kev'], 'Kev-0.6B is the only text model');
   assert.equal(r.layers[0].state, 'not-downloaded');
   assert.equal(r.loading, false);
-  assert.equal(r.backend, 'auto');
+  assert.equal('backend' in r, false);
   const ask = await send({ type: 'ai-ask', kind: 'noul', question: 'Is this a greeting?', text: 'Hello' }, CONTENT);
   assert.deepEqual([ask.p, ask.error], [null, 'unavailable'], 'a question with nobody to ask is an answer without a probability');
 });
@@ -98,9 +98,9 @@ test('the end of a download is announced to the tabs once, through the storage',
   assert.equal(calls.filter((c) => Array.isArray(c) && c[0] === 'storage.set' && c[1].includes('kevEpoch')).length, 1);
 });
 
-// ---- the website may ask the extension to open a page of Chrome (a web page cannot), and for the facts of the extension
+// ---- the website may ask the extension whether it is there
 const sendSite = (msg, sender) => new Promise((resolve) => external(msg, sender, resolve));
-const SITE = { id: 'abcdefghijklmnopabcdefghijklmnop', origin: 'https://vianney.cc', url: 'https://vianney.cc/nano.html' };
+const SITE = { id: 'abcdefghijklmnopabcdefghijklmnop', origin: 'https://vianney.cc', url: 'https://vianney.cc/install.html' };
 
 test('the worker listens for messages of the website, and says who it is', async () => {
   assert.equal(typeof external, 'function');
@@ -111,33 +111,19 @@ test('the worker listens for messages of the website, and says who it is', async
 test('only the website is answered: another site, another origin spelling, or no sender at all gets "not allowed" and nothing happens', async () => {
   for (const sender of [undefined, {}, { origin: 'https://evil.example' }, { origin: 'https://vianney.cc.evil.example' }, { origin: 'http://vianney.cc' }, { origin: 'https://www.youtube.com' }, { origin: 'https://sub.vianney.cc' }]) {
     calls.length = 0;
-    for (const msg of [{ type: 'hello' }, { type: 'open', url: 'chrome://on-device-internals' }, { type: 'nano-facts' }]) {
+    for (const msg of [{ type: 'hello' }, { type: 'open', url: 'chrome://on-device-internals' }, { type: 'nano-facts' }]) {   // the last two are gone: they stay "not allowed" for a stranger all the same
       assert.deepEqual(await sendSite(msg, sender), { ok: false, error: 'not allowed' }, `${msg.type} from ${JSON.stringify(sender)}`);
     }
     assert.deepEqual(calls, [], 'no tab was opened');
   }
 });
 
-test('the website can have the pages of the guide opened, and no other page', async () => {
-  for (const url of ['chrome://on-device-internals', 'chrome://chrome-urls', 'chrome://settings/ai', 'chrome://flags/#prompt-api', 'chrome://components', 'chrome://management/policy']) {
+test('the website can ask for nothing but "hello": no page is opened, no facts are given (those were the setup guide of Chrome\'s model, which is gone)', async () => {
+  for (const msg of [{ type: 'open', url: 'chrome://on-device-internals' }, { type: 'open', url: 'chrome://settings/ai' }, { type: 'nano-facts' }, { type: 'format-the-disk' }, {}, undefined]) {
     calls.length = 0;
-    assert.deepEqual(await sendSite({ type: 'open', url }, SITE), { ok: true }, url);
-    assert.deepEqual(calls, [['tabs.create', url]]);
+    assert.deepEqual(await sendSite(msg, SITE), { ok: false, error: 'unknown message' }, JSON.stringify(msg));
+    assert.deepEqual(calls, [], 'no tab was opened');
   }
-  for (const url of ['chrome://settings/passwords', 'chrome://flags/#not-in-the-list', 'chrome://quit', 'chrome://crash', 'file:///etc/passwd', 'javascript:alert(1)', 'https://example.com', '', undefined]) {
-    calls.length = 0;
-    assert.deepEqual(await sendSite({ type: 'open', url }, SITE), { ok: false, error: 'not allowed' }, String(url));
-    assert.deepEqual(calls, [], `${url}: no tab`);
-  }
-  assert.deepEqual(await sendSite({ type: 'format-the-disk' }, SITE), { ok: false, error: 'unknown message' });
-});
-
-test('the website gets the facts that only an extension sees: the free space of the profile, measured from the storage quota', async () => {
-  const r = await sendSite({ type: 'nano-facts' }, SITE);
-  assert.equal(r.ok, true);
-  assert.equal(r.facts.where, 'extension');
-  assert.equal(r.facts.freeBytes, 1e10, 'quota minus usage (the stand-in above says 1e10 and 0)');
-  assert.equal(r.facts.hasApi, false, 'no Prompt API in Node');
 });
 
 test('a browser without the event for messages of a website still starts the worker (Safari): the listener is added only where the event exists', async () => {

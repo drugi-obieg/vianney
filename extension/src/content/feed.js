@@ -24,7 +24,6 @@ export class FeedFilter {
     this.getSettings = getSettings;
     this.onCards = onCards || (() => {});
     this.seen = new WeakMap(); // element -> signature that was already evaluated
-    this.remembered = {};      // videoId -> what an earlier sound check found (see media-flag in the service worker)
     this.timer = null;
     this.raf = 0;
     this.tags = new Set(DEFAULT_CARD_TAGS);  // tag names of cards: the defaults cover the first paint, the rest is learned (see actions.js)
@@ -67,11 +66,6 @@ export class FeedFilter {
     document.documentElement.removeAttribute('data-vianney-armed');
     this.observer.disconnect();
     for (const el of document.querySelectorAll('[data-vianney-state]')) clearCard(el);
-  }
-
-  setRemembered(map) {
-    this.remembered = map || {};
-    this.refilter();
   }
 
   /** Forget earlier verdicts (rules or settings changed) and evaluate again. */
@@ -143,18 +137,13 @@ export class FeedFilter {
     }
   }
 
-  /** Allow and block lists, and videos remembered from a sound check. They come before any rule. */
+  /** Allow and block lists, and the music mark. They come before any rule. */
   decide(card, meta) {
     const s = this.getSettings();
     const listed = listVerdict(s.lists, { id: card.id, channel: meta.channel, handle: meta.handle, channelId: meta.channelId });
     if (listed === 'allow') return { skip: true };
     if (listed === 'deny') return { action: 'hide', reason: 'Blocked', via: 'list' };
     if (s.cleanup && s.cleanup.music === true && meta.music) return { action: 'hide', reason: 'Music video', via: 'mark' };   // YouTube's own mark (Clean up: "Music videos")
-    const entry = this.remembered[card.id];
-    if (entry && s.media && s.media.rememberFlagged !== false) {
-      const v = this.engine.rememberedVerdict(entry);
-      if (v.top) return { action: (s.media.rememberedAction || 'hide'), reason: `Audio: ${v.top.title}`, via: 'remembered', top: v.top };
-    }
     return null;
   }
 

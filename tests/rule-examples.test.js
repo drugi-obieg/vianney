@@ -19,7 +19,7 @@ const { rules } = parseRules(text);
 const lexicons = {};
 for (const f of readdirSync(new URL('lexicon/', ROOT))) lexicons[f.replace(/\.txt$/, '')] = parseLexicon(readFileSync(new URL(`lexicon/${f}`, ROOT), 'utf8'), f);
 
-const GROUPS = ['belief', 'anticatholic', 'speech', 'people', 'purity', 'leisure', 'pictures', 'sound'];
+const GROUPS = ['belief', 'anticatholic', 'speech', 'people', 'purity', 'leisure', 'pictures'];
 const textRules = rules.filter((r) => r.lexicon.length);
 
 class Model {
@@ -31,7 +31,7 @@ class Model {
 const engine = (rule, backend = null) => new Engine({ rules, lexicons, settings: { ruleEnabled: { [rule.id]: true } }, backend });
 
 test('every rule has a plain name, a one-line description and a known group', () => {
-  assert.equal(rules.length, 57);
+  assert.equal(rules.length, 51);
   for (const r of rules) {
     assert.ok(r.name && r.name !== r.title, `${r.id}: a plain name that differs from the traditional title`);
     assert.ok(r.plain.length > 20 && r.plain.length < 160, `${r.id}: one sentence (${r.plain.length} characters)`);
@@ -41,10 +41,10 @@ test('every rule has a plain name, a one-line description and a known group', ()
   }
 });
 
-test('picture and sound rules are in the picture and sound groups, text rules are not', () => {
+test('picture rules are in the picture group, text rules are not', () => {
   for (const r of rules) {
-    const media = r.where.every((w) => w === 'thumbnail' || w === 'frame' || w === 'audio');
-    assert.equal(media, r.group === 'pictures' || r.group === 'sound', r.id);
+    const media = r.where.every((w) => w === 'thumbnail');
+    assert.equal(media, r.group === 'pictures', r.id);
   }
 });
 

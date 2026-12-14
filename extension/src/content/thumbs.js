@@ -1,12 +1,9 @@
-// Thumbnail check (experimental). Asks Chrome's on-device model, or a small picture classifier that the owner chose in the settings (core/picmodels.js), about the
-// picture of every video card.
+// Thumbnail check (experimental). Asks the small picture classifier that the owner chose in the settings (core/picmodels.js) about the picture of every video card.
 //
 // How it works, and what it costs:
-//  - the picture is fetched by the service worker from YouTube's image server and put to the model together
-//    with the question of each picture rule (rules with `where: thumbnail`), or shown to the classifier for the category of each rule that names one
-//    (`classifier:`); see core/engine.js evaluateMedia;
-//  - every rule asks one question per wording ("votes" setting) for every thumbnail, so this is slow: cards near
-//    the screen are done first, a page has a budget, and verdicts are remembered for 30 days;
+//  - the picture is fetched by the service worker from YouTube's image server and shown to the classifier for the category of each picture rule
+//    (rules with `where: thumbnail` and a `classifier:`); see core/engine.js evaluateThumbnail;
+//  - cards near the screen are done first, a page has a budget, and the scores are remembered for 30 days (the service worker's cache);
 //  - while a thumbnail is unchecked it can be kept invisible ("hold"), but it is shown after a while when the
 //    model is too slow, and always when the model is unavailable or a check fails. A blocker that breaks the page
 //    would be switched off, and showing a picture unchecked is the failure we can recover from;
@@ -52,7 +49,7 @@ export class ThumbnailGuard {
 
   active() {
     const s = this.getSettings();
-    return !!(s.enabled && s.media && s.media.enabled && s.media.thumbnails.enabled && this.engine.mediaUsable('image'));
+    return !!(s.enabled && s.media && s.media.enabled && s.media.thumbnails.enabled && this.engine.mediaUsable());
   }
 
   holdOn() {
@@ -87,7 +84,7 @@ export class ThumbnailGuard {
 
   async reevaluate(el, k) {
     if (this.listed(k)) { this.release(el, k); return; }
-    const verdict = await this.engine.evaluateMedia('thumbnail', { id: k.id, media: { videoId: k.id } });
+    const verdict = await this.engine.evaluateThumbnail({ id: k.id, media: { videoId: k.id } });
     if (this.known.get(el) !== k || this.listed(k)) return;
     k.verdict = verdict;
     this.settle(el, k);
@@ -189,7 +186,7 @@ export class ThumbnailGuard {
     if (this.listed(k)) { this.counts.listed++; this.release(el, k); return; }
     if (this.counts.checked >= (Number(s.media.thumbnails.maxPerPage) || 60)) { this.counts.skipped++; this.release(el, k); return; }
     this.counts.checked++;
-    const verdict = await this.engine.evaluateMedia('thumbnail', { id: k.id, media: { videoId: k.id } });
+    const verdict = await this.engine.evaluateThumbnail({ id: k.id, media: { videoId: k.id } });
     if (this.known.get(el) !== k) return; // the element was re-used meanwhile
     if (this.listed(k)) { this.release(el, k); return; } // the user listed it while the model was thinking
     k.verdict = verdict;
@@ -230,7 +227,7 @@ export class ThumbnailGuard {
       this.log({
         surface: 'thumbnail', id: k.id, title: k.meta.title, channel: k.meta.channel, ps: verdict.ps,
         flagged: verdict.flagged.map((r) => r.ruleId), uncertain, action: top ? verdict.action : null, via: top ? top.via : null,
-        model: verdict.model || undefined,           // the picture classifier that judged it (not set for Chrome's own model): the Activity page offers "wrong" for these
+        model: verdict.model || undefined,           // the picture classifier that judged it: the Activity page offers "wrong" for these
         error: failed.length ? failed[0].modelError : undefined,
       });
     }

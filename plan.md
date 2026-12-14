@@ -24,7 +24,7 @@ How to read the tags. **[verified]** means read on the source page or measured i
 
 ## 2. Decisions so far
 
-- **First-draft backend:** Chrome's built-in Prompt API (Gemini Nano). Nothing to bundle, nothing to download by hand.
+- **First-draft backend (removed 2026-12-14):** Chrome's built-in Prompt API (Gemini Nano). Nothing to bundle, nothing to download by hand, was the idea; in practice Chrome decides itself whether to download its 11 GB, and the flags and policies differ by version and machine. The owner removed it, and the sound check with it (section 4.2). The text model is Kev-0.6B (below); thumbnails are judged by the small picture models of section 3.15.
 - **Second model:** a local English decision model, picked by a spike on our own labelled set (section 8). The first idea was English Laya (ModernBERT-large, 421M). The research changed the order: Laya is near chance zero-shot, and Kev-0.6B has a ready browser build (section 3.1).
 - **Non-English text:** detect the language and translate titles and subtitles to English with Chrome's on-device Translator API before classifying (section 4.4).
 - **Deterministic filter** (channel lists, keyword lists, regexes) in front of every model.
@@ -206,7 +206,7 @@ The question was whether subtitles can be fetched when a video merely appears in
 - **Storing a downloaded model.** The `unlimitedStorage` permission lifts the quota for IndexedDB, Cache Storage and the Origin Private File System (without it `chrome.storage.local` holds 10 MB). Chromium lets an origin use up to 60% of the disk. Firefox's best-effort quota is the smaller of 10% of the disk or 10 GiB, and persistent storage can use up to 50%. Real free disk space is the practical limit.
 - **Recommended design.** A small extension that holds only the runtime and the code, plus a model downloaded on first run from the project's website, pinned by SHA-256 and stored in OPFS, with `unlimitedStorage`. This avoids size limits in both stores. Whether the Chrome Web Store accepts it should be tested with one unlisted submission before anything depends on it. The model version is pinned in a manifest with a checksum, so updates stay controlled.
 
-### 3.10 Images & Audio (experimental, version 0.2)
+### 3.10 Images & Audio (experimental, version 0.2; since 2026-12-14 Images only, with the picture models of 3.15: the Chrome model and the sound check are removed, see 4.2)
 
 - **What was asked.** An experimental option that judges the thumbnail of every video in the same classifier style (immodesty, and all pornography), and the audio of a video, with Chrome's on-device model. Every part has to be configurable, in case the classifiers misfire.
 - **What is built** (off until switched on in the settings; no new permission)
@@ -289,6 +289,8 @@ Asked for: hide "Von YouTube empfohlen", Shorts, games, movies and the rest of t
 
 ### 3.14 Gemini Nano setup, Firefox and Safari (asked 2026-11-28)
 
+**2026-12-14: the Gemini Nano part of this section was removed from the extension and the website** (the checklist, the page `nano.html`, `core/nanocheck.js`, `shared/nanoprobe.js`; decision in 4.2). What follows is the record of what was built and found then. The Firefox and Safari builds stay.
+
 The request: the extension and the website should say, with links and checks, what Chrome's model needs and why it does not download; and there should be a Firefox package and a Safari Web Extension for iOS. Built: `core/nanocheck.js` and `shared/nanoprobe.js` (the checklist and its measurements), the page `nano.html`, `tools/build.mjs` (Firefox and Safari from the one source), `kev-host.js` (the model's host, in a page of its own where there is no offscreen document), `tools/safari.sh` and the workflow `safari.yml`, `tools/sign-firefox.sh`, `tools/firefox-smoke.py`. Bugs fixed on the same day: one row of the activity log for each thing (`core/logmerge.js`), no counter on the toolbar icon, the allow list wins over a model answer that arrives late, a channel is found by handle, id or address as well as by name, and the popup offers the channel next to the video.
 
 - **Measured [live, Chromium 158.0.8127.88, Linux Mint, 2026-11-28].**
@@ -336,7 +338,7 @@ The aim is accuracy without a bigger model: independent signals that fail in dif
 
 - **Stage 0, deterministic.** User-maintained allow lists (trusted channels pass without scanning) and deny lists (blocked channels and video IDs), keyword and regex lists on title and description, and the language check. These produce verdicts with no model at all.
 - **Stage 1, one model per question.** The first backend returns a probability. Above the high threshold, which is the rule's sensitivity setting (section 7), the rule fires. Below the low threshold the item passes. Between the two, the item is "uncertain".
-- **Stage 2, a second opinion on uncertain items only.** A model from a different family (the Prompt API against the local model) answers the same question. How the two answers combine depends on the severity of the action:
+- **Stage 2, a second opinion on uncertain items only.** (Decision of 2026-12-14: **there is no second model any more.** The second opinion was Chrome's built-in model, Gemini Nano, asked through the Prompt API; the owner removed it with the sound check, "too many problems... a small text model plus a small picture model is the better way". The text layer is Kev-0.6B alone, and the thumbnails are judged by a small picture classifier. The reasons are in README.md, "Why Chrome's own model is not used". `core/layered.js` keeps the machinery for more than one layer, so a second model of another family could be added again without a rewrite.) The idea, as it was designed: a model from a different family answers the same question. How the two answers combine depends on the severity of the action:
   - Hiding a feed card fires on either answer above the high threshold, or on both above the low one.
   - Muting a word needs a lexicon hit and context agreement.
   - A disagreement stays "uncertain" and follows the fail-safe default.

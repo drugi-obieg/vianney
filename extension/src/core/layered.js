@@ -1,7 +1,8 @@
-// Layered local models: the first model that can answer does, and when it is not sure the next one takes another look.
+// Layered local models: the first model that can answer does, and when it is not sure the next one, if there is one, takes another look.
 //
-// The first layer is the one that runs everywhere (Kev-0.6B, in the browser, on WebGPU or WASM); a later layer is one that only some computers have
-// (Chrome's built-in model). A layer that cannot answer (not downloaded, not available, an error) is skipped, so one model alone works too.
+// Today there is one layer: Kev-0.6B, the model that runs everywhere (in the browser, on WebGPU or WASM). Chrome's built-in model (Gemini Nano) was the second
+// layer until 2026-12-14. The machinery stays because it also gives the answer its `steps` and `via`, and because a second model could be put behind Kev again.
+// A layer that cannot answer (not downloaded, an error) is skipped.
 //
 // "Not sure" is a first answer strictly between UNSURE_LOW and UNSURE_HIGH. Both numbers are a CHOICE, to be fitted on the labelled set of the
 // project (plan.md section 8); they are given as arguments so that the settings or the tests can move them. What happens to a case that two models

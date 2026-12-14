@@ -205,7 +205,7 @@ const muteLocks = new WeakMap();
 
 /**
  * Mute a video for a named reason. It stays muted while any reason holds, and goes back to what it was
- * (usually unmuted) when the last one lets go. Subtitle words and the sound check both use this.
+ * (usually unmuted) when the last one lets go. (Subtitle words are the only reason today; a second one needs no change here.)
  */
 export function setMuteLock(video, reason, on) {
   if (!video) return;
@@ -218,7 +218,3 @@ export function setMuteLock(video, reason, on) {
   else if (had && !has) video.muted = st.before;
 }
 
-export function isMuteLocked(video, reason) {
-  const st = muteLocks.get(video);
-  return !!st && (reason ? st.reasons.has(reason) : st.reasons.size > 0);
-}

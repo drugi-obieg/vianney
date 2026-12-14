@@ -3,7 +3,7 @@
 //
 // The numbers marked CHOICE are the writer's (the owner fixed the principle: "random places, not directly obvious", never first, one at a time).
 
-import { formatDuration } from './breaktimer.js';
+import { formatDuration, minutesAgo, hoursAgo, t } from '../shared/i18n.js';
 
 /** Fewer than this many items on the page and the reminder waits (CHOICE: it needs real neighbours on both sides to pass as one of them). */
 export const MIN_ITEMS = 3;
@@ -62,19 +62,17 @@ export function clockText(seconds) {
 
 /** The line under the title of the video, where YouTube writes the views and the age (CHOICE of wording). */
 export function watchingText(seconds) {
-  return `Watching for ${formatDuration(seconds)}`;
+  return t('Watching for {time}', { time: formatDuration(seconds) });
 }
 
 /** The sentence of the comment, and of the description of the video in a list of search results. `message` is the user's own wording, if they set one. */
 export function sentenceText(seconds, message) {
   const own = message && message.trim();
-  return `You've been watching for ${formatDuration(seconds)}. ${own || 'This is a good moment to take a break.'}`;
+  return t("You've been watching for {time}. {message}", { time: formatDuration(seconds), message: own || t('This is a good moment to take a break.') });
 }
 
-/** The age of the comment as YouTube writes it: "1 minute ago", "3 minutes ago", "1 hour ago". It grows while the comment is on the page (CHOICE: a comment that stays "1 minute ago" for an hour gives itself away). */
+/** The age of the comment as YouTube writes it: "1 minute ago", "3 minutes ago", "1 hour ago", in the language that is set. It grows while the comment is on the page (CHOICE: a comment that stays "1 minute ago" for an hour gives itself away). */
 export function agoText(minutes) {
   const m = Math.max(1, Math.floor(minutes));
-  if (m < 60) return `${m} minute${m === 1 ? '' : 's'} ago`;
-  const h = Math.floor(m / 60);
-  return `${h} hour${h === 1 ? '' : 's'} ago`;
+  return m < 60 ? minutesAgo(m) : hoursAgo(Math.floor(m / 60));
 }

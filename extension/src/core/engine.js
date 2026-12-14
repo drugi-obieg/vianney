@@ -15,9 +15,9 @@ import { makeMatcher, maxWeight } from './lexicon.js';
 import { flagAtFor, uncertainFloor, isFlagged, VETO_BELOW, SPARE_DROP } from './sensitivity.js';
 import { withExamples } from './shots.js';
 import { ACTIONS } from './rules.js';
-import { PROMPT_MODEL, modelSetting, offers } from './picmodels.js';
+import { modelSetting, offers } from './picmodels.js';
 
-const SEVERITY = { hide: 5, blank: 4, 'warn-overlay': 4, 'pause-overlay': 4, 'skip-segment': 4, blackout: 3.5, blur: 3, 'mute-next': 3, 'mute-word': 3, 'censor-caption': 2, dim: 2, label: 1 };
+const SEVERITY = { hide: 5, blank: 4, 'warn-overlay': 4, 'skip-segment': 4, blackout: 3.5, blur: 3, 'mute-word': 3, 'censor-caption': 2, dim: 2, label: 1 };
 
 export function strongestAction(actions) {
   return actions.reduce((best, a) => (!best || (SEVERITY[a] || 0) > (SEVERITY[best] || 0) ? a : best), null);
@@ -61,19 +61,17 @@ export class Engine {
     return o === undefined ? rule.enabled : !!o;
   }
 
-  /**
-   * The picture model that answers the thumbnail rules: Chrome's own model (PROMPT_MODEL, the default) or one of the classifiers of core/picmodels.js.
-   * Whichever it is, only its rules run: the rules with `ask` lines for Chrome's model, the rules with `classifier:` for a classifier that offers their category.
-   */
+  /** The picture classifier (core/picmodels.js) that answers the thumbnail rules: the one the settings name, or the default one. */
   mediaModel() {
     return modelSetting(this.settings);
   }
 
+  /** The enabled rules of a surface. For thumbnails only the rules with a `classifier:` category that the chosen model offers (a model without a gore class leaves a gore rule silent). */
   rulesFor(surface) {
     const rules = this.rules.filter((r) => r.where.includes(surface) && this.isEnabled(r));
     if (surface !== 'thumbnail') return rules;
     const model = this.mediaModel();
-    return model === PROMPT_MODEL ? rules.filter((r) => r.asks.length) : rules.filter((r) => r.classifier && offers(model, r.classifier));
+    return rules.filter((r) => r.classifier && offers(model, r.classifier));
   }
 
   textFor(item, surface) {
@@ -180,75 +178,52 @@ export class Engine {
   }
 
   /**
-   * True when the backend can judge this kind of media right now. It does not depend on the switch for the
-   * text questions: pictures and sound have their own settings and their own model availability.
+   * True when the backend can judge pictures right now. It does not depend on the switch for the text questions: pictures have their own settings and their
+   * own model availability (the picture classifier is downloaded, loaded and chosen).
    */
-  mediaUsable(kind) {
-    return !!this.backend && !!(this.backend.mediaEnabled && this.backend.mediaEnabled[kind]);
+  mediaUsable() {
+    return !!this.backend && !!(this.backend.mediaEnabled && this.backend.mediaEnabled.image);
   }
 
-  /** Ask the model one question about a picture or a piece of sound; for a classifier, ask it for the score of the rule's category. */
-  async askMedia(rule, surface, item) {
-    const kind = surface === 'thumbnail' ? 'image' : 'audio';
-    const model = surface === 'thumbnail' ? this.mediaModel() : PROMPT_MODEL;
-    const key = `${surface}|${item.id}|${item.window === undefined ? '' : item.window}|${rule.id}|${model}`;
+  /** Ask the picture classifier for the score of the rule's category: one number, the probability that the picture belongs to it. */
+  async askMedia(rule, item) {
+    const model = this.mediaModel();
+    const key = `thumbnail|${item.id}|${rule.id}|${model}`;
     if (this.cache.has(key)) return this.cache.get(key);
-    let best = null;
-    let error = null;
-    const votes = (this.settings.media && this.settings.media.votes) || 2;
-    if (model !== PROMPT_MODEL) {
-      let r;
-      try {
-        r = await this.backend.askMedia(kind, '', item.media, { votes, classifier: { model, category: rule.classifier } });
-      } catch (e) {
-        r = { p: null, error: String((e && e.name) || e) };
-      }
-      if (r && typeof r.p === 'number') best = r.p;
-      else if (r && r.error) error = r.error;
-    } else {
-      for (const q of rule.asks) {
-        let r;
-        try {
-          r = await this.backend.askMedia(kind, q.question, item.media, { votes });
-        } catch (e) {
-          r = { p: null, error: String((e && e.name) || e) };
-        }
-        if (r && typeof r.p === 'number') best = best === null ? r.p : Math.max(best, r.p);
-        else if (r && r.error) error = r.error;
-      }
+    let r;
+    try {
+      r = await this.backend.askMedia(item.media, { model, category: rule.classifier });
+    } catch (e) {
+      r = { p: null, error: String((e && e.name) || e) };
     }
-    const out = best === null ? { p: null, error: error || 'unavailable' } : { p: best };
-    if (best !== null && item.window === undefined) this.cache.set(key, out); // pictures are cached; sound windows are not repeated
+    const out = r && typeof r.p === 'number' ? { p: r.p } : { p: null, error: (r && r.error) || 'unavailable' };
+    if (out.p !== null) this.cache.set(key, out);        // pictures are cached
     return out;
   }
 
-  /** Evaluate one rule on a picture or sound. A model that refuses ("unsafe response") counts as a flag only for rules that say so. */
-  async evalMediaRule(rule, surface, item) {
+  /** Evaluate one thumbnail rule on a picture. */
+  async evalMediaRule(rule, item) {
     const flagAt = flagAtFor(rule, this.settings);
     const low = uncertainFloor(flagAt);
-    const kind = surface === 'thumbnail' ? 'image' : 'audio';
     const base = { ruleId: rule.id, pLex: 0, flagAt, hits: [], needsModel: false, modelError: null };
-    if (!this.mediaUsable(kind)) return { ...base, p: 0, flagged: false, uncertain: false, via: 'none', needsModel: true };
-    const m = await this.askMedia(rule, surface, item);
+    if (!this.mediaUsable()) return { ...base, p: 0, flagged: false, uncertain: false, via: 'none', needsModel: true };
+    const m = await this.askMedia(rule, item);
     let p = 0;
     let via = 'none';
     let modelError = null;
-    if (typeof m.p === 'number') { p = m.p; via = surface === 'thumbnail' && this.mediaModel() !== PROMPT_MODEL ? 'classifier' : 'model'; }
-    else if (m.error === 'NotReadableError' && rule.refusal === 'flag' && !(this.settings.media && this.settings.media.refusalIsFlag === false)) { p = 1; via = 'refusal'; }
-    else modelError = m.error;
+    if (typeof m.p === 'number') { p = m.p; via = 'classifier'; } else modelError = m.error;
     return { ...base, p, flagged: isFlagged(p, flagAt), uncertain: p > 0 && p < flagAt && p >= low - 1e-9, via, modelError };
   }
 
   /**
-   * Judge a picture or a few seconds of sound against every enabled rule for the surface.
-   * @param {'thumbnail'|'audio'} surface
-   * @param {{id: string, window?: number, media: object}} item
+   * Judge a thumbnail against every enabled picture rule that the chosen classifier can answer.
+   * @param {{id: string, media: object}} item
    */
-  async evaluateMedia(surface, item) {
+  async evaluateThumbnail(item) {
     const results = [];
-    for (const rule of this.rulesFor(surface)) {
-      const r = await this.evalMediaRule(rule, surface, item);
-      r.action = this.actionFor(rule, surface);
+    for (const rule of this.rulesFor('thumbnail')) {
+      const r = await this.evalMediaRule(rule, item);
+      r.action = this.actionFor(rule, 'thumbnail');
       r.title = rule.name;
       results.push(r);
     }
@@ -256,26 +231,8 @@ export class Engine {
     // a classifier gives a probability for every picture (never exactly 0): only the scores that count are kept for the log: flagged, or at least half the level
     // of the rule (so that the Activity list shows what was close; the uncertain band of the text rules would be the whole range at a level of 0.20)
     const ps = {};
-    for (const r of results) if (r.p > 0 && (r.via !== 'classifier' || r.flagged || r.p >= r.flagAt / 2 - 1e-9)) ps[r.ruleId] = r.p;
-    const model = surface === 'thumbnail' ? this.mediaModel() : null;
-    return { surface, results, flagged, ps, action: strongestAction(flagged.map((r) => r.action)), top: flagged[0] || null, model: model === PROMPT_MODEL ? null : model };
-  }
-
-  /**
-   * A video remembered from an earlier sound check, judged again under today's rules and sensitivities.
-   * The stored p values are kept, not the decisions, so moving a slider changes what is hidden.
-   * @param {{by?: {rule: string, p: number}[]}} entry
-   */
-  rememberedVerdict(entry) {
-    const flagged = [];
-    for (const b of (entry && entry.by) || []) {
-      const rule = this.rules.find((r) => r.id === b.rule);
-      if (!rule || !this.isEnabled(rule) || typeof b.p !== 'number') continue;
-      const flagAt = flagAtFor(rule, this.settings);
-      if (isFlagged(b.p, flagAt)) flagged.push({ ruleId: rule.id, title: rule.name, p: b.p, flagAt, via: 'remembered' });
-    }
-    flagged.sort((a, b) => b.p - a.p);
-    return { flagged, top: flagged[0] || null };
+    for (const r of results) if (r.p > 0 && (r.flagged || r.p >= r.flagAt / 2 - 1e-9)) ps[r.ruleId] = r.p;
+    return { surface: 'thumbnail', results, flagged, ps, action: strongestAction(flagged.map((r) => r.action)), top: flagged[0] || null, model: this.mediaModel() };
   }
 
   /**

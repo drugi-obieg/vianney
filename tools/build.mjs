@@ -32,8 +32,8 @@ const OPTIONS_PAGE = 'src/options/options.html';
 
 /** The target.js of a build: the committed file with its one line changed. */
 export const TARGET_LINE = {
-  firefox: "export const TARGET = Object.freeze({ name: 'firefox', kev: true, nano: false });",
-  safari: "export const TARGET = Object.freeze({ name: 'safari', kev: false, nano: false });",
+  firefox: "export const TARGET = Object.freeze({ name: 'firefox', kev: true });",
+  safari: "export const TARGET = Object.freeze({ name: 'safari', kev: false });",
 };
 
 export function targetFileText(chromeText, target) {
@@ -51,7 +51,7 @@ export function transformManifest(chrome, target) {
 
   delete m.key;                           // the ID of an extension in Chrome; neither browser reads it
   delete m.minimum_chrome_version;
-  delete m.externally_connectable;        // the website talks to the Chrome extension only (the pages of Chrome that it opens do not exist elsewhere)
+  delete m.externally_connectable;        // the website talks to the Chrome extension only (it asks whether the extension is installed)
   m.permissions = (m.permissions || []).filter((p) => p !== 'offscreen');   // there is no such thing here: the model lives in the background page
   // the settings page is open to the website in Chrome, by the ID that the key gives; here the address of an extension is not known beforehand
   m.web_accessible_resources = (m.web_accessible_resources || []).filter((r) => !r.resources.includes(OPTIONS_PAGE));

@@ -55,10 +55,10 @@
   color: green
   opts: [break]
   view: [break-card, break-comment]
-- id: images-audio
-  title: Images & Audio
-  sub: Thumbnails and audio
-  home: Checks thumbnails and sound
+- id: images
+  title: Images
+  sub: Thumbnails, judged on this computer
+  home: Checks thumbnails
   experimental: true
   icon: image
   color: pink

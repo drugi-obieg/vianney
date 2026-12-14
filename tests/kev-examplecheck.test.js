@@ -41,7 +41,7 @@ rule talk
 rule pictures
   name: A picture rule
   where: thumbnail
-  ask noul: Does this show a nude person?
+  classifier: nsfw
   example: x
   spared: y
 `;
@@ -51,11 +51,10 @@ const LEX = {
 };
 const { rules, errors } = parseRules(RULES);
 
-// a stand-in for the models of the service worker: Kev says yes to "oh my god"/"jesus christ ... mess" and to crap; Chrome's model is only asked when Kev is unsure
+// a stand-in for Kev in the service worker: it says yes to "oh my god"/"jesus christ ... mess" and to crap, no to a homily or a prayer, and 0.5 to the rest
 const KEV_SAYS = (text) => (/mess|crap|what was that/.test(text) ? 0.9 : /homily|prayer/.test(text) ? 0.1 : 0.5);
 const ask = async ({ text }) => {
   const k = KEV_SAYS(text);
-  if (k > 0.35 && k < 0.65) return { p: (k + 0.2) / 2, via: 'kev+prompt', steps: [{ model: 'kev', p: k, error: null }, { model: 'prompt', p: 0.2, error: null }] };
   return { p: k, via: 'kev', steps: [{ model: 'kev', p: k, error: null }] };
 };
 
@@ -128,13 +127,13 @@ test('the whole check: progress, counts per rule and in total, and which models 
   assert.equal(s.totals.examples, 5);
   assert.equal(s.totals.spared, 5);
   assert.equal(s.totals.exFlagged >= s.totals.exFlaggedWords, true, 'a model can only add flags');
-  assert.deepEqual(modelsSeen(results), ['Kev-0.6B', 'Gemini Nano']);
+  assert.deepEqual(modelsSeen(results), ['Kev-0.6B']);
   assert.equal(describeRule(lords), "God's name in vain: examples flagged 1 of 2 by words, 2 of 2 with the models; spared lines flagged 0 of 2 by words, 0 of 2 with the models. The models flagged 1 example that the words missed (good).");
   const lines = describeTotals(s.totals, ['Kev-0.6B']);
   assert.match(lines[0], /^Examples \(should be flagged\): \d+ of 5 flagged by the word lists alone, \d+ of 5 with Kev-0\.6B\.$/);
   assert.match(lines[2], /^Kev-0\.6B was asked about \d+ of 10 lines \(the word lists decide the rest\)\.$/);
   assert.match(lines[3], /^Kev-0\.6B flagged 2 examples that the words missed \(good\)\.$/);
-  assert.match(describeTotals(s.totals, ['Kev-0.6B', 'Gemini Nano'])[2], /^Kev-0\.6B and Gemini Nano were asked about /);
+  assert.match(describeTotals(s.totals, ['Kev-0.6B', 'Another model'])[2], /^Kev-0\.6B and Another model were asked about /, 'the sentence still reads right with more than one model');
   assert.equal(describeChanges({ gained: 0, lost: 0, cleared: 0, added: 0 }), 'The models changed nothing.');
 });
 
@@ -142,8 +141,8 @@ test('a line reads as a plain sentence: what the words said, what the models sai
   const r = await checkRule({ rule: rules[1], rules, lexicons: LEX, ask });
   assert.equal(describeLine(r.lines[0]), '✓ Oh my god, what was that: words 0.95 (flags) · models not asked · flagged');
   assert.equal(describeLine(r.lines[1]), '✓ Jesus Christ, what a mess: words 0.75 · models 0.90 (Kev-0.6B 0.90) · flagged');
-  const unsure = (await checkRule({ rule: rules[0], rules, lexicons: LEX, ask: async () => ({ p: 0.55, via: 'kev+prompt', steps: [{ model: 'kev', p: 0.5, error: null }, { model: 'prompt', p: 0.6, error: null }] }) })).lines[1];
-  assert.match(describeLine(unsure), /models 0\.55 \(Kev-0\.6B 0\.50, Gemini Nano 0\.60\)/);
+  const unsure = (await checkRule({ rule: rules[0], rules, lexicons: LEX, ask: async () => ({ p: 0.55, via: 'kev', steps: [{ model: 'kev', p: 0.55, error: null }] }) })).lines[1];
+  assert.match(describeLine(unsure), /models 0\.55 \(Kev-0\.6B 0\.55\)/);
   const wrong = (await checkRule({ rule: rules[0], rules, lexicons: LEX, ask: async () => ({ p: 0, via: 'kev', steps: [] }) })).lines[1];
   assert.match(describeLine(wrong), /^✗ Total crap, honestly/, 'an example that is not flagged is marked as a miss');
 });

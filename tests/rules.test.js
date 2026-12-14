@@ -94,85 +94,65 @@ test('the shipped rule pack parses cleanly and only references lexicons that exi
   assert.ok(total >= 4, 'expected a real pack');
 });
 
-test('the shipped files join into one pack: no errors, unique ids, and the picture and sound rules are all there', () => {
+test('the shipped files join into one pack: no errors, unique ids, and the picture rules are all there', () => {
   const dir = new URL('rules/', ROOT);
   const text = ['vianney.en.rules', 'vianney.media.en.rules'].map((f) => readFileSync(new URL(f, dir), 'utf8')).join('\n\n');
   const { rules, errors } = parseRules(text);
   assert.deepEqual(errors, []);
   assert.equal(new Set(rules.map((r) => r.id)).size, rules.length);
-  const media = rules.filter((r) => r.where.some((w) => ['thumbnail', 'audio'].includes(w)));
-  assert.deepEqual(media.map((r) => r.id), ['explicit_images', 'immodest_images', 'nsfw_pictures', 'violent_images', 'gore_pictures', 'audio_explicit', 'audio_coarse', 'audio_lords_name']);
-  assert.ok(media.every((r) => !r.lexicon.length && r.asks.every((a) => a.type === 'noul')));
-  // a rule is answered by Chrome's own model (ask lines) or by a picture classifier (a category), and the classifier rules look at thumbnails only
-  assert.deepEqual(media.filter((r) => r.classifier).map((r) => [r.id, r.classifier, r.asks.length]), [['nsfw_pictures', 'nsfw', 0], ['gore_pictures', 'gore', 0]]);
-  assert.ok(media.every((r) => r.asks.length || r.classifier));
-  // every picture or sound rule must say where its authority is
+  assert.equal(rules.length, 51, '49 text rules and the 2 picture rules');
+  const media = rules.filter((r) => r.where.some((w) => w === 'thumbnail'));
+  assert.deepEqual(media.map((r) => r.id), ['nsfw_pictures', 'gore_pictures']);
+  assert.ok(media.every((r) => !r.lexicon.length && !r.asks.length), 'a picture model answers no questions, and word lists are for text');
+  // a picture rule names the category of the classifier that answers it
+  assert.deepEqual(media.map((r) => [r.id, r.classifier]), [['nsfw_pictures', 'nsfw'], ['gore_pictures', 'gore']]);
+  // every picture rule must say where its authority is
   assert.ok(media.every((r) => r.source));
+  assert.equal(rules.some((r) => r.where.includes('audio')), false, 'there is no sound check any more');
 });
 
-// ---------------------------------------------------------------- pictures and sound (experimental surfaces)
-const MEDIA = `
-rule explicit_images
-  title: Explicit pictures
-  where: thumbnail
-  ask noul: Does this picture show nudity or a sex act?
-  flag at: 0.30
-  refusal: flag
-  action: thumbnail=hide
-
-rule audio_coarse
-  where: audio
-  ask noul: Is vulgar language used in this audio?
-  flag at: 0.6
-  action: mute-next
-`;
-
+// ---------------------------------------------------------------- pictures (experimental surface)
 test('"blackout" is a thumbnail action, and only a thumbnail action', () => {
-  const ok = parseRules('rule a\n  where: thumbnail\n  ask noul: q\n  action: thumbnail=blackout\n');
+  const ok = parseRules('rule a\n  where: thumbnail\n  classifier: nsfw\n  action: thumbnail=blackout\n');
   assert.deepEqual(ok.errors, []);
   assert.equal(ok.rules[0].action.thumbnail, 'blackout');
   const bad = parseRules('rule a\n  where: feed-card\n  lexicon: x\n  action: feed-card=blackout\n');
   assert.ok(bad.errors.some((e) => /not valid for feed-card/.test(e.message)));
 });
 
-test('rules can look at thumbnails and sound, with media actions and the refusal key', () => {
-  const { rules, errors } = parseRules(MEDIA);
+test('a thumbnail rule gets the default action "blur" when it names none, and takes the media actions', () => {
+  const { rules, errors } = parseRules('rule a\n  where: thumbnail\n  classifier: nsfw\n  flag at: 0.30\nrule b\n  where: thumbnail\n  classifier: gore\n  action: hide\n');
   assert.deepEqual(errors, []);
   assert.deepEqual(rules[0].where, ['thumbnail']);
-  assert.deepEqual(rules[0].action, { thumbnail: 'hide' });
-  assert.equal(rules[0].refusal, 'flag');
-  assert.equal(rules[0].flagAt, 0.3);
-  assert.equal(rules[1].refusal, 'ignore'); // default
-  assert.deepEqual(rules[1].action, { audio: 'mute-next' }); // a bare action applies where valid
-});
-
-test('media surfaces get their own default actions', () => {
-  const { rules } = parseRules('rule a\n  where: thumbnail\n  ask noul: q\nrule b\n  where: audio\n  ask noul: q\n');
   assert.equal(rules[0].action.thumbnail, 'blur');
-  assert.equal(rules[1].action.audio, 'pause-overlay');
+  assert.equal(rules[0].flagAt, 0.3);
+  assert.equal(rules[1].action.thumbnail, 'hide', 'a bare action applies where valid');
 });
 
-test('a media rule must ask a yes/no question, must not mix with text surfaces, and takes no word list', () => {
+test('a picture rule needs a classifier, must not mix with text surfaces, and takes no word list and no question', () => {
   const msgs = (text) => parseRules(text).errors.map((e) => e.message).join(' | ');
-  assert.match(msgs('rule a\n  where: thumbnail\n  lexicon: x\n'), /needs an "ask noul"/);
-  assert.match(msgs('rule a\n  where: thumbnail\n  lexicon: x\n  ask noul: q\n'), /word lists only work on text/);
-  assert.match(msgs('rule a\n  where: thumbnail, feed-card\n  ask noul: q\n'), /both text and pictures or sound/);
-  assert.match(msgs('rule a\n  where: audio\n  ask score: q\n    levels: no, yes\n'), /"ask noul" questions only/);
-  assert.match(msgs('rule a\n  where: thumbnail\n  ask noul: q\n  action: thumbnail=mute-next\n'), /not valid for thumbnail/);
-  assert.match(msgs('rule a\n  where: thumbnail\n  ask noul: q\n  refusal: maybe\n'), /refusal must be/);
+  assert.match(msgs('rule a\n  where: thumbnail\n  lexicon: x\n'), /needs a "classifier" line/);
+  assert.match(msgs('rule a\n  where: thumbnail\n  lexicon: x\n  classifier: nsfw\n'), /word lists only work on text/);
+  assert.match(msgs('rule a\n  where: thumbnail, feed-card\n  classifier: nsfw\n'), /both text and pictures/);
+  assert.match(msgs('rule a\n  where: thumbnail\n  ask noul: q\n'), /needs a "classifier" line/);
+  assert.match(msgs('rule a\n  where: thumbnail\n  classifier: nsfw\n  ask noul: q\n'), /answers no questions/);
+  assert.match(msgs('rule a\n  where: thumbnail\n  classifier: nsfw\n  action: thumbnail=mute-word\n'), /not valid for thumbnail/);
 });
 
-test('a thumbnail rule may name a picture classifier category instead of questions, and nothing else may', () => {
+test('a thumbnail rule names a picture classifier category, and nothing else may', () => {
   const ok = parseRules('rule a\n  where: thumbnail\n  classifier: nsfw\n  flag at: 0.5\n  action: thumbnail=blackout\n');
   assert.deepEqual(ok.errors, []);
   assert.equal(ok.rules[0].classifier, 'nsfw');
   assert.deepEqual(ok.rules[0].asks, []);
-  assert.equal(parseRules('rule a\n  where: thumbnail\n  ask noul: q\n').rules[0].classifier, '', 'no category: Chrome\'s model only');
-  const both = parseRules('rule a\n  where: thumbnail\n  classifier: gore\n  ask noul: q\n');
-  assert.deepEqual(both.errors, [], 'one rule may have both');
   const msgs = (text) => parseRules(text).errors.map((e) => e.message).join(' | ');
   assert.match(msgs('rule a\n  where: thumbnail\n  classifier: violence\n'), /"classifier" must be one of nsfw, gore/);
-  assert.match(msgs('rule a\n  where: audio\n  classifier: nsfw\n'), /only looks at thumbnails/);
   assert.match(msgs('rule a\n  where: feed-card\n  lexicon: x\n  classifier: nsfw\n'), /only looks at thumbnails/);
   assert.match(msgs('rule a\n  where: thumbnail\n'), /needs a lexicon, an "ask" question or a "classifier"/);
+});
+
+test('what the rules of an earlier version had that is gone is reported, not understood: the sound surface, its actions, and "refusal"', () => {
+  const msgs = (text) => parseRules(text).errors.map((e) => e.message).join(' | ');
+  assert.match(msgs('rule a\n  where: audio\n  ask noul: q\n'), /unknown surface "audio"/);
+  assert.match(msgs('rule a\n  where: thumbnail\n  classifier: nsfw\n  refusal: flag\n'), /unknown key "refusal"/);
+  assert.match(msgs('rule a\n  where: subtitles\n  lexicon: x\n  action: mute-next\n'), /unknown action "mute-next"/);
 });

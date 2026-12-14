@@ -1,17 +1,9 @@
-// How the service worker turns "the models" into answers: which models are asked, in which order, and what it tells a tab about them.
+// How the service worker turns "the models" into answers: which model is asked, and what it tells a tab about it.
 // Pure functions (no extension API), tested in tests/kev-router.test.js.
 //
-// The models are layered (plan.md section 4.2): Kev-0.6B first (it runs on every computer, on WebGPU or WebAssembly), and when its answer is not
-// sure, Chrome's own model (Gemini Nano, when this Chrome has it) takes another look. A model that is not there is skipped, so either one alone
-// works too. `askLayered` in core/layered.js does the asking; its contract is unchanged.
-
-/** The values of the setting `ai.backend`. */
-export const BACKENDS = ['auto', 'kev', 'prompt'];
-
-export function backendSetting(settings) {
-  const b = settings && settings.ai && settings.ai.backend;
-  return BACKENDS.includes(b) ? b : 'auto';
-}
+// The text layer is Kev-0.6B alone (plan.md section 4.2): it runs on every computer, on WebGPU or WebAssembly. Chrome's built-in model (Gemini Nano, the Prompt
+// API) was a second layer until 2026-12-14 and was removed. `askLayered` in core/layered.js still does the asking, with a list of layers that has one entry, so
+// that a second model could be put behind Kev again without changing the contract.
 
 /**
  * Is this message from a page of this extension (the settings page, the popup, the offscreen document, the service worker itself), and not
@@ -30,39 +22,28 @@ export function fromExtensionPage(sender, base, id) {
 
 /**
  * The layers for askLayered.
- * @param {{backend: string, kev: {ready: boolean, ask: Function}, prompt: {available: boolean, ask: Function}}} o
- *   `ask` of each is `() => Promise<{p, error?}>` for the question at hand
+ * @param {{kev: {ready: boolean, ask: Function}}} o
+ *   `ask` is `() => Promise<{p, error?}>` for the question at hand
  */
-export function buildLayers({ backend, kev, prompt }) {
-  const useKev = backend === 'auto' || backend === 'kev';
-  const usePrompt = backend === 'auto' || backend === 'prompt';
-  return [
-    { name: 'kev', available: useKev && !!kev.ready, ask: kev.ask },
-    { name: 'prompt', available: usePrompt && !!prompt.available, ask: prompt.ask },
-  ];
+export function buildLayers({ kev }) {
+  return [{ name: 'kev', available: !!kev.ready, ask: kev.ask }];
 }
 
 /**
- * What `ai-status` answers a tab. `availability` stays what it always was (the string a tab compares with 'available'): it says 'available'
- * when ANY model can answer; otherwise it passes on what Chrome's model says, so that the old reading still holds.
- * @param {{settings: object, kev: {state: string, ready: boolean, device?: string, set?: string, error?: object|null}, promptAvailability: string}} o
+ * What `ai-status` answers a tab. `availability` is the string a tab compares with 'available': 'available' when a model can answer, 'unavailable' when none can.
+ * @param {{kev: {state: string, ready: boolean, device?: string, set?: string, error?: object|null}}} o
  */
-export function statusFor({ settings, kev, promptAvailability }) {
-  const backend = backendSetting(settings);
-  const useKev = backend === 'auto' || backend === 'kev';
-  const usePrompt = backend === 'auto' || backend === 'prompt';
+export function statusFor({ kev }) {
   const layers = [
-    { name: 'kev', available: useKev && !!kev.ready, state: useKev ? kev.state : 'off', device: kev.device || null, set: kev.set || null, error: kev.error || null },
-    { name: 'prompt', available: usePrompt && promptAvailability === 'available', state: usePrompt ? promptAvailability : 'off' },
+    { name: 'kev', available: !!kev.ready, state: kev.state, device: kev.device || null, set: kev.set || null, error: kev.error || null },
   ];
   const any = layers.some((l) => l.available);
   return {
-    availability: any ? 'available' : (usePrompt ? promptAvailability : 'unavailable'),
-    backend,
+    availability: any ? 'available' : 'unavailable',
     layers,
     // tabs ask again soon while the local model is being loaded or downloaded: the answer is about to change
     loading: kev.state === 'loading' || kev.state === 'downloading',
-    // changes when the set of models that can answer changes: a tab then forgets the answers it kept, which came from other models
+    // changes when the set of models that can answer changes: a tab then forgets the answers it kept, which came from other states of the models
     key: layers.map((l) => `${l.name}:${l.available ? 1 : 0}`).join(','),
     host: 'service-worker',
   };

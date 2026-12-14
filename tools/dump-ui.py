@@ -29,7 +29,7 @@ Where the words are:
   `core/modelcheck.js` holds the sentences of the model-check panel
 - rule names, one-sentence descriptions and examples: the last section, taken from the rule files (the examples are real sentences;
   `core/censor.js` masks the vulgar words when the page shows them)
-- the pages drawn into YouTube: break card, labels on hidden cards, the warning over a video, the audio label
+- the pages drawn into YouTube: break card, labels on hidden cards, the warning over a video
 """
 
 CONTEXT_SITE = """\
@@ -77,7 +77,6 @@ FILES_UI = [
         'extension/src/content/breakcard.js',
         'extension/src/content/actions.js',
         ('extension/src/content/watch.js', 'function createOverlay', 'export class WatchGuard', 'the warning shown over a video (the rest of the file is caption logic)'),
-        ('extension/src/content/audio.js', 'function showTag', 'export class AudioGuard', 'the small label over the player (the rest of the file is audio logic)'),
     ]),
 ]
 

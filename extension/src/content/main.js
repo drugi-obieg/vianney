@@ -1,6 +1,6 @@
 // Entry point of the content script (loaded by loader.js as an ES module).
-// Wires together: engine, feed filter, watch guard, break reminder, watch-time tracking, and the experimental
-// image (thumbnail) and audio checks, and Clean up.
+// Wires together: engine, feed filter, watch guard, break reminder, watch-time tracking, the experimental
+// image (thumbnail) check, and Clean up.
 
 import { Engine } from '../core/engine.js';
 import { isDue } from '../core/breaktimer.js';
@@ -11,7 +11,6 @@ import { BreakUI } from './breakcard.js';
 import { startWatchTimeTracking } from './watchtime.js';
 import { findCards, videoIdOf, inPlayer } from './discover.js';
 import { ThumbnailGuard } from './thumbs.js';
-import { AudioGuard, pageVideoId, pageVideo } from './audio.js';
 import { startPreviewGuard } from './preview.js';
 import { startCleanup } from './cleanup.js';
 import { CommentFilter } from './comments.js';
@@ -33,13 +32,13 @@ export async function start() {
   let settings = await loadSettings();
   let pack = await loadPack(settings);
 
-  // The Prompt API backend lives in the service worker; this is a thin proxy.
+  // The models live in the service worker (and the offscreen document it opens); this is a thin proxy.
   const backend = {
-    enabled: false,                              // the model can answer text questions
-    mediaEnabled: { image: false, audio: false }, // it can judge pictures / sound, and the settings allow it
+    enabled: false,                              // the local text model (Kev-0.6B) can answer text questions
+    mediaEnabled: { image: false },              // a picture classifier can judge thumbnails, and the settings allow it
     askNoul: (question, text) => send({ type: 'ai-ask', kind: 'noul', question, text }),
     askScore: (question, levels, text) => send({ type: 'ai-ask', kind: 'score', question, levels, text }),
-    askMedia: (kind, question, media, opts) => send({ type: 'media-ask', kind, question, media, votes: opts && opts.votes, classifier: opts && opts.classifier }),
+    askMedia: (media, classifier) => send({ type: 'media-ask', media, classifier }),
   };
 
   const makeEngine = () => new Engine({ rules: pack.parsed.rules, lexicons: pack.lexicons, settings, backend });
@@ -51,17 +50,6 @@ export async function start() {
   const feed = new FeedFilter({ engine, log, getSettings: () => settings, onCards: (cards) => thumbs.observe(cards) });
   const watch = new WatchGuard({ engine, log, getSettings: () => settings });
   const comments = new CommentFilter({ engine, log, getSettings: () => settings });
-  const audio = new AudioGuard({
-    engine, log, getSettings: () => settings,
-    getContext: () => {
-      const id = pageVideoId();
-      if (!id) return null;
-      const v = watch.video && watch.video.id === id ? watch.video : null;
-      return { videoId: id, video: pageVideo(), title: v ? v.title : '', channel: v ? v.author : '', captionsLoaded: watch.captionStatus === 'loaded' };
-    },
-    warn: (top, text) => watch.showWarning(top, text),
-    remember: (entry) => send({ type: 'media-flag', entry }),
-  });
 
   // ---- break reminder
   let breakState = (await chrome.storage.local.get('breakState')).breakState || null;
@@ -83,9 +71,9 @@ export async function start() {
   }
 
   // ---- AI availability (checked now and then, because the model can come and go)
-  // The models are layered (the local model Kev-0.6B, then Chrome's own): `key` names which of them can answer. When that changes, the answers kept
-  // in the engine's cache came from other models, so they are forgotten and the cards are judged again. While the local model is loading or being
-  // downloaded the answer is about to change, so ask again soon.
+  // `key` names which models can answer (the local model Kev-0.6B). When that changes, the answers kept in the engine's cache came from another state of the
+  // models, so they are forgotten and the cards are judged again. While the local model is loading or being downloaded the answer is about to change, so ask
+  // again soon.
   let aiKey = null;
   let aiSoon = null;
   async function refreshAi() {
@@ -100,22 +88,18 @@ export async function start() {
     if (r && r.loading) aiSoon = setTimeout(refreshAi, 3000);
   }
 
-  // ---- pictures and sound (experimental): which kinds the model can judge right now, and the settings allow
+  // ---- pictures (experimental): can the picture classifier judge thumbnails right now, and do the settings allow it
   async function refreshMedia() {
     const m = settings.media;
     const want = !!settings.enabled && !!m.enabled;
     const r = want ? await send({ type: 'media-status' }) : null;
     const before = JSON.stringify(backend.mediaEnabled);
-    backend.mediaEnabled = {
-      image: !!(want && m.thumbnails.enabled && r && r.image === 'available'),
-      audio: !!(want && m.audio.enabled && r && r.audio === 'available'),
-    };
+    backend.mediaEnabled = { image: !!(want && m.thumbnails.enabled && r && r.image === 'available') };
     return JSON.stringify(backend.mediaEnabled) !== before;
   }
   async function applyMedia() {
     await refreshMedia();
     thumbs.refresh();
-    audio.refresh();
   }
 
   feed.start();
@@ -123,15 +107,13 @@ export async function start() {
   const cleanup = startCleanup(() => settings);
   startPreviewGuard();
   thumbs.start();
-  audio.start();
   watch.start();
   startWatchTimeTracking((seconds) => send({ type: 'watch-tick', seconds }));
   refreshBreak();
   refreshAi();
   setInterval(refreshAi, 60000);
   applyMedia();
-  setInterval(async () => { if (await refreshMedia()) { thumbs.refresh(); audio.refresh(); } }, 60000);
-  chrome.storage.local.get('flaggedVideos').then(({ flaggedVideos }) => { if (flaggedVideos) feed.setRemembered(flaggedVideos); });
+  setInterval(async () => { if (await refreshMedia()) thumbs.refresh(); }, 60000);
 
   chrome.storage.onChanged.addListener(async (changes, area) => {
     if (area !== 'local') return;
@@ -145,7 +127,6 @@ export async function start() {
         comments.engine = engine;
         watch.engine = engine;
         thumbs.engine = engine;
-        audio.engine = engine;
       }
       engine.setSettings(settings);
       cleanup.refresh();
@@ -156,7 +137,6 @@ export async function start() {
       refreshAi();
       applyMedia();
     }
-    if (changes.flaggedVideos) feed.setRemembered(changes.flaggedVideos.newValue || {});
     if (changes.kevEpoch) refreshAi();   // the local model was downloaded or deleted: look at once, not in a minute
     if (changes.picEpoch) applyMedia();  // the same for a picture model
     if (changes.breakState) {
@@ -183,7 +163,6 @@ export async function start() {
           watch: watch.snapshot(),
           comments: comments.snapshot(),
           thumbs: thumbs.snapshot(),
-          audio: audio.snapshot(),
           media: backend.mediaEnabled,
           brk: { due: isDue(breakState, settings.brk), state: breakState, ui: breakUI.state() },
           rules: pack.parsed.rules.map((r) => r.id),

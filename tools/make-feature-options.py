@@ -42,14 +42,12 @@ TARGETS = [
     ('subtitles', '#subtitles', "[...document.querySelectorAll('#subtitles .group, #subtitles .group-title')].slice(1)"),
     ('cleanup', '#cleanup', "[...document.querySelectorAll('#cleanup .group, #cleanup .group-title')]"),
     ('break', '#break', "[...document.querySelectorAll('#break .group')]"),
-    ('media', '#rules', f"[{group('Images (experimental)')}, {group('Audio (experimental)')}]"),
-    # the first row of the pane only ("Use on-device AI"): the rows under it (which models, availability) are for the settings page, and the model rows are the next block
+    ('media', '#rules', f"[{group('Images (experimental)')}]"),
+    # the first row of the pane only ("Use on-device AI"): the rows under it (which models, availability) are for the settings page, and the model row is the next block
     ('private', '#ai', "[(() => { const g = document.querySelector('#ai .group').cloneNode(true); [...g.children].slice(1).forEach((r) => r.remove()); return g; })()]"),
-    # the model rows of the On-device AI pane, as a computer shows them that has not downloaded a model yet: the page asks Chrome's Prompt API, so a stand-in that says
-    # "downloadable" for text (and "unavailable" for pictures and sound, which are not the point here) is put in the page before the check is run. The Kev row says
-    # "Not downloaded" by itself in a fresh profile. Only the rows that name a model for the rules' questions are taken.
-    ('models', '#ai', "[...document.querySelectorAll('#ai-models article.model')].filter((a) => ['kev', 'text'].includes(a.dataset.model))",
-     """(() => { globalThis.LanguageModel = { availability: async (o) => { const t = ((o && o.expectedInputs) || []).map((i) => i.type); return t.includes('audio') || t.includes('image') ? 'unavailable' : 'downloadable'; } }; document.getElementById('ai-check').click(); })()"""),
+    # the model row of the On-device AI pane, as a computer shows it that has not downloaded the model yet ("Not downloaded", by itself in a fresh profile).
+    # The size on its button depends on the graphics chip of the computer that makes the block: 346 MB with WebGPU and half precision, 383 MB otherwise.
+    ('models', '#ai', "[...document.querySelectorAll('#ai-models article.model')].filter((a) => a.dataset.model === 'kev')"),
     ('test-result', '#test', "[document.querySelector('#test .row-bar'), document.getElementById('test-text'), document.getElementById('test-result')]",
      """(() => { document.getElementById('test-surface').value = 'feed-card'; const t = document.getElementById('test-text'); t.rows = 2; t.value = 'Witchcraft for beginners: love spells and a full moon ritual'; document.getElementById('test-run').click(); })()"""),
 ]

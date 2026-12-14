@@ -4,11 +4,11 @@
 // in the next list: each of those used to add a row, so one flagged video could fill the page. Rows are now joined by (surface, id). The row says how many
 // times it was seen (`n`), when it was first seen (`t0`) and last seen (`t`, the time the list is ordered by).
 //
-// The latest verdict wins, because it comes from the rules and settings in force now. The two surfaces that log once for each passage (subtitles, audio)
-// are different: what they found in one passage does not replace what they found in another, so their findings are added up.
+// The latest verdict wins, because it comes from the rules and settings in force now. The surface that logs once for each passage (subtitles)
+// is different: what they found in one passage does not replace what they found in another, so their findings are added up.
 // Pure functions, no extension API; tested in tests/logmerge.test.js.
 
-const ADDS_UP = new Set(['subtitles', 'audio']);
+const ADDS_UP = new Set(['subtitles']);
 const HITS_CAP = 30;       // the passages one row remembers
 
 /** What makes two entries the same thing: the same kind of place and the same video (or comment). */

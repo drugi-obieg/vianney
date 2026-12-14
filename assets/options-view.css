@@ -47,9 +47,6 @@
 .xopt .c-orange {
   --tile: linear-gradient(#ffb340, #ff9500);
 }
-.xopt .c-green {
-  --tile: linear-gradient(#53d56d, #30b94d);
-}
 .xopt .c-teal {
   --tile: linear-gradient(#5ac8fa, #32ade6);
 }

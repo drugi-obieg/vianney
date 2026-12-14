@@ -38,9 +38,9 @@ class Model {
   async askScore() { return { p: this.p }; }
 }
 
-test('the pack parses cleanly: 57 rules, 49 with a word list, all of them on (since 2026-12-14)', () => {
+test('the pack parses cleanly: 51 rules, 49 with a word list, all of them on (since 2026-12-14)', () => {
   assert.deepEqual(errors, []);
-  assert.equal(rules.length, 57);
+  assert.equal(rules.length, 51);
   const text = rules.filter((r) => r.lexicon.length);
   assert.equal(text.length, 49);
   assert.equal(text.filter((r) => r.enabled).length, 49);

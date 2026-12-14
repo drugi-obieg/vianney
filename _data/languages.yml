@@ -1,0 +1,20 @@
+# The languages of the site and of the extension: the 17 of dubia.cc, in its order (../website/URL_ARCHITECTURE.md). The code is the folder of the language
+# on the site (/de/, /br/, ...; English is the root: /). `tag` is the BCP 47 tag for <html lang> and hreflang, `name` the language in its own words, `dir` the direction of writing.
+# The same list is in extension/src/shared/i18n.js (tests/site-i18n.test.js checks that the two agree).
+- { code: de, tag: de, name: Deutsch, dir: ltr }
+- { code: en, tag: en, name: English, dir: ltr }
+- { code: fr, tag: fr, name: Français, dir: ltr }
+- { code: pl, tag: pl, name: Polski, dir: ltr }
+- { code: br, tag: pt-BR, name: Português (Brasil), dir: ltr }
+- { code: es, tag: es, name: Español, dir: ltr }
+- { code: it, tag: it, name: Italiano, dir: ltr }
+- { code: ru, tag: ru, name: Русский, dir: ltr }
+- { code: tr, tag: tr, name: Türkçe, dir: ltr }
+- { code: el, tag: el, name: Ελληνικά, dir: ltr }
+- { code: ar, tag: ar, name: العربية, dir: rtl }
+- { code: tl, tag: tl, name: Tagalog, dir: ltr }
+- { code: zh, tag: zh-Hans, name: 中文, dir: ltr }
+- { code: ko, tag: ko, name: 한국어, dir: ltr }
+- { code: ja, tag: ja, name: 日本語, dir: ltr }
+- { code: ro, tag: ro, name: Română, dir: ltr }
+- { code: pt, tag: pt-PT, name: Português (Portugal), dir: ltr }

@@ -1,4 +1,4 @@
-// Settings page: rules with a sensitivity control each, break reminder, scope, on-device AI, images & audio, allow & block, activity, test rules.
+// Settings page: rules with a sensitivity control each, break reminder, scope, on-device AI, images, allow & block, activity, test rules.
 
 import { loadSettings, saveSettings, loadPack, loadDefaultRulesText, mergeSettings } from '../shared/config.js';
 import { SECTION_KEYS, resetKeys, allKeys } from '../shared/reset.js';
@@ -7,21 +7,15 @@ import { parseRules, splitLine, ACTIONS } from '../core/rules.js';
 import { flagAtFor, wouldChange, uncertainFloor, PRESETS } from '../core/sensitivity.js';
 import { formatDuration } from '../core/breaktimer.js';
 import { addToList, parseListText, videoIdFrom } from '../core/lists.js';
-import { encodeWav } from '../core/audio.js';
-import { CAPABILITIES, statusInfo, recommend, machineRows, median, duration, estimates, kevStatusInfo } from '../core/modelcheck.js';
+import { recommend, machineRows, duration, kevStatusInfo } from '../core/modelcheck.js';
 import { KEV, chooseSet } from '../ai/kev-manifest.js';
 import { probeGpu } from '../ai/kev-gpu.js';
 import { MODEL_NAMES, countLines, runCheck, summarize, modelsSeen, describeLine, describeRule, describeTotals } from '../core/examplecheck.js';
 import { censor } from '../core/censor.js';
 import { normalizeTitles } from '../core/cleanup.js';
-import { decodeToMono16k } from '../shared/decode.js';
 import { icon } from './icons.js';
-import * as ai from '../ai/prompt-backend.js';
-import { checklist, reportText } from '../core/nanocheck.js';
-import { collectFacts } from '../shared/nanoprobe.js';
-import { TARGET } from '../shared/target.js';
 import { createPictures } from './pictures.js';
-import { PROMPT_MODEL, picModel, modelSetting } from '../core/picmodels.js';
+import { picModel, modelSetting } from '../core/picmodels.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -75,20 +69,20 @@ const pictures = createPictures({ $, h, help, getSettings: () => settings, updat
 
 const pct = (x) => Math.round(x * 100) + '%';
 // How a verdict was reached (the engine's `via`).
-const VIA_LABEL = { mark: "YouTube's music mark", lexicon: 'word list', 'lexicon+model': 'word list, confirmed by on-device AI', model: 'on-device AI', classifier: 'picture model', refusal: 'browser refusal', list: 'your list', remembered: 'remembered audio' };
+const VIA_LABEL = { mark: "YouTube's music mark", lexicon: 'word list', 'lexicon+model': 'word list, confirmed by on-device AI', model: 'on-device AI', classifier: 'picture model', list: 'your list' };
 
 // ------------------------------------------------------------------ plain words and the shape of the page
 const SURFACE_NAME = {
   'feed-card': 'Lists and search results', related: 'Recommended videos', 'watch-meta': 'Video page', comment: 'Comments', subtitles: 'Subtitles',
-  thumbnail: 'Thumbnails', frame: 'Video frames', audio: 'Audio',
+  thumbnail: 'Thumbnails',
 };
 // What happens when a rule flags, per surface. A popup shows what is in force: the choice of the user, or else what the rule text says.
 const ACTION_LABEL = {
   hide: 'Hide', blank: 'Blank', dim: 'Dim & label', label: 'Label', blur: 'Blur', blackout: 'Black out', 'warn-overlay': 'Pause & warn',
-  'mute-word': 'Mute word', 'skip-segment': 'Skip segment', 'censor-caption': 'Mask caption', 'pause-overlay': 'Pause & warn', 'mute-next': 'Mute',
+  'mute-word': 'Mute word', 'skip-segment': 'Skip segment', 'censor-caption': 'Mask caption',
 };
 // The order is the order on the page, as the rule author chose it (2026-11-26): lewdness and immodesty, swearing, talk about others, the religions (the most
-// important part, but in the middle), and last the games and excess (gambling). The pictures and sound come after.
+// important part, but in the middle), and last the games and excess (gambling). The pictures come after.
 const RULE_GROUPS = [
   { id: 'purity', title: 'Lewdness and immodesty', icon: 'eye-off', color: 'pink' },
   { id: 'speech', title: 'Swearing and cursing', icon: 'message-square-warning', color: 'red' },
@@ -97,7 +91,6 @@ const RULE_GROUPS = [
   { id: 'anticatholic', title: 'Anti-Catholicism', icon: 'church', color: 'purple' },
   { id: 'leisure', title: 'Games, shows and excess', icon: 'dices', color: 'indigo' },
   { id: 'pictures', title: 'Images (experimental)', icon: 'image', color: 'teal' },
-  { id: 'sound', title: 'Audio (experimental)', icon: 'volume-2', color: 'green' },
 ];
 const groupOf = (rule) => RULE_GROUPS.find((g) => g.id === rule.group) || { id: 'other', title: 'Other', icon: 'shield-check', color: 'grey' };
 
@@ -121,12 +114,12 @@ function lexiconReach(rule) {
   return reach;
 }
 
-const MEDIA_SURFACES = ['thumbnail', 'frame', 'audio'];
+const MEDIA_SURFACES = ['thumbnail'];
 const isMediaRule = (rule) => rule.where.length > 0 && rule.where.every((w) => MEDIA_SURFACES.includes(w));
 
 /** How a rule decides at the current setting: by its word list alone, with the model, or not at all. */
 function ruleMode(rule) {
-  if (isMediaRule(rule)) return { id: 'exp', label: 'Experimental', text: 'Analyzes thumbnails or audio with the on-device model. Inactive until Images & Audio is on.' };
+  if (isMediaRule(rule)) return { id: 'exp', label: 'Experimental', text: 'Analyzes thumbnails with a picture model. Inactive until Images is on.' };
   const weights = rule.lexicon.flatMap((n) => ((pack.lexicons[n] && pack.lexicons[n].entries) || []).map((e) => e.weight));
   const flagAt = flagAtFor(rule, settings);
   const floor = uncertainFloor(flagAt, rule.band === null ? undefined : rule.band);
@@ -194,14 +187,14 @@ function renderRules() {
 
 function updateStatus() {
   const total = pack.parsed.rules.length;
-  // a picture or sound rule only does something while the experimental check is on
+  // a picture rule only does something while the experimental check is on
   const on = pack.parsed.rules.filter((r) => isEnabled(r) && (!isMediaRule(r) || settings.media.enabled)).length;
   const waiting = pack.parsed.rules.filter((r) => isEnabled(r) && isMediaRule(r) && !settings.media.enabled).length;
   const count = document.querySelector('#nav [data-pane="rules"] .count');
   if (count) count.textContent = String(on);
   const sum = $('rules-summary');
   sum.textContent = `${on} of ${total} on`;
-  if (waiting) sum.append(help(`${waiting} image or audio rule${waiting > 1 ? 's are' : ' is'} enabled but inactive until Images & Audio is on.`, 'About inactive rules'));
+  if (waiting) sum.append(help(`${waiting} image rule${waiting > 1 ? 's are' : ' is'} enabled but inactive until Images is on.`, 'About inactive rules'));
   document.getElementById('nav').classList.toggle('is-off', !settings.enabled);
 }
 
@@ -247,15 +240,9 @@ function sensitivityControl(rule, card, onReset) {
   const blocked = h('span', { class: 'pill no', hidden: true }, 'Never flags');
   const showReach = (candidate) => {
     let text = '';
-    if (isMediaRule(rule)) {
-      // the model gives no probability: a score is the share of prompt wordings that said yes
-      const v = Math.min(3, Math.max(1, Number(settings.media.votes) || 2));
-      const needed = Array.from({ length: v }, (_, i) => i + 1).find((k) => k / v >= candidate - 1e-9);
-      text = needed
-        ? `Flags when ${needed} of ${v} prompt${v > 1 ? 's' : ''} say yes. Needs Images & Audio to be on.`
-        : 'Never flags at this sensitivity.';
-      reachNote.textContent = text;
-      blocked.hidden = !!needed;
+    if (isMediaRule(rule)) {      // a picture model gives a probability for every picture: any level can be reached
+      reachNote.textContent = 'Needs Images to be on.';
+      blocked.hidden = true;
       return;
     }
     const reach = lexiconReach(rule);
@@ -332,7 +319,7 @@ function renderRuleDetail(id) {
 
   // examples: for text rules they are run through the real rules, so the tag says what would flag them at this sensitivity
   box.append(h('div', { class: 'group-title' }, 'Examples', help(isMediaRule(rule)
-    ? 'These describe an image or an audio clip.'
+    ? 'These describe an image.'
     : 'Titles marked ✓ are flagged. The others look similar but are not.')));
   const engine = new Engine({ rules: pack.parsed.rules, lexicons: pack.lexicons, settings, backend: null });
   const lineText = (line) => { const { title, channel } = splitLine(line); return channel ? `“${censor(title)}” on ${channel}` : `“${censor(title)}”`; };
@@ -365,7 +352,6 @@ function renderRuleDetail(id) {
   if (rule.spareChannel) add('Catholic channels', 'A card from a channel with a Catholic name (Apostolic, Carmel, ...) is not flagged by the word list alone: the on-device AI decides.');
   if (rule.confirm === 'model') add('Model confirms', 'A strong word-list hit is checked by the on-device AI when there is one; a clear no overrules it (it is for what must not flag a warning against the same thing).');
   rule.asks.forEach((a) => add(a.type === 'noul' ? 'Model question' : 'Model scale', a.question + (a.levels ? ` (${a.levels.join(', ')})` : '')));
-  if (isMediaRule(rule) && rule.refusal === 'flag') add('Refusals', 'A browser safety refusal counts as a flag.');
   det.append(kv);
   box.append(det);
 }
@@ -438,7 +424,7 @@ const PANE_RESETS = {
   subtitles: { keys: SECTION_KEYS.subtitles, note: 'Scope is back to its defaults.' },
   cleanup: { keys: SECTION_KEYS.cleanup, note: 'Clean up is back to its defaults.' },
   ai: { keys: SECTION_KEYS.ai, note: 'On-device AI is back to its defaults.' },
-  media: { keys: SECTION_KEYS.media, note: 'Images & Audio is back to its defaults.' },
+  media: { keys: SECTION_KEYS.media, note: 'Images is back to its defaults.' },
   lists: { keys: SECTION_KEYS.lists, note: 'The lists are empty again.', warn: 'This empties the allow and block lists.' },
 };
 
@@ -543,12 +529,9 @@ function bindCleanup() {
   });
 }
 
-// ------------------------------------------------------------------ on-device AI: model check, downloads, timings
-let modelStatus = {};
-const modelNotes = {}; // a message per row (a failed download): rows are drawn again after every check, so it is kept here
-
+// ------------------------------------------------------------------ on-device AI: Kev-0.6B (the model check and the download), what this computer reports
 async function collectMachine() {
-  const f = { userAgent: navigator.userAgent, cores: navigator.hardwareConcurrency, memoryGB: navigator.deviceMemory, gpu: null };
+  const f = { gpu: null };
   try {
     if (navigator.gpu) {
       const adapter = await navigator.gpu.requestAdapter();
@@ -562,7 +545,7 @@ async function collectMachine() {
   return f;
 }
 
-// ---- the model rows: Kev-0.6B first (the local model), then Chrome's own model, one row per kind of input
+// ---- the row of Kev-0.6B, the local model that answers the rules' questions
 const kevUi = { gpu: null, stored: null, job: null, runtime: null, unsupported: false, confirmDelete: false, note: '', view: null, poll: null };
 
 /** What the Kev row shows now, from what is known about the model. */
@@ -669,48 +652,14 @@ function renderModels() {
   box.textContent = '';
   kevUi.view = null;
   paintKev(true);
-  for (const cap of TARGET.nano ? CAPABILITIES : []) {     // Chrome's own model: only Google Chrome has it
-    const info = statusInfo(modelStatus[cap.id], cap.id);
-    const bar = h('progress', { max: 1, value: 0, hidden: true });
-    const note = h('p', { class: 'note' }, modelNotes[cap.id] || '');
-    const button = info.canDownload ? h('button', { class: 'primary' }, cap.download) : null;
-    if (button) {
-      // No confirm() dialog first: Chrome lets a download start only while the click's user activation is fresh, and a dialog
-      // that the user reads for a few seconds can use it up. The size and the disk requirement are in the (?) beside the status.
-      button.addEventListener('click', async () => {
-        button.disabled = true;
-        bar.hidden = false;
-        delete modelNotes[cap.id];
-        note.textContent = '';
-        try {
-          if (cap.id === 'text') await ai.downloadAndPrepare((f) => { bar.value = f; });
-          else await ai.prepareMedia(cap.id, (f) => { bar.value = f; });
-        } catch (e) {
-          modelNotes[cap.id] = `Download failed: ${(e && e.name) || e}${e && e.message ? ' (' + e.message + ')' : ''}. Try again.`;
-        }
-        bar.hidden = true;
-        chrome.runtime.sendMessage({ type: 'ai-status', force: true }).catch(() => {});
-        chrome.runtime.sendMessage({ type: 'media-status', force: true }).catch(() => {});
-        await runModelCheck();
-      });
-    }
-    box.append(h('article', { class: `model tone-${info.tone}`, 'data-model': cap.id },
-      h('div', { class: 'head' }, h('strong', {}, cap.title), h('span', { class: 'pill-state' }, info.label), help(`${cap.used} ${info.explain}`, `About ${cap.title}`)),
-      h('p', { class: 'lede' }, cap.lede),
-      h('div', { class: 'btn-row' }, button, bar),
-      note,
-    ));
-  }
 }
 
 function renderAdvice() {
   const box = $('ai-advice');
   box.textContent = '';
-  const items = recommend({ ...modelStatus, kev: kevInfo().id });
+  const items = recommend({ kev: kevInfo().id });
   if (!items.length) return;
-  const first = h('p', { class: `tone-${items[0].tone}` }, items[0].text);
-  if (items.length > 1) first.append(help(h('div', {}, items.map((r) => h('p', {}, r.text))), 'More advice'));
-  box.append(first);
+  box.append(h('p', { class: `tone-${items[0].tone}` }, items[0].text));
 }
 
 async function renderMachine() {
@@ -723,87 +672,17 @@ async function renderMachine() {
 
 async function runModelCheck() {
   $('ai-status').textContent = 'Checking…';
-  const [text, image, audio] = await Promise.all([ai.getAvailability(), ai.getMediaAvailability('image'), ai.getMediaAvailability('audio'), kevFetch()]);
-  modelStatus = { text, image, audio };
+  await kevFetch();
   renderModels();
   renderAdvice();
   await renderMachine();
-  await runNanoCheck();
   $('ai-status').textContent = '';
-}
-
-// ------------------------------------------------------------------ set up Gemini Nano: a checklist (core/nanocheck.js)
-// The checks run here, in the extension: what the browser is, what Chrome's model interface answers, the reason that Chrome itself gives when the model cannot
-// be started, the free disk space of the profile. What a page cannot read is not guessed: the step names the page of Chrome and the line on it, and a button
-// opens it. (A page of the website cannot open chrome:// addresses; an extension can.)
-const NANO_MARK = { ok: '✓', fail: '✕', warn: '!', todo: '→', busy: '…', info: 'i', unknown: '?' };
-const NANO_WORD = { ok: 'Done', fail: 'Problem', warn: 'Check', todo: 'To do', busy: 'Wait', info: 'For your information', unknown: 'Not known' };
-let nanoFacts = null;
-let nanoShown = false;     // the section is opened by the first result, and then left as the reader keeps it
-
-/** Open a page of Chrome in a new tab. Where the browser refuses, the address is copied: it can still be pasted into the address bar. */
-async function openChromePage(url) {
-  const note = $('nano-note');
-  try {
-    await chrome.tabs.create({ url });
-    note.textContent = '';
-  } catch (e) {
-    try { await navigator.clipboard.writeText(url); note.textContent = `This browser would not open it. The address is copied: paste it into the address bar.`; }
-    catch (e2) { note.textContent = `This browser would not open it. Enter ${url} in the address bar.`; }
-  }
-}
-
-function nanoLink(l) {
-  if (l.kind === 'web') return h('a', { class: 'btn-link', href: l.url, target: '_blank', rel: 'noopener' }, l.label);
-  const button = h('button', { type: 'button', class: l.primary ? 'small primary' : 'small', title: l.url }, l.label);
-  button.addEventListener('click', () => openChromePage(l.url));
-  return l.note ? h('span', { class: 'flag', title: l.why || '' }, button, h('span', { class: 'muted' }, `set to “${l.note}”`)) : button;
-}
-
-function nanoRow(s, next) {
-  const lines = s.lines && h('details', {}, h('summary', {}, 'What to read there'),
-    h('dl', {}, s.lines.flatMap((x) => [h('dt', {}, x.line), h('dd', {}, `Should be ${x.want}. ${x.otherwise}`)])));
-  return h('li', { class: `check s-${s.status}${next ? ' next' : ''}`, 'data-step': s.id, 'data-status': s.status },
-    h('span', { class: 'mark', title: NANO_WORD[s.status] || '', role: 'img', 'aria-label': NANO_WORD[s.status] || '' }, NANO_MARK[s.status] || '?'),
-    h('div', { class: 'body' },
-      h('div', { class: 't' }, s.title, next ? h('span', { class: 'pill start' }, 'Start here') : null),
-      h('div', { class: 'd' }, s.detail),
-      s.links.length ? h('div', { class: 'acts' }, s.links.map(nanoLink)) : null,
-      lines));
-}
-
-function paintNano(result) {
-  const v = $('nano-verdict');
-  v.className = `nano-verdict tone-${result.verdict.tone}`;
-  v.replaceChildren(h('strong', {}, result.verdict.title), h('span', {}, result.verdict.text));
-  $('nano-steps').replaceChildren(...result.steps.map((s) => nanoRow(s, s.id === result.next)));
-  if (!nanoShown) { nanoShown = true; $('nano').open = result.verdict.tone !== 'ok'; }
-}
-
-async function runNanoCheck() {
-  if (!TARGET.nano) return;
-  $('nano-note').textContent = 'Checking…';
-  try { nanoFacts = await collectFacts({ where: 'extension' }); } catch (e) { nanoFacts = { where: 'extension' }; }
-  paintNano(checklist(nanoFacts));
-  $('nano-note').textContent = '';
-}
-
-function bindNano() {
-  if (!TARGET.nano) { $('nano').hidden = true; return; }      // a browser that cannot have Chrome's model has nothing to set up
-  $('nano-run').addEventListener('click', runNanoCheck);
-  $('nano-copy').addEventListener('click', async () => {
-    const note = $('nano-note');
-    if (!nanoFacts) await runNanoCheck();
-    try { await navigator.clipboard.writeText(reportText(nanoFacts)); note.textContent = 'Copied: paste it into a bug report.'; }
-    catch (e) { note.textContent = 'Could not copy.'; }
-    setTimeout(() => { if (note.textContent.startsWith('Copied') || note.textContent.startsWith('Could not copy')) note.textContent = ''; }, 3500);
-  });
 }
 
 // ------------------------------------------------------------------ check on the rule examples
 let examplesCtl = null; // the AbortController of a check that is running
 
-/** The question goes the way a tab's goes: to the service worker, which asks Kev-0.6B and, when it is unsure, Chrome's model. */
+/** The question goes the way a tab's goes: to the service worker, which asks Kev-0.6B. */
 const askModels = (msg) => chrome.runtime.sendMessage({ type: 'ai-ask', kind: msg.kind, question: msg.question, levels: msg.levels, text: msg.text });
 
 function renderExamples(out, results, stopped, seconds, names) {
@@ -811,7 +690,7 @@ function renderExamples(out, results, stopped, seconds, names) {
   const { rules, totals } = summarize(results);
   const say = (text, cls) => out.append(h('div', { class: 'r' + (cls ? ' ' + cls : '') }, text));
   say(`${results.length} rule${results.length === 1 ? '' : 's'} checked${stopped ? ' (stopped early)' : ''}, ${totals.examples + totals.spared} lines, ${duration(seconds)}. Models that answered: ${names.length ? names.join(', ') : 'none'}.`);
-  if (!names.length) say('No model answered, so the result is the word lists alone. Download Kev-0.6B above, or turn on Chrome\'s model, and run the check again.', 'note');
+  if (!names.length) say('No model answered, so the result is the word lists alone. Download Kev-0.6B above and run the check again.', 'note');
   const box = h('div', { class: 'r' });
   box.append(h('strong', {}, 'All rules together'));
   const list = h('ul', { class: 'lines' });
@@ -867,155 +746,35 @@ async function runExamplesCheck() {
   }
 }
 
-// ---- timings
-async function makePicture(w, h) {
-  const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  const g = c.getContext('2d');
-  const grad = g.createLinearGradient(0, 0, w, h);
-  grad.addColorStop(0, '#3a6ea5'); grad.addColorStop(1, '#e8c07d');
-  g.fillStyle = grad; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 40; i++) { // some shapes, so that the picture is not trivial
-    g.fillStyle = `hsla(${(i * 47) % 360}, 60%, 50%, .5)`;
-    g.beginPath(); g.arc((i * 97) % w, (i * 53) % h, 6 + ((i * 7) % 24) * (h / 180), 0, 6.3); g.fill();
-  }
-  return new Promise((resolve) => c.toBlob(resolve, 'image/jpeg', 0.85));
-}
-
-function makeClip(seconds) {
-  const rate = 16000;
-  const x = new Float32Array(rate * seconds);
-  for (let i = 0; i < x.length; i++) x[i] = 0.25 * Math.sin((2 * Math.PI * 220 * i) / rate) + 0.1 * Math.sin((2 * Math.PI * 660 * i) / rate) + 0.02 * (((i * 7919) % 200) / 100 - 1);
-  return new Blob([encodeWav(x, rate)], { type: 'audio/wav' });
-}
-
-async function timeOnce(fn) {
-  const t = performance.now();
-  await fn();
-  return performance.now() - t;
-}
-
-// The rules that Chrome's model answers (the benchmark times that model): a picture rule with `classifier:` has no question and is not Chrome's to answer.
-function enabledRules(surface) {
-  return pack.parsed.rules.filter((r) => r.where.includes(surface) && r.asks.length && (settings.ruleEnabled[r.id] !== undefined ? settings.ruleEnabled[r.id] : r.enabled));
-}
-
-async function runBenchmark() {
-  const out = $('ai-bench-out');
-  const bar = $('ai-bench-progress');
-  const button = $('ai-bench');
-  out.textContent = '';
-  const line = (text, cls) => out.append(h('div', { class: 'r' + (cls ? ' ' + cls : '') }, text));
-  const status = { text: await ai.getAvailability(), image: await ai.getMediaAvailability('image'), audio: await ai.getMediaAvailability('audio') };
-  if (!Object.values(status).includes('available')) {
-    line('No model is ready. Download one above first.');
-    return;
-  }
-  button.disabled = true;
-  bar.hidden = false;
-  bar.value = 0;
-  const per = {};
-  const N = 3;
-  const total = (status.image === 'available' ? 3 * (N + 1) : 0) + (status.audio === 'available' ? N + 1 : 0) + (status.text === 'available' ? 2 : 0);
-  let done = 0;
-  const tick = () => { bar.value = ++done / total; };
-  try {
-    if (status.image === 'available') {
-      const q = (enabledRules('thumbnail')[0] || { asks: [{ question: 'Does this picture show a naked person?' }] }).asks[0].question;
-      let first = true;
-      for (const [w, hgt, label, key] of [[160, 90, 'Preview frame (160×90)', 'frame'], [320, 180, 'Thumbnail (320×180)', 'image'], [640, 360, 'Large image (640×360)', null]]) {
-        const blob = await makePicture(w, hgt);
-        const times = [];
-        if (first) { // the first prompt of all also loads the model: report it apart
-          const cold = await timeOnce(() => ai.askMedia('image', q, blob, { votes: 1 }));
-          line(`First image prompt (includes loading the model): ${duration(cold / 1000)}`);
-          first = false;
-        } else await ai.askMedia('image', q, blob, { votes: 1 });
-        tick();
-        for (let i = 0; i < N; i++) { times.push(await timeOnce(() => ai.askMedia('image', q, blob, { votes: 1 }))); tick(); }
-        const m = median(times);
-        line(`${label}: ${duration(m / 1000)} per prompt (median of ${N})`);
-        if (key) per[key] = m;
-      }
-    }
-    if (status.audio === 'available') {
-      const q = (enabledRules('audio')[0] || { asks: [{ question: 'Does a speaker use vulgar words?' }] }).asks[0].question;
-      const clip = makeClip(Math.min(20, Math.max(3, Number(settings.media.audio.windowSeconds) || 8)));
-      await ai.askMedia('audio', q, clip, { votes: 1 }); tick();
-      const times = [];
-      for (let i = 0; i < N; i++) { times.push(await timeOnce(() => ai.askMedia('audio', q, clip, { votes: 1 }))); tick(); }
-      per.audio = median(times);
-      line(`Audio clip: ${duration(per.audio / 1000)} per prompt (median of ${N})`);
-    }
-    if (status.text === 'available') {
-      const ms = await timeOnce(() => ai.askNoul('Is this a greeting?', 'Hello there, how are you today?'));
-      tick();
-      per.text = ms / 3; // askNoul asks three wordings
-      line(`Text question (three prompts): ${duration(ms / 1000)}`);
-      tick();
-    }
-    out.append(h('div', { class: 'r' }, h('strong', {}, 'Estimates for your settings')));
-    const plan = { votes: Number(settings.media.votes) || 2, pictureRules: enabledRules('thumbnail').length, soundRules: enabledRules('audio').length, windowSeconds: Number(settings.media.audio.windowSeconds) || 8 };
-    const sentences = estimates(per, plan);
-    if (!sentences.length) line('No image or audio rules are enabled.');
-    for (const sentence of sentences) line(sentence);
-    line('Measured with synthetic test data; real results can differ. Thumbnail results are cached, so only the first load is slow.', 'note');
-  } catch (e) {
-    line(`Benchmark failed: ${(e && e.name) || e}${e && e.message ? ' (' + e.message + ')' : ''}`);
-  } finally {
-    bar.hidden = true;
-    button.disabled = false;
-  }
-}
-
 function bindAi() {
   const en = $('ai-enabled');
   en.checked = settings.ai.enabled;
   en.addEventListener('change', () => update((s) => { s.ai.enabled = en.checked; }));
   $('ai-check').addEventListener('click', () => runModelCheck());
-  const backendSelect = $('ai-backend');
-  backendSelect.value = settings.ai.backend || 'auto';
-  backendSelect.addEventListener('change', () => update((s) => { s.ai.backend = backendSelect.value; }));
   chrome.runtime.onMessage.addListener(onKevMessage);
   $('ai-examples-run').addEventListener('click', runExamplesCheck);
   $('ai-examples-stop').addEventListener('click', () => { if (examplesCtl) examplesCtl.abort(); });
-  $('ai-bench').addEventListener('click', runBenchmark);
-  bindNano();
   runModelCheck();
 }
 
-// ------------------------------------------------------------------ experimental: images & audio
-const MEDIA_TEXT = {
-  unsupported: 'This browser has no built-in model API.',
-  unavailable: 'Chrome cannot run it on this computer.',
-  downloadable: 'The model is not downloaded yet.',
-  downloading: 'The model is downloading.',
-  available: 'Ready.',
-};
-
+// ------------------------------------------------------------------ experimental: images
 async function mediaAvailability() {
-  // ask the service worker, which is where the checks really run; fall back to this page's own answer
+  // ask the service worker, which is where the checks really run; fall back to what the settings name
   try {
     const r = await chrome.runtime.sendMessage({ type: 'media-status', force: true });
     if (r && r.image) return r;
   } catch (e) { /* the worker is asleep or reloading */ }
-  return { image: await ai.getMediaAvailability('image'), audio: await ai.getMediaAvailability('audio') };
+  return { image: 'unavailable', imageModel: modelSetting(settings) };
 }
 
-// the words for a picture classifier that is chosen (the service worker says its availability in the same words as Chrome's model)
+// the words for the picture classifier that is chosen (the service worker says how ready it is, in one word)
 const PIC_TEXT = { available: 'ready', downloading: 'downloading', downloadable: 'not downloaded yet', unavailable: 'cannot run (see its row below)', unsupported: 'not available in this browser' };
 
 async function renderMediaStatus() {
   const r = await mediaAvailability();
-  const label = (a, id) => statusInfo(a, id).label;
-  const classifier = r.imageModel ? picModel(r.imageModel) : null;
-  const imageLabel = classifier ? `${classifier.short}, ${PIC_TEXT[r.image] || r.image}` : label(r.image, 'image');
-  const imageExplain = classifier ? `${classifier.name} looks at the thumbnails. ${classifier.plain}` : statusInfo(r.image, 'image').explain;
-  $('media-status').textContent = `Images: ${imageLabel} · Audio: ${label(r.audio, 'audio')}`;
-  $('media-help').replaceChildren(help(h('div', {},
-    h('p', {}, `Images: ${imageExplain}`),
-    h('p', {}, `Audio: ${statusInfo(r.audio, 'audio').explain}`),
-    h('p', {}, h('a', { href: '#ai' }, 'Models and benchmark'))), 'About compatibility'));
+  const classifier = picModel(r.imageModel || modelSetting(settings));
+  $('media-status').textContent = `Images: ${classifier.short}, ${PIC_TEXT[r.image] || r.image}`;
+  $('media-help').replaceChildren(help(h('p', {}, `Images: ${classifier.name} looks at the thumbnails. ${classifier.plain}`), 'About compatibility'));
   return r;
 }
 
@@ -1027,11 +786,9 @@ function renderLists() {
 }
 
 function bindMedia() {
-  const m = () => settings.media;
   const checks = [
-    ['media-enabled', (s) => s.media, 'enabled'], ['media-refusal', (s) => s.media, 'refusalIsFlag'], ['media-remember', (s) => s.media, 'rememberFlagged'],
+    ['media-enabled', (s) => s.media, 'enabled'],
     ['th-enabled', (s) => s.media.thumbnails, 'enabled'], ['th-near', (s) => s.media.thumbnails, 'nearViewOnly'], ['th-hold', (s) => s.media.thumbnails, 'hold'],
-    ['au-enabled', (s) => s.media.audio, 'enabled'], ['au-nocap', (s) => s.media.audio, 'onlyWithoutCaptions'],
   ];
   for (const [id, where, key] of checks) {
     const el = $(id);
@@ -1043,7 +800,6 @@ function bindMedia() {
   }
   const numbers = [
     ['th-hold-s', (s) => s.media.thumbnails, 'holdSeconds', 0, 60], ['th-max', (s) => s.media.thumbnails, 'maxPerPage', 1, 500],
-    ['au-window', (s) => s.media.audio, 'windowSeconds', 3, 20], ['au-start', (s) => s.media.audio, 'startAfterSeconds', 0, 120], ['au-max', (s) => s.media.audio, 'maxWindowsPerVideo', 1, 1000],
   ];
   for (const [id, where, key, lo, hi] of numbers) {
     const el = $(id);
@@ -1054,13 +810,6 @@ function bindMedia() {
       await update((s) => { where(s)[key] = v; });
     });
   }
-  const votes = $('media-votes');
-  votes.value = String(m().votes);
-  votes.addEventListener('change', async () => { await update((s) => { s.media.votes = Number(votes.value); }); renderRules(); });
-  const acted = $('media-remembered-action');
-  acted.value = m().rememberedAction;
-  acted.addEventListener('change', () => update((s) => { s.media.rememberedAction = acted.value; }));
-
   $('media-recheck').addEventListener('click', renderMediaStatus);
   $('media-clear').addEventListener('click', async () => {
     await chrome.runtime.sendMessage({ type: 'media-clear' });
@@ -1090,44 +839,17 @@ function bindMedia() {
     });
   }
 
-  // test a file
+  // test a file: the chosen picture model looks at it
   $('media-run').addEventListener('click', async () => {
     const out = $('media-result');
     out.textContent = '';
     const file = $('media-file').files[0];
     if (!file) { out.textContent = 'Choose a file first.'; return; }
-    const audio = file.type.startsWith('audio/');
-    const kind = audio ? 'audio' : 'image';
-    if (!audio && modelSetting(settings) !== PROMPT_MODEL) {          // a picture classifier is chosen: it, not Chrome's model, looks at the file
-      out.textContent = 'Analyzing…';
-      try {
-        const lines = await pictures.testFile(file);
-        out.textContent = '';
-        out.append(...lines);
-      } catch (e) {
-        out.textContent = `Analysis failed: ${(e && e.message) || e}`;
-      }
-      return;
-    }
-    const avail = await ai.getMediaAvailability(kind);
-    if (avail !== 'available') { out.append(h('div', { class: 'r' }, `${audio ? 'Audio' : 'Image'} analysis is unavailable. ${MEDIA_TEXT[avail] || ''}`.trim())); return; }
     out.textContent = 'Analyzing…';
     try {
-      let media = file;
-      if (audio) media = new Blob([encodeWav(await decodeToMono16k(file, settings.media.audio.windowSeconds))], { type: 'audio/wav' });
-      const backend = { mediaEnabled: { image: !audio, audio }, askMedia: (k, q, blob, o) => ai.askMedia(k, q, blob, o) };
-      const engine = new Engine({ rules: pack.parsed.rules, lexicons: pack.lexicons, settings, backend });
-      const verdict = await engine.evaluateMedia(audio ? 'audio' : 'thumbnail', { id: 'test', window: 0, media });
+      const lines = await pictures.testFile(file);
       out.textContent = '';
-      if (!verdict.results.length) { out.append(h('div', { class: 'r' }, `No ${audio ? 'audio' : 'image'} rules are enabled.`)); return; }
-      for (const r of [...verdict.results].sort((a, b) => b.p - a.p)) {
-        out.append(h('div', { class: 'r' + (r.flagged ? ' f' : '') },
-          h('strong', {}, r.title), `: ${pct(r.p)} (threshold ${pct(r.flagAt)}) · `,
-          r.flagged ? `Flagged → ${ACTION_LABEL[r.action] || r.action}` : 'Not flagged',
-          r.via !== 'none' ? ` · ${VIA_LABEL[r.via] || r.via}` : '',
-          r.modelError ? ` · Model error: ${r.modelError}` : '',
-        ));
-      }
+      out.append(...lines);
     } catch (e) {
       out.textContent = `Analysis failed: ${(e && e.message) || e}`;
     }
@@ -1154,7 +876,7 @@ function logActions(e) {
   if (flagged) {
     add('Allow this video', 'allowVideos', e.id);
     if (e.channel) add('Allow this channel', 'allowChannels', e.channel);
-    // a picture classifier flagged it: the owner says whether that was right, and the statistics of the model count it (Images & Audio, What each model did)
+    // a picture classifier flagged it: the owner says whether that was right, and the statistics of the model count it (Images, What each model did)
     const category = e.model && picModel(e.model) ? ((pack.parsed.rules.find((r) => e.flagged.includes(r.id) && r.classifier) || {}).classifier || null) : null;
     if (category) {
       const p = Math.max(0, ...e.flagged.map((id) => (e.ps || {})[id] || 0));
@@ -1219,8 +941,12 @@ function bindTest() {
     const out = $('test-result');
     out.textContent = '';
     if (!text.trim()) { out.textContent = 'Enter some text first.'; return; }
-    const avail = await ai.getAvailability();
-    const backend = { enabled: avail === 'available' && settings.ai.enabled, askNoul: ai.askNoul, askScore: ai.askScore };
+    const status = await chrome.runtime.sendMessage({ type: 'ai-status' }).catch(() => null);
+    const backend = {
+      enabled: !!settings.ai.enabled && !!status && status.availability === 'available',
+      askNoul: (question, text) => askModels({ kind: 'noul', question, text }),
+      askScore: (question, levels, text) => askModels({ kind: 'score', question, levels, text }),
+    };
     const engine = new Engine({ rules: pack.parsed.rules, lexicons: pack.lexicons, settings, backend });
     const verdict = await engine.evaluate({ title: text, channel: '', description: '', text }, surface);
     const shown = verdict.results.filter((r) => r.p > 0 || r.needsModel || r.modelError);

@@ -101,14 +101,14 @@ test('a page of the extension sees every model, which files are on disk, and wha
   assert.ok(r.onDisk['adamcodd-vit-384'] > 57e6, 'the size on disk is reported');
 });
 
-test('what can judge pictures follows the setting: AdamCodd by default (since 2026-12-14), Chrome\'s model when it is chosen, "downloadable" when a classifier is chosen and not there', async () => {
+test('what can judge pictures follows the setting: AdamCodd by default (since 2026-12-14), also for the value that meant Chrome\'s model, "downloadable" when a classifier is chosen and not there', async () => {
   delete store.settings;
   const first = await send({ type: 'media-status', force: true }, CONTENT);
   assert.deepEqual([first.image, first.imageModel], ['available', 'adamcodd-vit-384'], 'the default model, with its files in place');
+  assert.deepEqual(Object.keys(first).sort(), ['image', 'imageModel'], 'a picture model is all there is to ask about');
   settings('prompt');
-  const none = await send({ type: 'media-status', force: true }, CONTENT);
-  assert.equal(none.imageModel, null);
-  assert.equal(none.image, 'unsupported', 'Chrome\'s model: no Prompt API in Node');
+  const old = await send({ type: 'media-status', force: true }, CONTENT);
+  assert.deepEqual([old.image, old.imageModel], ['available', 'adamcodd-vit-384'], 'an old setting for Chrome\'s own model (removed on 2026-12-14) is the default model');
   settings('adamcodd-vit-384');
   const ok = await send({ type: 'media-status', force: true }, CONTENT);
   assert.deepEqual([ok.image, ok.imageModel], ['available', 'adamcodd-vit-384']);
@@ -122,7 +122,7 @@ test('a thumbnail is shown to the chosen classifier; its score comes back, is re
   delete store.pictureStats;
   calls.length = 0;
   fetched = 0;
-  const msg = { type: 'media-ask', kind: 'image', question: '', media: { videoId: VID }, classifier: { model: 'adamcodd-vit-384', category: 'nsfw' } };
+  const msg = { type: 'media-ask', media: { videoId: VID }, classifier: { model: 'adamcodd-vit-384', category: 'nsfw' } };
   const r = await send(msg, CONTENT);
   assert.deepEqual(r, { p: 0.93 });
   const ask = picCalls('pic-ask');
@@ -150,7 +150,7 @@ test('what one model said about a picture is not what another one is told: switc
   const kept = structuredClone(store.pictureStats);
   download(owen, owen.setOrder[owen.setOrder.length - 1]);
   try {
-    const ask = (model) => send({ type: 'media-ask', kind: 'image', question: '', media: { videoId: 'DDDDDDDDDDD' }, classifier: { model, category: 'nsfw' } }, CONTENT);
+    const ask = (model) => send({ type: 'media-ask', media: { videoId: 'DDDDDDDDDDD' }, classifier: { model, category: 'nsfw' } }, CONTENT);
     settings('adamcodd-vit-384');
     delete store.pictureStats;
     await ask('adamcodd-vit-384');
@@ -172,18 +172,18 @@ test('what one model said about a picture is not what another one is told: switc
 test('the setting decides which model answers: a tab that has not seen a changed setting, a category the model does not have, a bad id, and a model that is not downloaded all get an error and nothing is counted', async () => {
   settings('adamcodd-vit-384');
   const before = JSON.stringify(store.pictureStats);
-  const ask = (over) => send({ type: 'media-ask', kind: 'image', question: '', media: { videoId: 'BBBBBBBBBBB' }, classifier: { model: 'adamcodd-vit-384', category: 'nsfw' }, ...over }, CONTENT);
+  const ask = (over) => send({ type: 'media-ask', media: { videoId: 'BBBBBBBBBBB' }, classifier: { model: 'adamcodd-vit-384', category: 'nsfw' }, ...over }, CONTENT);
   calls.length = 0;
   assert.equal((await ask({ classifier: { model: 'falconsai-vit-224', category: 'nsfw' } })).error, 'model-changed');
   assert.equal((await ask({ classifier: { model: 'adamcodd-vit-384', category: 'gore' } })).error, 'not-offered');
   assert.equal((await ask({ classifier: { model: 'adamcodd-vit-384', category: 'violence' } })).error, 'model-changed');
-  assert.equal((await ask({ classifier: undefined })).error, 'model-changed', 'Chrome\'s way of asking, while the setting names a classifier');
+  assert.equal((await ask({ classifier: undefined })).error, 'model-changed', 'a tab that names no model at all');
   assert.equal((await ask({ media: { videoId: 'not an id' } })).error, 'fetch-failed');
   assert.equal(picCalls('pic-ask').length, 0);
   settings('owen-xs-224');
   assert.equal((await ask({ classifier: { model: 'owen-xs-224', category: 'nsfw' } })).error, 'unavailable', 'chosen, not downloaded');
-  settings(undefined);
-  assert.equal((await ask({ classifier: { model: 'adamcodd-vit-384', category: 'nsfw' } })).error, 'model-changed', 'the setting says Chrome\'s model, the tab says a classifier');
+  settings('prompt');          // the old value for Chrome's own model reads as the default model: a tab that still asks for another one is told so
+  assert.equal((await ask({ classifier: { model: 'owen-xs-224', category: 'nsfw' } })).error, 'model-changed');
   assert.equal(JSON.stringify(store.pictureStats), before, 'nothing was counted');
   settings('adamcodd-vit-384', { media: { enabled: false, thumbnails: { model: 'adamcodd-vit-384' } } });
   assert.equal((await ask({})).error, 'disabled');
@@ -193,7 +193,7 @@ test('an answer that is no number is an error and is neither remembered nor coun
   settings('adamcodd-vit-384');
   answers.pic = () => ({ p: null, error: 'timeout' });
   const before = JSON.stringify(store.pictureStats);
-  const r = await send({ type: 'media-ask', kind: 'image', question: '', media: { videoId: 'CCCCCCCCCCC' }, classifier: { model: 'adamcodd-vit-384', category: 'nsfw' } }, CONTENT);
+  const r = await send({ type: 'media-ask', media: { videoId: 'CCCCCCCCCCC' }, classifier: { model: 'adamcodd-vit-384', category: 'nsfw' } }, CONTENT);
   assert.deepEqual(r, { p: null, error: 'timeout' });
   assert.equal(JSON.stringify(store.pictureStats), before);
   answers.pic = () => ({ p: 0.93, scores: {}, ms: 120 });

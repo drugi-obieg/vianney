@@ -13,7 +13,7 @@ export function siteRules() {
   if (errors.length) throw new Error('the rule files have errors: ' + JSON.stringify(errors[0]));
   const rule = rules.find((r) => r.id === SAMPLE);
   if (!rule) throw new Error(`no rule ${SAMPLE}`);
-  const media = rules.filter((r) => r.where.every((w) => w === 'thumbnail' || w === 'audio'));
+  const media = rules.filter((r) => r.where.every((w) => w === 'thumbnail'));
   return {
     count: rules.length,
     text: rules.length - media.length,
@@ -34,5 +34,5 @@ export function siteRules() {
 if (import.meta.main) {
   const data = siteRules();
   writeFileSync(new URL('_data/rules.json', root), JSON.stringify(data, null, 2) + '\n');
-  console.log(`_data/rules.json: ${data.count} rules (${data.text} text, ${data.media} picture and sound, ${data.enabled} on by default); sample ${data.card.id}`);
+  console.log(`_data/rules.json: ${data.count} rules (${data.text} text, ${data.media} picture, ${data.enabled} on by default); sample ${data.card.id}`);
 }

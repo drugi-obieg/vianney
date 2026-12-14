@@ -119,7 +119,7 @@ textarea { font-family: var(--mono); font-size: 12px; line-height: 1.45; resize:
 #test-text, #brk-message { font-family: var(--font); font-size: 14.5px; line-height: 1.4; }
 input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 input[type="file"] { font-size: 12px; }
-label.check { display: inline-flex; align-items: center; gap: 6px; }
+label.check { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid var(--line); border-left-width: 4px; border-radius: 9px; background: var(--card); }
 label.inline { display: inline-flex; align-items: center; gap: 8px; }
 progress { width: 160px; height: 8px; accent-color: var(--accent); }
 
@@ -251,39 +251,6 @@ summary { cursor: pointer;  padding: 4px 2px; }
 .hist i { flex: 1 1 0; background: var(--faint); border-radius: 1px 1px 0 0; min-height: 0; }
 .hist i:nth-child(n+11) { background: var(--warn); }
 
-/* the checklist for Chrome's model (core/nanocheck.js): a verdict on top, then one card for each thing that has to be true */
-details.nano { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px 14px 10px; }
-details.nano > summary { font-weight: 600; }
-.nano-verdict { margin: 8px 0 2px; padding: 8px 12px; border-radius: 9px; border: 1px solid var(--line); border-left-width: 4px; background: var(--hover); }
-.nano-verdict:empty { display: none; }
-.nano-verdict.tone-ok { border-left-color: var(--ok); }
-.nano-verdict.tone-todo, .nano-verdict.tone-busy { border-left-color: var(--warn); }
-.nano-verdict.tone-no { border-left-color: var(--bad); }
-.nano-verdict span { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
-.checks { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
-.check { display: flex; gap: 10px; align-items: flex-start; padding: 8px 12px; border: 1px solid var(--line); border-left-width: 4px; border-radius: 9px; background: var(--card); }
-.check.s-ok { border-left-color: var(--ok); }
-.check.s-fail { border-left-color: var(--bad); }
-.check.s-warn, .check.s-todo, .check.s-busy { border-left-color: var(--warn); }
-.check.s-info, .check.s-unknown { border-left-color: var(--faint); }
-.check.next { box-shadow: 0 0 0 2px var(--accent-soft); }
-.check .mark { flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; background: var(--faint); }
-.check.s-ok .mark { background: var(--ok); }
-.check.s-fail .mark { background: var(--bad); }
-.check.s-warn .mark, .check.s-todo .mark, .check.s-busy .mark { background: var(--warn); }
-.check .body { min-width: 0; flex: 1; }
-.check .t { font-weight: 600; }
-.check .d { color: var(--muted); font-size: 12.5px; margin-top: 2px; overflow-wrap: anywhere; }
-.check .acts { margin-top: 6px; align-items: center; }
-.check .flag { display: inline-flex; align-items: baseline; gap: 6px; margin-right: 8px; }
-.check .flag .muted { font-size: 12px; }
-.check .pill.start { margin-left: 8px; color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
-.check details { margin: 8px 0 0; }
-.check details summary { font-size: 12.5px; }
-.check dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 6px 0 0; font-size: 12.5px; }
-.check dt { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
-.check dd { margin: 0; color: var(--muted); }
-a.btn-link { display: inline-block; padding: 3px 11px; border-radius: 7px; border: 1px solid var(--line-strong); background: var(--hover); color: var(--link); text-decoration: none; font-size: 12.5px; }
 .advice p { margin: 4px 4px; }
 .advice .tone-ok::before { content: "\2713  "; color: var(--ok); }
 .advice .tone-todo::before { content: "\2192  "; color: var(--warn); }
@@ -292,7 +259,7 @@ dl#ai-machine { display: grid; grid-template-columns: max-content 1fr; gap: 6px 
 dl#ai-machine dt {  }
 dl#ai-machine dd { margin: 0; }
 dl#ai-machine .note { display: block; color: var(--muted); font-size: 12px; }
-details.advanced, details.machine, details.bench, details.examples { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px 14px 8px; }
+details.advanced, details.machine, details.examples { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px 14px 8px; }
 .credits { margin: 28px 0 0; text-align: center; font-size: 11.5px; }
 
 /* ------------------------------------------------------------ a narrow window: the sidebar becomes a strip on top */

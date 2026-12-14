@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { askLayered } from '../extension/src/core/layered.js';
-import { BACKENDS, backendSetting, buildLayers, statusFor, answerFor, fromExtensionPage } from '../extension/src/ai/ai-router.js';
-import { DEFAULT_SETTINGS } from '../extension/src/shared/config.js';
+import { buildLayers, statusFor, answerFor, fromExtensionPage } from '../extension/src/ai/ai-router.js';
+import { DEFAULT_SETTINGS, mergeSettings } from '../extension/src/shared/config.js';
 import { SECTION_KEYS, resetKeys } from '../extension/src/shared/reset.js';
 
 const BASE = 'chrome-extension://abcdefghijklmnopabcdefghijklmnop/';
@@ -23,86 +23,75 @@ test('who may control the local model: pages of the extension, never a content s
   assert.equal(fromExtensionPage({ id: ID, origin: 'chrome-extension://abcdefghijklmnopabcdefghijklmnop', url: 'chrome-extension://otherotherotherotherotherother/x.html' }, BASE, ID), false, 'a page of another extension');
 });
 
-test('the setting: automatic, Kev only, or Chrome\'s model only; anything else is automatic', () => {
-  assert.deepEqual(BACKENDS, ['auto', 'kev', 'prompt']);
-  assert.equal(DEFAULT_SETTINGS.ai.backend, 'auto');
-  assert.equal(backendSetting({ ai: { backend: 'kev' } }), 'kev');
-  assert.equal(backendSetting({ ai: { backend: 'prompt' } }), 'prompt');
-  assert.equal(backendSetting({ ai: { backend: 'gpt' } }), 'auto');
-  assert.equal(backendSetting({}), 'auto');
-  assert.equal(backendSetting(undefined), 'auto');
-  // "Reset to defaults" of the On-device AI pane puts the choice back, and nothing else is touched
+test('the text layer is Kev alone: there is no choice of models any more, and an old stored choice is dropped', () => {
+  assert.deepEqual(DEFAULT_SETTINGS.ai, { enabled: true, shots: 2 });
+  assert.equal('backend' in DEFAULT_SETTINGS.ai, false);
+  // an old stored `ai.backend` ('auto', 'kev' or 'prompt') loads without a fuss and is not carried on; the switch and the shots are kept
+  for (const backend of ['auto', 'kev', 'prompt', 'gpt']) {
+    const merged = mergeSettings({ ai: { enabled: false, backend, shots: 4 } });
+    assert.deepEqual(merged.ai, { enabled: false, shots: 4 }, backend);
+  }
+  assert.deepEqual(mergeSettings({}).ai, { enabled: true, shots: 2 });
+  // "Reset to defaults" of the On-device AI pane puts the switch and the shots back, and nothing else is touched
   assert.deepEqual(SECTION_KEYS.ai, ['ai']);
-  assert.equal(resetKeys({ ai: { enabled: false, backend: 'kev' }, enabled: false }, SECTION_KEYS.ai).ai.backend, 'auto');
+  const reset = resetKeys({ ai: { enabled: false, shots: 0 }, enabled: false }, SECTION_KEYS.ai);
+  assert.deepEqual(reset.ai, { enabled: true, shots: 2 });
+  assert.equal(reset.enabled, false);
+});
+
+test('settings stored before 2026-12-14 (Chrome\'s own model, votes, sound) load without a fuss: what is gone is dropped, what stays is kept', () => {
+  assert.deepEqual(Object.keys(DEFAULT_SETTINGS.media).sort(), ['enabled', 'thumbnails']);
+  assert.deepEqual(Object.keys(DEFAULT_SETTINGS.media.thumbnails).sort(), ['enabled', 'hold', 'holdSeconds', 'maxPerPage', 'model', 'nearViewOnly']);
+  const old = mergeSettings({ media: { enabled: false, votes: 3, refusalIsFlag: true, rememberFlagged: false, rememberedAction: 'hide', audio: { enabled: true, window: 8 },
+    thumbnails: { enabled: true, hold: false, holdSeconds: 9, model: 'prompt' } } });
+  assert.deepEqual(Object.keys(old.media).sort(), ['enabled', 'thumbnails'], 'votes, refusal, remembered verdicts and the sound check are gone');
+  assert.equal(old.media.enabled, false, 'the switch of the feature is kept');
+  assert.deepEqual([old.media.thumbnails.hold, old.media.thumbnails.holdSeconds], [false, 9], 'and so are the choices about thumbnails');
+  assert.equal(old.media.thumbnails.model, 'adamcodd-vit-384', 'the model "prompt" (Chrome\'s own) becomes the default picture model');
+  assert.equal(mergeSettings({ media: { thumbnails: { model: 'owen-xs-224' } } }).media.thumbnails.model, 'owen-xs-224', 'a picture model that was chosen stays chosen');
+  assert.equal(mergeSettings({ media: { thumbnails: { model: 'a-model-nobody-knows' } } }).media.thumbnails.model, 'adamcodd-vit-384');
 });
 
 const answer = (p, error) => async () => (p === undefined ? { p: null, error } : { p });
-const layers = (backend, kevReady, kevAsk, promptAvailable, promptAsk) => buildLayers({ backend, kev: { ready: kevReady, ask: kevAsk }, prompt: { available: promptAvailable, ask: promptAsk } });
+const layers = (kevReady, kevAsk) => buildLayers({ kev: { ready: kevReady, ask: kevAsk } });
 
-test('automatic: Kev first, Chrome\'s model second; each setting leaves out the other', () => {
-  const a = layers('auto', true, answer(0.5), true, answer(1));
-  assert.deepEqual(a.map((l) => [l.name, l.available]), [['kev', true], ['prompt', true]]);
-  assert.deepEqual(layers('kev', true, answer(0.5), true, answer(1)).map((l) => [l.name, l.available]), [['kev', true], ['prompt', false]]);
-  assert.deepEqual(layers('prompt', true, answer(0.5), true, answer(1)).map((l) => [l.name, l.available]), [['kev', false], ['prompt', true]]);
-  assert.deepEqual(layers('auto', false, answer(0.5), true, answer(1)).map((l) => [l.name, l.available]), [['kev', false], ['prompt', true]], 'Kev not downloaded: Chrome\'s model alone, as before');
-  assert.deepEqual(layers('auto', true, answer(0.5), false, answer(1)).map((l) => [l.name, l.available]), [['kev', true], ['prompt', false]]);
+test('one layer, Kev: it is there when it is ready, and a model that is not there is skipped', () => {
+  assert.deepEqual(layers(true, answer(0.5)).map((l) => [l.name, l.available]), [['kev', true]]);
+  assert.deepEqual(layers(false, answer(0.5)).map((l) => [l.name, l.available]), [['kev', false]]);
 });
 
-test('through askLayered: a sure Kev answers alone, an unsure one is looked at again by Chrome\'s model', async () => {
-  let promptCalls = 0;
-  const prompt = async () => { promptCalls++; return { p: 1 }; };
-  const sure = await askLayered(layers('auto', true, answer(0.9), true, prompt));
-  assert.deepEqual([sure.p, sure.via, promptCalls], [0.9, 'kev', 0]);
-  const unsure = await askLayered(layers('auto', true, answer(0.5), true, prompt));
-  assert.deepEqual([unsure.p, unsure.via, promptCalls], [0.75, 'kev+prompt', 1]);
-  const broken = await askLayered(layers('auto', true, answer(undefined, 'timeout'), true, prompt));
-  assert.deepEqual([broken.p, broken.via], [1, 'prompt'], 'Kev failed: Chrome\'s model answers');
-  const none = await askLayered(layers('auto', false, answer(0.5), false, prompt));
+test('through askLayered: a sure answer, an unsure one (with nobody to look again, it stands), a failure, and no model', async () => {
+  const sure = await askLayered(layers(true, answer(0.9)));
+  assert.deepEqual([sure.p, sure.via], [0.9, 'kev']);
+  const unsure = await askLayered(layers(true, answer(0.5)));
+  assert.deepEqual([unsure.p, unsure.via], [0.5, 'kev'], 'there is no second model to take another look: what Kev said stands');
+  const broken = await askLayered(layers(true, answer(undefined, 'timeout')));
+  assert.deepEqual([broken.p, broken.error], [null, 'timeout']);
+  const none = await askLayered(layers(false, answer(0.5)));
   assert.deepEqual([none.p, none.error], [null, 'unavailable']);
   assert.deepEqual(answerFor(none), { p: null, error: 'unavailable', steps: [] });
-  assert.deepEqual(answerFor(unsure), { p: 0.75, via: 'kev+prompt', steps: unsure.steps });
+  assert.deepEqual(answerFor(sure), { p: 0.9, via: 'kev', steps: sure.steps });
 });
 
-test('what a tab is told: any model that can answer makes the answer "available", and the key changes with the set of models', () => {
-  const settings = { ai: { enabled: true, backend: 'auto' } };
+test('what a tab is told: Kev ready makes the answer "available", and the key changes with the state of the model', () => {
   const ready = { ready: true, state: 'ready', device: 'webgpu', set: 'q4f16' };
   const none = { ready: false, state: 'not-downloaded' };
-  const both = statusFor({ settings, kev: ready, promptAvailability: 'available' });
-  assert.equal(both.availability, 'available');
-  assert.equal(both.key, 'kev:1,prompt:1');
-  assert.deepEqual(both.layers.map((l) => [l.name, l.available]), [['kev', true], ['prompt', true]]);
-  assert.equal(both.layers[0].device, 'webgpu');
-  const onlyKev = statusFor({ settings, kev: ready, promptAvailability: 'downloadable' });
-  assert.equal(onlyKev.availability, 'available', 'Kev alone is enough');
-  assert.equal(onlyKev.key, 'kev:1,prompt:0');
-  const onlyChrome = statusFor({ settings, kev: none, promptAvailability: 'available' });
-  assert.equal(onlyChrome.availability, 'available');
-  assert.equal(onlyChrome.key, 'kev:0,prompt:1');
-  const nothing = statusFor({ settings, kev: none, promptAvailability: 'downloadable' });
-  assert.equal(nothing.availability, 'downloadable', 'what Chrome says is passed on, as before');
-  assert.equal(nothing.key, 'kev:0,prompt:0');
-  assert.equal(statusFor({ settings, kev: none, promptAvailability: 'unsupported' }).availability, 'unsupported');
-  assert.notEqual(both.key, onlyKev.key);
+  const on = statusFor({ kev: ready });
+  assert.equal(on.availability, 'available');
+  assert.equal(on.key, 'kev:1');
+  assert.deepEqual(on.layers.map((l) => [l.name, l.available]), [['kev', true]]);
+  assert.equal(on.layers[0].device, 'webgpu');
+  assert.equal(on.layers[0].set, 'q4f16');
+  const off = statusFor({ kev: none });
+  assert.equal(off.availability, 'unavailable', 'nothing can answer');
+  assert.equal(off.key, 'kev:0');
+  assert.notEqual(on.key, off.key);
+  assert.equal('backend' in on, false);
 });
 
 test('the local model is "loading" while it loads or downloads, so that tabs ask again soon', () => {
-  const settings = {};
-  assert.equal(statusFor({ settings, kev: { ready: false, state: 'downloading' }, promptAvailability: 'unavailable' }).loading, true);
-  assert.equal(statusFor({ settings, kev: { ready: true, state: 'loading' }, promptAvailability: 'unavailable' }).loading, true);
-  assert.equal(statusFor({ settings, kev: { ready: true, state: 'ready' }, promptAvailability: 'unavailable' }).loading, false);
-  assert.equal(statusFor({ settings, kev: { ready: false, state: 'not-downloaded' }, promptAvailability: 'unavailable' }).loading, false);
-});
-
-test('"Kev only" and "Chrome\'s model only" ignore the other model, also in the status', () => {
-  const ready = { ready: true, state: 'ready' };
-  const kevOnly = statusFor({ settings: { ai: { backend: 'kev' } }, kev: ready, promptAvailability: 'available' });
-  assert.equal(kevOnly.key, 'kev:1,prompt:0');
-  assert.equal(kevOnly.layers[1].state, 'off');
-  const chromeOnly = statusFor({ settings: { ai: { backend: 'prompt' } }, kev: ready, promptAvailability: 'available' });
-  assert.equal(chromeOnly.key, 'kev:0,prompt:1');
-  assert.equal(chromeOnly.layers[0].state, 'off');
-  const chromeOnlyDown = statusFor({ settings: { ai: { backend: 'prompt' } }, kev: ready, promptAvailability: 'downloadable' });
-  assert.equal(chromeOnlyDown.availability, 'downloadable');
-  const kevOnlyNot = statusFor({ settings: { ai: { backend: 'kev' } }, kev: { ready: false, state: 'not-downloaded' }, promptAvailability: 'available' });
-  assert.equal(kevOnlyNot.availability, 'unavailable', 'Kev only, and Kev is not there: nothing answers');
+  assert.equal(statusFor({ kev: { ready: false, state: 'downloading' } }).loading, true);
+  assert.equal(statusFor({ kev: { ready: true, state: 'loading' } }).loading, true);
+  assert.equal(statusFor({ kev: { ready: true, state: 'ready' } }).loading, false);
+  assert.equal(statusFor({ kev: { ready: false, state: 'not-downloaded' } }).loading, false);
 });

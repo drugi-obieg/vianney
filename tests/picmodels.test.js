@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PIC_MODELS, PROMPT_MODEL, CATEGORIES, picModel, isClassifier, modelSetting, offers, filesFor, totalBytes, chooseSet, downloadUrl, storeDirFor, probabilities, categoryScore, toTensorData, megabytes } from '../extension/src/core/picmodels.js';
+import { PIC_MODELS, DEFAULT_MODEL, CATEGORIES, picModel, modelSetting, offers, filesFor, totalBytes, chooseSet, downloadUrl, storeDirFor, probabilities, categoryScore, toTensorData, megabytes } from '../extension/src/core/picmodels.js';
 import { parseKey } from '../extension/src/ai/tf-env.js';
 
 // The registry is data that was checked against Hugging Face (tools/check-pic-manifest.mjs does that over the network); these tests keep the data itself consistent.
@@ -49,14 +49,14 @@ test('the models that were measured in the research are the ones pinned, with th
   assert.equal(picModel('adamcodd-vit-384').license, 'Apache-2.0');
 });
 
-test('the setting names a model or Chrome\'s own; anything unknown falls back to Chrome\'s own', () => {
-  assert.equal(modelSetting({}), PROMPT_MODEL);
-  assert.equal(modelSetting({ media: { thumbnails: {} } }), PROMPT_MODEL);
-  assert.equal(modelSetting({ media: { thumbnails: { model: 'adamcodd-vit-384' } } }), 'adamcodd-vit-384');
-  assert.equal(modelSetting({ media: { thumbnails: { model: 'a-model-that-was-removed' } } }), PROMPT_MODEL);
-  assert.equal(modelSetting({ media: { thumbnails: { model: 'prompt' } } }), PROMPT_MODEL);
-  assert.equal(isClassifier('owen-xs-224'), true);
-  assert.equal(isClassifier('prompt'), false);
+test('the setting names a model; anything unknown (also the \'prompt\' of the removed Chrome model) falls back to the default one', () => {
+  assert.equal(DEFAULT_MODEL, 'adamcodd-vit-384');
+  assert.ok(picModel(DEFAULT_MODEL), 'the default is a model of the registry');
+  assert.equal(modelSetting({}), DEFAULT_MODEL);
+  assert.equal(modelSetting({ media: { thumbnails: {} } }), DEFAULT_MODEL);
+  assert.equal(modelSetting({ media: { thumbnails: { model: 'owen-xs-224' } } }), 'owen-xs-224');
+  assert.equal(modelSetting({ media: { thumbnails: { model: 'a-model-that-was-removed' } } }), DEFAULT_MODEL);
+  assert.equal(modelSetting({ media: { thumbnails: { model: 'prompt' } } }), DEFAULT_MODEL);
 });
 
 test('only the model with a gore class offers gore', () => {

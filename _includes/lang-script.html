@@ -1,0 +1,49 @@
+{%- comment -%}
+  Which language of the site this visitor gets. Included in the head of every page, after the <link rel="alternate" hreflang> elements (it reads its targets from them).
+  - ?lang=de (a link from another site, for instance dubia.cc) chooses German and is remembered;
+  - else a choice made before (localStorage "vianney-lang", set when a language is picked in the list of languages, English too) stands;
+  - else the English pages (the root) send a visitor whose browser asks for another language of the site to that language (the same rules as the extension: a bare "pt" is Brazil,
+    "pt-PT" Portugal, "fil" Tagalog, every "zh" Simplified; Norwegian is not translated, the next language of the browser is looked at).
+  A page in another language never sends anyone away unless ?lang= asks for a different one. tests/site-i18n.test.js runs this script against a fake page.
+{%- endcomment -%}
+<script>
+(function (d) {
+  var codes = {{ site.data.languages | map: 'code' | jsonify }};
+  var tags = {{ site.data.languages | map: 'tag' | jsonify }};
+  var here = d.getAttribute('data-lang');
+  var known = function (c) { return codes.indexOf(c) !== -1; };
+  var pick = function (list) {
+    for (var i = 0; i < (list || []).length; i++) {
+      var tag = String(list[i] || '').toLowerCase().replace('_', '-');
+      var base = tag.split('-')[0];
+      if (!base) continue;
+      if (base === 'pt') return tag === 'pt-pt' ? 'pt' : 'br';
+      if (base === 'fil' || base === 'tl') return 'tl';
+      if (base === 'nb' || base === 'nn' || base === 'no') continue;
+      if (known(base)) return base;
+    }
+    return 'en';
+  };
+  var store = function (c) { try { localStorage.setItem('vianney-lang', c); } catch (e) {} };
+  var saved = ''; try { saved = localStorage.getItem('vianney-lang') || ''; } catch (e) {}
+  var params = new URLSearchParams(location.search);
+  var asked = (params.get('lang') || '').toLowerCase();
+  var want = null;
+  if (known(asked)) { want = asked; store(asked); }
+  else if (known(saved)) want = saved;
+  else if (here === 'en') want = pick(navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]);
+  if (want && want !== here && (known(asked) || here === 'en')) {
+    var target = d.querySelector('link[rel="alternate"][hreflang="' + tags[codes.indexOf(want)] + '"]');
+    if (target) {
+      params.delete('lang');
+      var rest = params.toString();
+      location.replace(target.getAttribute('href') + (rest ? '?' + rest : '') + location.hash);
+    }
+  }
+  // a language picked in the list is remembered (a link to the page in that language does the rest)
+  d.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('a[data-set-lang]');
+    if (a) store(a.getAttribute('data-set-lang'));
+  });
+})(document.documentElement);
+</script>

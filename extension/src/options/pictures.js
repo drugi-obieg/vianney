@@ -1,8 +1,8 @@
-// The picture models on the settings page (pane "Images & Audio"): the switcher between Chrome's own model and the small classifiers, one row for each classifier
+// The picture models on the settings page (pane "Images"): the switcher between the small classifiers, one row for each classifier
 // (download, pause, cancel, delete), and "What each model did": how many thumbnails it looked at, how many it would flag at the level of the rule now, how many the
 // owner marked as false alarms (the button "This was wrong" of the Activity page), and how long it takes. What each row says is core/picinfo.js's business; this
 // file draws it and sends the buttons' messages to the service worker.
-import { PIC_MODELS, PROMPT_MODEL, PIC_HOST_PERMISSIONS, picModel, modelSetting, chooseSet } from '../core/picmodels.js';
+import { PIC_MODELS, PIC_HOST_PERMISSIONS, picModel, modelSetting, chooseSet } from '../core/picmodels.js';
 import { picStatusInfo, picStatsLines } from '../core/picinfo.js';
 import { flagAtFor } from '../core/sensitivity.js';
 import { probeGpu } from '../ai/kev-gpu.js';
@@ -46,7 +46,6 @@ export function createPictures({ $, h, help, getSettings, update, getPack }) {
     const current = modelSetting(getSettings());
     const infos = new Map(PIC_MODELS.map((m) => [m.id, infoOf(m)]));
     sel.textContent = '';
-    sel.append(h('option', { value: PROMPT_MODEL, disabled: !TARGET.nano }, TARGET.nano ? "Chrome's own model (Gemini Nano)" : "Chrome's own model (not in this browser)"));
     for (const m of PIC_MODELS) {
       const i = infos.get(m.id);
       sel.append(h('option', { value: m.id }, `${m.name} · ${i.size}${i.id === 'ready' || i.id === 'error' ? '' : ' (not downloaded)'}`));
@@ -54,7 +53,7 @@ export function createPictures({ $, h, help, getSettings, update, getPack }) {
     sel.value = current;
     const note = $('pic-model-note');
     if (note) {
-      const i = current === PROMPT_MODEL ? null : infos.get(current);
+      const i = infos.get(current);
       note.textContent = i && i.id !== 'ready' && i.id !== 'error' ? 'This model is not downloaded yet: download it below, or thumbnails are left alone.' : '';
     }
   }
@@ -188,7 +187,6 @@ export function createPictures({ $, h, help, getSettings, update, getPack }) {
   /** Show a picture file to the chosen classifier. Returns lines for the result box. */
   async function testFile(file) {
     const model = picModel(modelSetting(getSettings()));
-    if (!model) return null;
     const r = await send('pic-test', { model: model.id, image: await jpegOf(file) });
     if (!r || !r.ok) return [h('div', { class: 'r' }, `${model.name}: ${r && r.error === 'unavailable' ? 'not downloaded yet (see the picture model rows above)' : `failed: ${(r && r.error) || 'no answer'}`}`)];
     const pct = (x) => Math.round(x * 100) + '%';

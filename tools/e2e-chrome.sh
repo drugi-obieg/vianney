@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Start a throwaway headless Chrome for tools/e2e.py (port 9333, empty profile, extension debugging on).
 # Usage: tools/e2e-chrome.sh [profile-dir]
-# The sound scenario (media-audio) plays a video, so start with:  E2E_EXTRA_FLAGS="--autoplay-policy=no-user-gesture-required" tools/e2e-chrome.sh
 # The sound itself stays off: --mute-audio is always passed.
 set -euo pipefail
 PORT=9333

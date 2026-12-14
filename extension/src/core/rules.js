@@ -2,14 +2,14 @@
 
 // feed-card: a video in a list, in search results or on the home page. related: a recommended video next to the one you watch (a card like
 // any other, but with a switch and an action of its own). comment: a comment under a video. watch-meta: the title and description of the video
-// you opened. subtitles: what is said in it.
+// you opened. subtitles: what is said in it. thumbnail: the picture of a video card.
 import { readSample, writeSample } from './stored.js';
 import { CATEGORIES } from './picmodels.js';
 export { readSample, writeSample };
 
 export const TEXT_SURFACES = ['feed-card', 'related', 'comment', 'watch-meta', 'subtitles'];
-// Experimental: judged by the on-device model from a thumbnail picture or from a few seconds of sound.
-export const MEDIA_SURFACES = ['thumbnail', 'audio'];
+// Experimental: judged by a picture classifier from the thumbnail picture.
+export const MEDIA_SURFACES = ['thumbnail'];
 export const SURFACES = [...TEXT_SURFACES, ...MEDIA_SURFACES];
 export const ACTIONS = {
   'feed-card': ['hide', 'blank', 'dim', 'label'],
@@ -18,11 +18,10 @@ export const ACTIONS = {
   'watch-meta': ['warn-overlay', 'label'],
   subtitles: ['mute-word', 'skip-segment', 'censor-caption'],
   thumbnail: ['blur', 'blackout', 'hide', 'blank', 'dim', 'label'], // blackout: the picture becomes pure black, the card and its title stay
-  audio: ['pause-overlay', 'mute-next', 'label'],
 };
 // A rule that names no action for a surface gets this. A recommended video takes the action the rule gives a feed card, because it is
 // the same kind of thing; a comment is blurred rather than removed, so that a false alarm costs one click and the conversation stays whole.
-export const DEFAULT_ACTION = { 'feed-card': 'hide', related: 'hide', comment: 'blur', 'watch-meta': 'warn-overlay', subtitles: 'mute-word', thumbnail: 'blur', audio: 'pause-overlay' };
+export const DEFAULT_ACTION = { 'feed-card': 'hide', related: 'hide', comment: 'blur', 'watch-meta': 'warn-overlay', subtitles: 'mute-word', thumbnail: 'blur' };
 
 // name, plain, group, example, spared: how the rule is shown to a person (settings page). They never change what a rule does.
 //   name     the plain name ("God's name in vain"); `title` stays the traditional name
@@ -32,10 +31,9 @@ export const DEFAULT_ACTION = { 'feed-card': 'hide', related: 'hide', comment: '
 //   spared   a title that looks similar but is left alone (repeatable)
 //   Both may be stored as `b64:<base64 of the UTF-8 text>` (readSample), so that the rule files do not show the sentences in plain sight. The shipped rule files
 //   hold them that way; tools/samples.mjs writes and reads that form. A line without the prefix is plain text and works the same.
-// classifier: nsfw | gore  (a thumbnail rule) which score of a picture classifier (core/picmodels.js) answers this rule when the owner has chosen one of those models instead of
-//          Chrome's own model (settings: media.thumbnails.model). The score is the probability that the picture belongs to the category, so a rule like this has no "ask" line
-//          and no lexicon. A rule with `ask noul` lines is answered only by Chrome's own model; a rule with `classifier` only by a classifier that offers its category
-//          (a model without a gore class leaves a gore rule silent). One rule may have both.
+// classifier: nsfw | gore  (a thumbnail rule) which score of the picture classifier that the owner chose (core/picmodels.js; settings: media.thumbnails.model) answers this
+//          rule. The score is the probability that the picture belongs to the category, so a rule like this has no "ask" line and no lexicon. It is answered only by a
+//          classifier that offers its category (a model without a gore class leaves a gore rule silent). Every thumbnail rule needs one.
 // confirm: model  a word-list hit at or above `flag at` is not final when an on-device model is there: the model is asked the rule's question too, and a clear
 //          "no" (below VETO_BELOW in sensitivity.js) overrules the hit. For rules that flag an ideology but must spare what warns against it (Freemasonry, Communism):
 //          the words are the same on both sides, only a model can tell the invitation from the warning. Without a model the word list decides alone. Needs an "ask" line.
@@ -48,7 +46,7 @@ export const DEFAULT_ACTION = { 'feed-card': 'hide', related: 'hide', comment: '
 // spare channel: <word list>  when the CHANNEL name of a card hits this word list (Catholic, Apostolic, Carmel, ...), a strong word-list hit of this rule is lowered to the
 //          top of the uncertain band: the model decides, and without a model the card is not flagged. A video about an error from a channel that is itself Catholic is
 //          most likely a warning against it (the owner's reading, 2026-11-26); only for rules about errors, not for rules about books ("videos that discuss these authors").
-const RULE_KEYS = new Set(['title', 'name', 'plain', 'group', 'example', 'spared', 'source', 'where', 'lexicon', 'gate', 'flag at', 'band', 'action', 'enabled', 'levels', 'refusal', 'confirm', 'spare channel', 'spare words', 'classifier']);
+const RULE_KEYS = new Set(['title', 'name', 'plain', 'group', 'example', 'spared', 'source', 'where', 'lexicon', 'gate', 'flag at', 'band', 'action', 'enabled', 'levels', 'confirm', 'spare channel', 'spare words', 'classifier']);
 
 /** A line of examples may end in " @ <channel>": the title and the channel of the card it stands for. */
 export function splitLine(line) {
@@ -90,7 +88,7 @@ export function parseRules(text) {
     if (ruleHead) {
       cur = {
         id: ruleHead[1], title: ruleHead[1], name: '', plain: '', group: '', examples: [], spared: [], source: '', where: [], lexicon: [], asks: [], gate: null,
-        flagAtRaw: null, flagAt: 0.7, band: null, actionRaw: null, action: {}, enabled: true, refusal: 'ignore', confirm: 'none', spareChannel: '', spareWords: '', classifier: '', line: n,
+        flagAtRaw: null, flagAt: 0.7, band: null, actionRaw: null, action: {}, enabled: true, confirm: 'none', spareChannel: '', spareWords: '', classifier: '', line: n,
       };
       lastAsk = null;
       rules.push(cur);
@@ -141,7 +139,6 @@ export function parseRules(text) {
       case 'band': { const b = Number(stripComment(value)); if (!(b >= 0 && b <= 1)) fail(n, `rule ${cur.id}: "band" must be a number between 0 and 1`); else cur.band = b; break; }
       case 'action': cur.actionRaw = stripComment(value); break;
       case 'enabled': cur.enabled = stripComment(value) !== 'false'; break;
-      case 'refusal': cur.refusal = stripComment(value); break;
       case 'confirm': cur.confirm = stripComment(value); break;
       case 'spare channel': cur.spareChannel = stripComment(value); break;
       case 'spare words': cur.spareWords = stripComment(value); break;
@@ -167,13 +164,12 @@ export function parseRules(text) {
     if (!r.lexicon.length && !r.asks.length && !r.classifier) fail(r.line, `rule ${r.id}: needs a lexicon, an "ask" question or a "classifier"`);
     for (const a of r.asks) if (a.type === 'score' && (!a.levels || a.levels.length < 2)) fail(r.line, `rule ${r.id}: an "ask score" needs "levels" with at least two names`);
 
-    if (r.refusal !== 'flag' && r.refusal !== 'ignore') fail(r.line, `rule ${r.id}: refusal must be "flag" or "ignore"`);
     const mediaWhere = r.where.filter((w) => MEDIA_SURFACES.includes(w));
     if (mediaWhere.length) {
-      if (mediaWhere.length !== r.where.length) fail(r.line, `rule ${r.id}: a rule cannot look at both text and pictures or sound; split it into two rules`);
-      if (!r.asks.length && !r.classifier) fail(r.line, `rule ${r.id}: pictures and sound are judged by a question, so it needs an "ask noul" line`);
+      if (mediaWhere.length !== r.where.length) fail(r.line, `rule ${r.id}: a rule cannot look at both text and pictures; split it into two rules`);
+      if (!r.classifier) fail(r.line, `rule ${r.id}: pictures are judged by a picture model, so it needs a "classifier" line`);
       if (r.lexicon.length) fail(r.line, `rule ${r.id}: word lists only work on text`);
-      if (r.asks.some((a) => a.type !== 'noul')) fail(r.line, `rule ${r.id}: pictures and sound take "ask noul" questions only`);
+      if (r.asks.length) fail(r.line, `rule ${r.id}: a picture model answers no questions: use "classifier", not "ask"`);
     }
     if (r.gate === null) r.gate = r.lexicon.length ? 'lexicon' : 'always';
     if (r.gate !== 'lexicon' && r.gate !== 'always') fail(r.line, `rule ${r.id}: gate must be "lexicon" or "always"`);

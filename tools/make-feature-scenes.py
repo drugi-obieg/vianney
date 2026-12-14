@@ -29,7 +29,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 os.environ.setdefault('CDP_PORT', '9333')
 import e2e  # noqa: E402,F401
-from e2e import Env, Session, cmd, wait_for, sha_of_thumbnail  # noqa: E402
+from e2e import Env, Session, cmd, wait_for  # noqa: E402
 
 OUT = os.environ.get('FEATURES_OUT') or os.path.join(ROOT, 'assets', 'features')
 DATA = os.environ.get('FEATURES_DATA') or os.path.join(ROOT, '_data', 'shots.json')
@@ -366,12 +366,13 @@ def scene_subtitles(env, scheme, tmp, shots):
 
 
 def scene_media(env, scheme, tmp, shots):
-    """Pictures (experimental): the model judges a thumbnail and the card keeps its title. A black tile, and a blurred picture, each with the rule and a Show
-    button. Chrome's model is replaced by the stand-in of the tests, which says yes to two chosen pictures (what the real model would answer is not shown)."""
+    """Pictures (experimental): the model judges a thumbnail and the card keeps its title. A black tile (the rule for indecent pictures), and a blurred picture (the
+    rule for gore), each with its rule and a Show button. The picture model is replaced by the stand-in of the tests (tools/e2e.py, FAKE_CLASSIFIER_JS), which gives
+    two chosen pictures a high score (what a real model would answer is not shown). The model of Owen is the one that has both categories."""
     env.reset()
     env.install_fake()
-    env.settings(debug=True, surfaces=dict(SURFACES), subtitles={'autoCaptions': False}, media={'enabled': False},
-                 actions={'explicit_images': {'thumbnail': 'blackout'}, 'immodest_images': {'thumbnail': 'blur'}})
+    env.fake("__fake.model = 'owen-xs-224'")
+    env.settings(debug=True, surfaces=dict(SURFACES), subtitles={'autoCaptions': False}, media={'enabled': False}, ruleEnabled={'gore_pictures': True})
     s = page(env, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', scheme, 1280, 1500, "!!document.querySelector('video') && !!document.querySelector('#related yt-lockup-view-model')", wait=5.0)
     s.eval("window.scrollTo(0, 0)")
     titles = list(TITLES)
@@ -382,7 +383,7 @@ def scene_media(env, scheme, tmp, shots):
         for i in range(n):
             s.eval(f"({RETITLE_JS})({RECOMMENDED}, {json.dumps(ids)}, {i}, {n}, {json.dumps(titles[i])}, {json.dumps(CHANNELS[i])}, {json.dumps(VIEWS[i])}, {json.dumps(AGES[i])})")
 
-    # 1. our four cards, in a row; their video ids are what the stand-in model is told to say yes to (the second and the fourth)
+    # 1. our four cards, in a row; their video ids are what the stand-in model gives a high score (the second and the fourth)
     staged = []
     end = time.time() + 40
     while time.time() < end and len(staged) < n:
@@ -394,8 +395,8 @@ def scene_media(env, scheme, tmp, shots):
     if len(staged) < n:
         raise SystemExit(f'the four cards were not staged: {staged}')
     black, blur = staged[1], staged[3]
-    env.fake(f"__fake.imageYes = [{{hash: {json.dumps(sha_of_thumbnail(env, black))}, q: 'naked person'}}, {{hash: {json.dumps(sha_of_thumbnail(env, blur))}, q: 'underwear'}}]")
-    env.settings(debug=True, media={'enabled': True, 'votes': 2, 'thumbnails': {'enabled': True, 'hold': True, 'holdSeconds': 40, 'maxPerPage': 60, 'nearViewOnly': False}, 'audio': {'enabled': False}})
+    env.fake(f"__fake.p = {{{json.dumps(black)}: {{nsfw: 0.9}}, {json.dumps(blur)}: {{gore: 0.9}}}}")
+    env.settings(debug=True, ruleEnabled={'gore_pictures': True}, media={'enabled': True, 'thumbnails': {'enabled': True, 'hold': True, 'holdSeconds': 40, 'maxPerPage': 60, 'nearViewOnly': False, 'model': 'owen-xs-224'}})
 
     # 2. the extension judges the pictures; the cards are kept as they are
     end = time.time() + 70

@@ -50,12 +50,33 @@ test('the only placeholder is {time}', () => {
   assert.ok(TITLES.some((t) => t.includes('{time}')), 'no title uses the watched time');
 });
 
-test('titles read as clickbait: a word in capitals in each, and the marks (! ? : brackets) in most', () => {
+test('titles keep only the light FORM of a video title: a word in capitals in each, and a mark (! ? : brackets) in half of them', () => {
   for (const t of TITLES) assert.ok(/\b[A-Z]{3,}\b/.test(t.replace(/\{time\}/g, '')), `no word in capitals: "${t}"`);
   const marked = TITLES.filter((t) => /[!?:()]/.test(t));
-  assert.ok(marked.length >= 0.8 * TITLES.length, `only ${marked.length} of ${TITLES.length} carry a mark`);   // the owner's own model "I stopped watching ... SHOCKING" has none
-  assert.ok(TITLES.filter((t) => /!/.test(t)).length >= 5, 'too few titles with !');
-  assert.ok(TITLES.filter((t) => /\(.*\)/.test(t)).length >= 5, 'too few titles with brackets');
+  assert.ok(marked.length >= 0.5 * TITLES.length, `only ${marked.length} of ${TITLES.length} carry a mark`);
+  assert.ok(TITLES.filter((t) => /!/.test(t)).length >= 3, 'too few titles with !');
+  assert.ok(TITLES.filter((t) => /\(.*\)/.test(t)).length >= 2, 'too few titles with brackets');
+});
+
+// The owner (2026-12-14): "a bit less clickbaity, so that we don't produce un-truthful statements there", and then: literally true or plain invitations, "no risk of deception in itself".
+// What cannot be true of a video that is not one: authorities, results, numbers of people, things that "happened to me", shock.
+const UNTRUE = [
+  /\b(doctors?|scientists?|experts?|researchers?|professors?|nasa|studies|study|science|scientific|proven|proof)\b/i,
+  /\b(shocking|shocked|stunned|baffled|exposed|secret|banned|believe|unbelievable|incredible|insane|crazy|mind-?blowing|hate|hates)\b/i,
+  /\bI('ve| have| had| tried| tested| asked| left| stopped| found| did)\b/,     // nobody tried or asked or found anything
+  /\b\d+ (people|friends|experts|doctors|chairs|users|viewers)\b/i,            // nobody was asked
+  /\b(breaking: it's|local man|internet is)\b/i,
+  // pretences: framings that are no statement at all but a make-believe (news, twists, a finale, a rating, autoplay, buffering, a film, a sequel)
+  /\b(breaking news|plot twist|spoiler|finale|cliffhanger|achievement|unlocked|rated|autoplay|buffer(s|ing)?|sequel|spin-?off|season|episode|now streaming|up next|exclusive|top secret|loading)\b/i,
+];
+
+test('no title states what cannot be true: no authorities, no shock, no results, nobody asked, nobody tried', () => {
+  for (const t of TITLES) for (const re of UNTRUE) assert.ok(!re.test(t), `${re} in "${t}"`);
+  for (const c of CAPTIONS) for (const re of UNTRUE) assert.ok(!re.test(c), `${re} in the caption "${c}"`);
+});
+
+test('nothing visible says what the card is: not "reminder", not "extension" (the channel name does, and the label for a screen reader)', () => {
+  for (const t of [...TITLES, ...CAPTIONS]) assert.ok(!/reminder|extension|vianney/i.test(t), t);
 });
 
 test('no title holds a word from the blacklist (swearing, the faith, insults)', () => {

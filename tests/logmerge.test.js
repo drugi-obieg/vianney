@@ -36,7 +36,7 @@ test('the row of a thing seen again moves to the end, as the newest', () => {
   assert.deepEqual(log.map((e) => e.id), ['bbbbbbbbbbb', 'aaaaaaaaaaa']);
 });
 
-test('subtitles and audio log once for each passage: their findings are added up, not replaced', () => {
+test('subtitles log once for each passage: their findings are added up, not replaced', () => {
   const sub = (word, at, over = {}) => ({ surface: 'subtitles', id: 'vvvvvvvvvvv', title: 'V', channel: 'C', ps: { coarse: 0.9 }, flagged: ['coarse'], uncertain: [], action: 'mute-word', via: 'lexicon', hits: [{ rule: 'subtitles', hits: [`${word} @${at}s`] }], t: at, ...over });
   let log = addToLog([], sub('damn', 1));
   log = addToLog(log, sub('crap', 9, { ps: { coarse: 0.95, lords: 0.8 }, flagged: ['coarse', 'lords'], action: 'skip-segment' }));
@@ -50,9 +50,9 @@ test('subtitles and audio log once for each passage: their findings are added up
 });
 
 test('one row remembers only so many passages', () => {
-  let row = { surface: 'audio', id: 'vvvvvvvvvvv', title: '', channel: '', ps: {}, flagged: [], uncertain: [], hits: [], t: 0 };
+  let row = { surface: 'subtitles', id: 'vvvvvvvvvvv', title: '', channel: '', ps: {}, flagged: [], uncertain: [], hits: [], t: 0 };
   let log = addToLog([], row);
-  for (let i = 1; i <= 80; i++) log = addToLog(log, { ...row, t: i, flagged: ['x'], hits: [{ rule: 'audio', hits: [`window ${i}`] }] });
+  for (let i = 1; i <= 80; i++) log = addToLog(log, { ...row, t: i, flagged: ['x'], hits: [{ rule: 'subtitles', hits: [`word ${i} @${i}s`] }] });
   assert.equal(log.length, 1);
   assert.equal(log[0].hits[0].hits.length, 30);
   assert.equal(log[0].n, 81);

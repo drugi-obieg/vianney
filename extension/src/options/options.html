@@ -113,42 +113,30 @@
     <section class="pane" id="ai" data-title="On-device AI" data-icon="cpu" data-color="purple" data-about="Resolves cases the word lists cannot decide.">
       <div class="group">
         <div class="row"><div class="label">Use on-device AI</div><div class="control"><label class="switch"><input type="checkbox" id="ai-enabled"><span class="knob"></span></label></div></div>
-        <div class="row"><div class="label">Models to use <span data-help="Automatic asks Kev-0.6B first, and Chrome's own model (Gemini Nano) takes a second look when Kev is unsure. Either one alone works too. Kev-0.6B is downloaded by this extension; Chrome decides which model it has, and an extension cannot choose another."></span></div><div class="control"><select id="ai-backend"><option value="auto">Automatic: Kev-0.6B, then Gemini Nano</option><option value="kev">Kev-0.6B only</option><option value="prompt">Gemini Nano only</option></select></div></div>
-        <div class="row"><div class="label">Model availability <span data-help="Looks at Kev-0.6B (downloaded by this extension) and at Chrome's own model, which Chrome decides on; an extension cannot choose another."></span><div class="sub" id="ai-status"></div></div><div class="control"><button id="ai-check" class="primary">Check</button></div></div>
+        <div class="row"><div class="label">Model availability <span data-help="Looks at Kev-0.6B (downloaded by this extension) and at this computer."></span><div class="sub" id="ai-status"></div></div><div class="control"><button id="ai-check" class="primary">Check</button></div></div>
       </div>
       <div id="ai-models" class="models"></div>
       <div id="ai-advice" class="advice" aria-live="polite"></div>
-      <details class="nano" id="nano" open>
-        <summary>Set up Gemini Nano <span data-help="Chrome's own model is optional: Vianney asks it for a second opinion when Kev-0.6B is unsure. This list checks what has to be true for Chrome to download and run it, tells you what it found, and opens the page of Chrome that shows the rest. Nothing is changed and nothing is sent anywhere."></span></summary>
-        <div id="nano-verdict" class="nano-verdict" aria-live="polite"></div>
-        <div class="btn-row"><button id="nano-run" class="primary">Run the checks</button><button id="nano-copy">Copy the result</button><span id="nano-note" class="muted" role="status"></span></div>
-        <ol id="nano-steps" class="checks"></ol>
-      </details>
       <details class="examples">
         <summary>Check on the rule examples <span data-help="Runs the example and spared titles of every rule that has a question through the real rules: once with the word lists alone, once with the on-device models behind them. It counts how many examples are flagged and how many spared titles are flagged by mistake. The lines are the rule author's illustrations, not a measurement of accuracy. A question takes about 0.1 s on a graphics chip and about 2 s on the processor (measured on one computer), and only some lines are asked, so a run takes from under a minute to a few minutes."></span></summary>
         <div class="btn-row"><button id="ai-examples-run">Run the check</button><button id="ai-examples-stop" hidden>Stop</button><progress id="ai-examples-progress" max="1" value="0" hidden></progress><span id="ai-examples-count" class="muted"></span></div>
         <div id="ai-examples-out" class="result"></div>
       </details>
       <details class="machine">
-        <summary>System details <span data-help="This page can read the free disk space of the browser's drive, but not the video memory, so Chrome's own answer (the list above) is the real test."></span></summary>
+        <summary>System details <span data-help="What this page can read about this computer: the graphics chip, which decides whether the models run on it or on the processor, and the free disk space."></span></summary>
         <dl id="ai-machine"></dl>
-      </details>
-      <details class="bench">
-        <summary>Benchmark <span data-help="Runs a few test prompts to measure speed on this computer. Nothing is stored or sent."></span></summary>
-        <div class="btn-row"><button id="ai-bench">Run benchmark</button><progress id="ai-bench-progress" max="1" value="0" hidden></progress></div>
-        <div id="ai-bench-out" class="result"></div>
       </details>
     </section>
 
-    <!-- ===================================================== Images & Audio -->
-    <section class="pane" id="media" data-title="Images &amp; Audio" data-icon="image" data-color="pink" data-about="Experimental. Analyzes thumbnails and audio on this computer."
-             data-help="Uses Chrome's on-device model, or a small picture model that this extension downloads. It can flag wrongly or miss. Allow &amp; Block lists always take precedence.">
+    <!-- ===================================================== Images -->
+    <section class="pane" id="media" data-title="Images" data-icon="image" data-color="pink" data-about="Experimental. Analyzes thumbnails on this computer."
+             data-help="Uses a small picture model that this extension downloads. It can flag wrongly or miss. Allow &amp; Block lists always take precedence.">
       <div class="group">
         <div class="row"><div class="label">Enable</div><div class="control"><label class="switch"><input type="checkbox" id="media-enabled"><span class="knob"></span></label></div></div>
         <div class="row"><div class="label">Compatibility <span id="media-help"></span><div class="sub" id="media-status"></div></div><div class="control"><button id="media-recheck">Recheck</button></div></div>
       </div>
 
-      <div class="group-title">Picture model <span data-help="Which model looks at thumbnails. Chrome's own model is large (about 11 GB) and only some computers can run it. The small models are 13 to 58 MB, run on any computer, and answer one question: is this picture indecent? (one of them also knows gore). Try one, browse, and compare the models under What each model did. A flagged thumbnail is blacked out; the rule can be changed under Rules."></span></div>
+      <div class="group-title">Picture model <span data-help="Which model looks at thumbnails. The small models are 13 to 58 MB, run on any computer, and answer one question: is this picture indecent? (one of them also knows gore). Try one, browse, and compare the models under What each model did. A flagged thumbnail is blacked out; the rule can be changed under Rules."></span></div>
       <div class="group">
         <div class="row"><div class="label">Model for thumbnails <div class="sub" id="pic-model-note"></div></div><div class="control"><select id="pic-model"></select></div></div>
       </div>
@@ -157,7 +145,7 @@
       <div class="group-title">What each model did <span data-help="Counted for months, to compare the models: how many thumbnails each one looked at, how many it flags at the level of its rule now, and how many you marked as wrong in Activity (This was wrong). A thumbnail it missed is not counted: nothing tells the extension about it."></span></div>
       <div id="pic-stats" class="models"></div>
 
-      <div class="group-title">Thumbnails <span data-help="Each thumbnail is checked once per rule and prompt. Results are cached for 30 days."></span></div>
+      <div class="group-title">Thumbnails <span data-help="Each thumbnail is checked once per rule. Results are cached for 30 days."></span></div>
       <div class="group">
         <div class="row"><div class="label">Analyze thumbnails</div><div class="control"><label class="switch"><input type="checkbox" id="th-enabled"><span class="knob"></span></label></div></div>
         <div class="row"><div class="label">Near viewport only</div><div class="control"><label class="switch"><input type="checkbox" id="th-near"><span class="knob"></span></label></div></div>
@@ -166,26 +154,10 @@
         <div class="row"><div class="label">Max per page</div><div class="control"><input type="number" id="th-max" min="1" step="1"> <span class="unit">thumbnails</span></div></div>
       </div>
 
-      <div class="group-title">Audio <span data-help="A clip is analyzed after it has played, so a flag affects what comes next: pause, mute until a clean clip, or show a label. If the model is slower than the audio, clips are skipped."></span></div>
-      <div class="group">
-        <div class="row"><div class="label">Analyze audio</div><div class="control"><label class="switch"><input type="checkbox" id="au-enabled"><span class="knob"></span></label></div></div>
-        <div class="row"><div class="label">Only without captions</div><div class="control"><label class="switch"><input type="checkbox" id="au-nocap"><span class="knob"></span></label></div></div>
-        <div class="row"><div class="label">Audio clip length</div><div class="control"><input type="number" id="au-window" min="3" max="20" step="1"> <span class="unit">seconds</span></div></div>
-        <div class="row"><div class="label">Start delay</div><div class="control"><input type="number" id="au-start" min="0" step="1"> <span class="unit">seconds</span></div></div>
-        <div class="row"><div class="label">Max clips per video</div><div class="control"><input type="number" id="au-max" min="1" step="1"> <span class="unit">clips</span></div></div>
-      </div>
-
-      <div class="group-title">Accuracy &amp; fallback</div>
-      <div class="group">
-        <div class="row"><div class="label">Prompts per check <span data-help="More prompts are slower and more careful."></span></div><div class="control"><select id="media-votes"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div></div>
-        <div class="row"><div class="label">Flag safety refusals <span data-help="Treats a browser safety refusal as a flag, for rules that allow it."></span></div><div class="control"><label class="switch"><input type="checkbox" id="media-refusal"><span class="knob"></span></label></div></div>
-        <div class="row"><div class="label">Remember flagged videos <span data-help="Lets lists hide them next time."></span></div><div class="control"><label class="switch"><input type="checkbox" id="media-remember"><span class="knob"></span></label></div></div>
-        <div class="row"><div class="label">Remembered videos</div><div class="control"><select id="media-remembered-action"><option value="hide">Hide</option><option value="dim">Dim</option><option value="label">Label</option></select></div></div>
-      </div>
       <div class="btn-row"><button id="media-clear">Clear media cache</button></div>
 
-      <div class="group-title">Test a file <span data-help="Analyzes an image or audio file from this computer with the rules above. Nothing is uploaded."></span></div>
-      <div class="btn-row"><input type="file" id="media-file" accept="image/*,audio/*"><button id="media-run" class="primary">Analyze</button></div>
+      <div class="group-title">Test a file <span data-help="Analyzes an image file from this computer with the picture model above. Nothing is uploaded."></span></div>
+      <div class="btn-row"><input type="file" id="media-file" accept="image/*"><button id="media-run" class="primary">Analyze</button></div>
       <div id="media-result" class="result"></div>
     </section>
 

@@ -1,5 +1,5 @@
 // The picture models: small classifiers that look at a thumbnail and say how likely it is to be indecent (or, for one of them, gory).
-// They are the alternative to Chrome's own model (Gemini Nano, 11 GB) for the picture rules; the owner chooses one in the settings and watches how it does
+// They are the only judges of pictures (Chrome's own model, Gemini Nano, was removed on 2026-12-14); the owner chooses one in the settings and watches how it does
 // (the Activity page keeps a count of what each model flagged and what was marked as a false alarm), because nobody has measured them on this project's data.
 //
 // What is here is DATA, checked against Hugging Face on 2026-12-14 (tools/pin-pic-model.mjs prints the entries; tools/check-pic-manifest.mjs repeats the check):
@@ -116,8 +116,8 @@ export const PIC_MODELS = Object.freeze([
   },
 ]);
 
-/** The value of the setting `media.thumbnails.model` that means "Chrome's own model (Gemini Nano) answers the questions of the picture rules". */
-export const PROMPT_MODEL = 'prompt';
+/** The classifier that a new install has, and that an old or unknown value of `media.thumbnails.model` falls back to (the value 'prompt' meant Chrome's own model, which is gone). */
+export const DEFAULT_MODEL = 'adamcodd-vit-384';
 
 /** The categories that a rule can ask a classifier about (the `classifier:` key of a rule). */
 export const CATEGORIES = Object.freeze(['nsfw', 'gore']);
@@ -129,15 +129,10 @@ export function picModel(id) {
   return PIC_MODELS.find((m) => m.id === id) || null;
 }
 
-/** Is this the id of a picture classifier (and not Chrome's own model)? */
-export function isClassifier(id) {
-  return !!picModel(id);
-}
-
-/** The setting, as a model id that exists: anything else (an old value, a model that was removed) is Chrome's own model. */
+/** The setting, as a model id that exists: anything else (an old value such as 'prompt', a model that was removed) is the default classifier. */
 export function modelSetting(settings) {
   const id = settings && settings.media && settings.media.thumbnails && settings.media.thumbnails.model;
-  return picModel(id) ? id : PROMPT_MODEL;
+  return picModel(id) ? id : DEFAULT_MODEL;
 }
 
 /** Which categories does the model answer? `{nsfw: ['nsfw']}` -> ['nsfw'] */

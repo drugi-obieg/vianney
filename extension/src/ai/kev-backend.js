@@ -1,4 +1,4 @@
-// Kev-0.6B as seen from the service worker: the same surface as prompt-backend.js (availability, askNoul, askScore, reset), plus what the
+// Kev-0.6B as seen from the service worker: readiness, askNoul, askScore and reset for the rules' questions, plus what the
 // settings page needs (status, download, pause, cancel, delete). The model itself lives in a host (kev-host.js), which is either
 //  - the offscreen document (kev-offscreen.js), in Chrome: this file creates that document when it is needed, forwards the messages, and keeps nothing that
 //    matters in memory, because the service worker may be stopped at any moment: everything is read again from the files (OPFS) or asked of the document;

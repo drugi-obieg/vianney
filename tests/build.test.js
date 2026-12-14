@@ -16,7 +16,7 @@ test('the manifest that is committed is the one for Chrome, and making the other
   for (const t of TARGETS) transformManifest(chrome, t);
   assert.equal(JSON.stringify(chrome), before);
   assert.ok(chrome.background.service_worker && chrome.key && chrome.permissions.includes('offscreen'));
-  assert.match(targetJs, /TARGET = Object\.freeze\(\{ name: 'chrome', kev: true, nano: true \}\)/);
+  assert.match(targetJs, /TARGET = Object\.freeze\(\{ name: 'chrome', kev: true \}\)/);
   assert.throws(() => transformManifest(chrome, 'opera'), /unknown target/);
 });
 
@@ -68,8 +68,8 @@ test('the line of target.js is the only thing that differs, and only in the buil
     assert.equal(a.filter((l, i) => l !== b[i]).length, 1, t);
     assert.match(text, new RegExp(`name: '${t}'`));
   }
-  assert.match(targetFileText(targetJs, 'safari'), /kev: false, nano: false/);
-  assert.match(targetFileText(targetJs, 'firefox'), /kev: true, nano: false/);
+  assert.match(targetFileText(targetJs, 'safari'), /kev: false/);
+  assert.match(targetFileText(targetJs, 'firefox'), /kev: true/);
   assert.throws(() => targetFileText('export const X = 1;', 'safari'), /no TARGET line/);
 });
 

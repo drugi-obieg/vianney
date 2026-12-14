@@ -77,9 +77,10 @@ test('the website only names icons and colours that exist', () => {
   for (const n of siteIcons) assert.ok(ICON_NAMES.includes(n) || /^(code-xml|file-text|sliders-horizontal|lock)$/.test(n), `unexpected site-only icon ${n}`);
 });
 
-test('the sidebar is Idea, Features, Install, Gemini Nano and Source: nothing about rules, sermons or the plan', () => {
-  assert.deepEqual(nav.map((n) => n.title), ['Idea', 'Features', 'Install', 'Gemini Nano', 'Source']);
-  assert.deepEqual(nav.map((n) => n.url), ['/', '/features.html', '/install.html', '/nano.html', 'https://github.com/drugi-obieg/vianney']);
+test('the sidebar is Idea, Features, Install and Source: nothing about rules, sermons, the plan or Chrome\'s own model', () => {
+  assert.deepEqual(nav.map((n) => n.title), ['Idea', 'Features', 'Install', 'Source']);
+  assert.deepEqual(nav.map((n) => n.url), ['/', '/features.html', '/install.html', 'https://github.com/drugi-obieg/vianney']);
+  for (const gone of ['nano.html', 'assets/nano', '_data/nano.json', 'tools/make-site-nano.mjs']) assert.ok(!has(gone), `${gone} went with Gemini Nano (2026-12-14)`);
   for (const item of nav) {
     assert.ok(item.title && item.icon && item.color, `${item.url}: title, icon and colour`);
     if (item.external === 'true') continue;
@@ -217,7 +218,7 @@ test('the links into the extension use its pinned ID, and only the real site may
 
 test('the Features page: the options of every feature are HTML of the real settings page, the preview is a picture of YouTube (or HTML of the settings page), or a rule in its own format', () => {
   assert.equal(new Set(features.map((f) => f.id)).size, features.length, 'ids are unique');
-  assert.deepEqual(features.map((f) => f.id), ['hide', 'rules', 'sensitivity', 'subtitles', 'clean-up', 'break-reminder', 'images-audio', 'on-device-ai']);
+  assert.deepEqual(features.map((f) => f.id), ['hide', 'rules', 'sensitivity', 'subtitles', 'clean-up', 'break-reminder', 'images', 'on-device-ai']);
   const pictures = new Set();
   const blocks = new Set();
   for (const f of features) {
@@ -235,7 +236,7 @@ test('the Features page: the options of every feature are HTML of the real setti
       assert.ok(sh && sh.width >= 200 && sh.height >= 60 && sh.alt && sh.alt.length > 10, `${slug}: size and description in _data/shots.json`);
     }
   }
-  assert.ok(features.some((f) => f.experimental === 'true' && f.id === 'images-audio'));
+  assert.ok(features.some((f) => f.experimental === 'true' && f.id === 'images'));
   const files = readdirSync(new URL('assets/features/', root)).filter((n) => n.endsWith('.webp'));
   assert.deepEqual(files.sort(), [...pictures].flatMap((p) => [`${p}-dark.webp`, `${p}-light.webp`]).sort(), 'no picture without a feature, none missing: only YouTube is a picture');
   assert.deepEqual(Object.keys(shots).sort(), [...pictures].sort());
@@ -323,7 +324,7 @@ test('the numbers on the site are the rules of the extension: the count comes fr
   assert.equal(features.find((f) => f.id === 'rules').home, 'Applies text-based configurable rules', 'the home page does not name it');
   assert.match(index, /f\.home \| replace: '%n', site\.data\.rules\.count/);
   assert.match(featuresPage, /f\.sub \| replace: '%n', site\.data\.rules\.count/);
-  const group = { belief: ['belief'], anticatholic: ['anticatholic'], swearing: ['speech'], people: ['people'], purity: ['purity'], leisure: ['leisure'], media: ['pictures', 'sound'] };
+  const group = { belief: ['belief'], anticatholic: ['anticatholic'], swearing: ['speech'], people: ['people'], purity: ['purity'], leisure: ['leisure'], media: ['pictures'] };
   const parsed = parseRules(['vianney.en.rules', 'vianney.media.en.rules'].map((f) => read(`extension/rules/${f}`)).join('\n\n'));
   assert.deepEqual(parsed.errors, []);
   assert.equal(parsed.rules.length, real.count);
@@ -357,7 +358,7 @@ test('the home page is short: a sentence about the extension, one quotation, one
   // the rows sit under "What it does": each is a verb phrase that finishes "It ..." (Hides ..., Applies ..., Lets you ...)
   for (const f of features) assert.match(f.home, /^[A-Z][a-z]+s\b/, `${f.id}: "${f.home}" must start with a verb that follows "It"`);
   assert.ok(features.some((f) => /Removes Shorts/.test(f.home)));
-  for (const w of ['Pictures and sound', 'Try it', 'Where it looks', 'Rules', 'Plan']) assert.ok(!(index + install).includes(w), w);
+  for (const w of ['Pictures and sound', 'Gemini Nano', 'Try it', 'Where it looks', 'Rules', 'Plan']) assert.ok(!(index + install).includes(w), w);
   // the name and the icon are in the sidebar of a desktop, so the block with them is there for a phone only (and for readers without the layout)
   assert.match(layout, /<header class="pane-head hero">\s*<img class="app-icon"[^>]*>\s*<h1>\{\{ site\.title \}\}<\/h1>\s*<\/header>/, 'the hero is the icon and the name: no line under it');
   assert.match(siteCss, /\.pane-head\.hero \{ position: absolute; width: 1px;/, 'hidden on a desktop');
@@ -442,43 +443,17 @@ test('on a phone the sidebar is the list and the page slides over it', () => {
   for (const k of ['startViewTransition', 'pagereveal', 'popstate', 'data-copy']) assert.ok(siteJs.includes(k), k);
 });
 
-// ---- the page "Gemini Nano", and the pages at the foot of a page on a phone
-const nanoPage = read('nano.html');
+// ---- the pages at the foot of a page on a phone
 
-test('the page Gemini Nano is in the sidebar, and what it shows of Chrome comes from the extension: the files are what tools/make-site-nano.mjs writes', async () => {
-  const { nanoData, COPIES } = await import('../tools/make-site-nano.mjs');
-  for (const [from, to] of COPIES) assert.equal(read(to), read(from), `${to} is a copy of ${from} (node tools/make-site-nano.mjs)`);
-  assert.deepEqual(JSON.parse(read('_data/nano.json')), nanoData(), '_data/nano.json is what node tools/make-site-nano.mjs writes');
-  const item = nav.find((n) => n.url === '/nano.html');
-  assert.ok(item && item.heading && item.about && item.icon === 'cpu' && item.color === 'purple');
-  assert.ok(siteIcons.includes('cpu'), 'the icon is in the site\'s icon file (tools/make-icon-data.py)');
-  assert.match(nanoPage, /<script type="module" src="\{\{ '\/assets\/nano\/page\.js' \| relative_url \}\}"><\/script>/);
-  assert.match(nanoPage, /data-ext-id="\{\{ site\.data\.extension\.id \}\}"/, 'the page asks the extension by its pinned ID');
-  assert.ok(has('assets/nano/page.js'));
-});
-
-test('the Nano page lists the flags and the lines of Chrome\'s diagnostics page from the data, not by hand, and every address in it is one that the extension opens', async () => {
-  const { openable } = await import('../extension/src/core/nanocheck.js');
-  assert.match(nanoPage, /for f in site\.data\.nano\.flags/);
-  assert.match(nanoPage, /for l in site\.data\.nano\.lines/);
-  const addresses = [...nanoPage.matchAll(/data-copy="([^"]+)"/g)].map((m) => m[1]);
-  assert.ok(addresses.length >= 6);
-  const data = JSON.parse(read('_data/nano.json'));
-  for (const a of addresses) {
-    const url = a.replace(/\{\{ site\.data\.nano\.pages\.(\w+) \}\}/, (_, k) => data.pages[k]).replace('{{ f.id }}', data.flags[0].id);
-    assert.ok(openable(url), `${a} -> ${url} is an address that the extension will open for the site`);
-  }
-  for (const a of nanoPage.matchAll(/<a href="(chrome:[^"]+)" data-copy="([^"]+)"/g)) assert.equal(a[1], a[2], 'the link and the copied address are the same');
-});
-
-test('the website may ask the extension for two things, and the manifest, the worker and the site name the same origins', () => {
+test('the website may ask the extension for one thing: whether it is there; and the manifest, the worker and the site name the same origins', () => {
   const worker = read('extension/src/background/service-worker.js');
   const origins = [...worker.match(/SITE_ORIGINS = \[([^\]]*)\]/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
   const config = read('_config.yml');
   const domain = config.match(/^url: "https:\/\/([^"]+)"/m)[1];
   assert.deepEqual(origins, [`https://${domain}`, `https://www.${domain}`]);
   assert.deepEqual(manifest.externally_connectable, { matches: origins.map((o) => `${o}/*`) }, 'only the site may send messages to the extension');
-  assert.match(worker, /case 'open':\s+if \(!openable\(msg\.url\)\)/, 'an address is opened only after the allowlist has seen it');
+  assert.match(worker, /case 'hello':/, 'the site asks whether the extension is installed');
+  assert.doesNotMatch(worker, /case 'open':|nano-facts/, 'it can no longer have the extension open a page of Chrome, or read its diagnostics');
 });
 
 test('on a phone the pages are at the foot of every page too, built from the same list as the sidebar, and only there', () => {

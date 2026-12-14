@@ -60,13 +60,5 @@ export function dismiss(state, cfg) {
   return { ...state, nextDueSeconds: state.accumSeconds + cfg.afterMinutes * 60 };
 }
 
-/** Human text such as "2 hours" or "1 hour 30 minutes". */
-export function formatDuration(seconds) {
-  const m = Math.round(seconds / 60);
-  const h = Math.floor(m / 60);
-  const r = m % 60;
-  const parts = [];
-  if (h) parts.push(`${h} hour${h === 1 ? '' : 's'}`);
-  if (r || !h) parts.push(`${r} minute${r === 1 ? '' : 's'}`);
-  return parts.join(' ');
-}
+// Human text such as "2 hours" or "1 hour 30 minutes", in the language that is set (shared/i18n.js: the browser's own rules for units and plurals).
+export { formatDuration } from '../shared/i18n.js';

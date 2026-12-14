@@ -1,20 +1,16 @@
 // Service worker: the one place that writes shared state (log, watch time, break state) and the
-// host of the optional Prompt API backend. It keeps nothing in memory that matters: it can be stopped
+// door to the local models (Kev-0.6B and the picture classifiers). It keeps nothing in memory that matters: it can be stopped
 // and restarted by the browser at any time, so all state lives in chrome.storage.local.
 
 import { addPlayback, snooze, dismiss, freshState } from '../core/breaktimer.js';
-import { hashText } from '../core/text.js';
 import { loadSettings } from '../shared/config.js';
-import * as ai from '../ai/prompt-backend.js';
 import * as kev from '../ai/kev-backend.js';
 import * as pic from '../ai/pic-backend.js';
-import { PROMPT_MODEL, CATEGORIES, modelSetting, offers, picModel } from '../core/picmodels.js';
+import { CATEGORIES, modelSetting, offers, picModel } from '../core/picmodels.js';
 import { statsKey, record as recordStat, mark as markStat, emptyStats } from '../core/picstats.js';
 import { askLayered } from '../core/layered.js';
 import { addToLog, compactLog } from '../core/logmerge.js';
-import { openable } from '../core/nanocheck.js';
-import { collectFacts } from '../shared/nanoprobe.js';
-import { backendSetting, buildLayers, statusFor, answerFor, fromExtensionPage } from '../ai/ai-router.js';
+import { buildLayers, statusFor, answerFor, fromExtensionPage } from '../ai/ai-router.js';
 
 // Serialise every read-modify-write on storage so that parallel tabs cannot overwrite each other.
 let chain = Promise.resolve();
@@ -41,14 +37,8 @@ async function appendLog(entry) {
 
 let kevAnnounced = false;   // the end of a download is announced to the tabs once
 let picAnnounced = false;   // the same for a picture model
-let availabilityCache = { at: 0, value: 'unknown' };
-async function aiAvailability(force = false) {
-  if (!force && Date.now() - availabilityCache.at < 30000) return availabilityCache.value;
-  availabilityCache = { at: Date.now(), value: await ai.getAvailability() };
-  return availabilityCache.value;
-}
 
-// ------------------------------------------------------------------ pictures and sound (experimental)
+// ------------------------------------------------------------------ pictures (experimental)
 const MEDIA_CACHE_MAX = 1500;
 const MEDIA_CACHE_TTL_MS = 30 * 24 * 3600 * 1000;
 const FLAGGED_MAX = 2000;
@@ -56,7 +46,7 @@ const thumbBlobs = new Map(); // small in-memory LRU of thumbnail blobs
 
 let mediaAvailCache = { at: 0, value: null, model: null };
 
-/** How a picture classifier looks to the tabs: the same words as Chrome's own model uses for its availability. */
+/** How a picture classifier looks to the tabs, in one word: available, downloading, downloadable, unavailable, unsupported. */
 async function picAvailability(model, force) {
   const r = await pic.readiness(model, force);
   if (r.state === 'unsupported') return 'unsupported';
@@ -65,13 +55,12 @@ async function picAvailability(model, force) {
   return r.ready ? 'available' : 'unavailable';
 }
 
-/** What can judge pictures and sound now. The picture model is the one the settings name: Chrome's own, or a classifier (`imageModel` says which). */
+/** What can judge pictures now: the picture classifier that the settings name (`imageModel` says which) and how ready it is (`image`). */
 async function mediaAvailability(force = false) {
   const model = modelSetting(await loadSettings());
-  const ttl = model === PROMPT_MODEL ? 30000 : 3000;       // a classifier is downloaded while the page is open: look again soon
+  const ttl = 3000;                                    // a classifier is downloaded while the page is open: look again soon
   if (!force && mediaAvailCache.value && mediaAvailCache.model === model && Date.now() - mediaAvailCache.at < ttl) return mediaAvailCache.value;
-  const [image, audio] = await Promise.all([model === PROMPT_MODEL ? ai.getMediaAvailability('image') : picAvailability(model, force), ai.getMediaAvailability('audio')]);
-  mediaAvailCache = { at: Date.now(), value: { image, audio, imageModel: model === PROMPT_MODEL ? null : model }, model };
+  mediaAvailCache = { at: Date.now(), value: { image: await picAvailability(model, force), imageModel: model }, model };
   return mediaAvailCache.value;
 }
 
@@ -98,8 +87,6 @@ function blobFromBase64(b64, type) {
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return new Blob([bytes], { type });
 }
-
-const wavBlobFromBase64 = (b64) => blobFromBase64(b64, 'audio/wav');
 
 async function mediaCacheGet(key) {
   const { mediaCache = {} } = await chrome.storage.local.get('mediaCache');
@@ -154,48 +141,9 @@ async function handleClassifierAsk(settings, msg, model) {
 
 async function handleMediaAsk(msg) {
   const settings = await loadSettings();
-  const kind = msg.kind === 'audio' ? 'audio' : 'image';
-  const part = kind === 'audio' ? settings.media.audio : settings.media.thumbnails;
-  if (!settings.enabled || !settings.media.enabled || !part.enabled) return { p: null, error: 'disabled' };
-  if (kind === 'image') {
-    const model = modelSetting(settings);
-    // the setting decides which model answers, whatever the tab says: a tab that has not yet seen a changed setting gets an error and asks again
-    if (model !== PROMPT_MODEL || msg.classifier) return model === PROMPT_MODEL ? { p: null, error: 'model-changed' } : handleClassifierAsk(settings, msg, model);
-  }
-  const avail = (await mediaAvailability())[kind];
-  if (avail !== 'available') return { p: null, error: 'unavailable' };
-  const votes = Math.min(3, Math.max(1, Number(msg.votes) || 2));
-  let key = null;
-  if (kind === 'image') {
-    key = `image|${msg.media.videoId}|${hashText(msg.question)}|${votes}`;
-    const cached = await mediaCacheGet(key);
-    if (cached !== null) return { p: cached, cached: true };
-  }
-  let blob;
-  try {
-    blob = kind === 'image' ? await fetchThumbnail(msg.media.videoId) : wavBlobFromBase64(msg.media.wav);
-  } catch (e) {
-    return { p: null, error: 'fetch-failed' };
-  }
-  const r = await ai.askMedia(kind, msg.question, blob, { votes });
-  if (key && typeof r.p === 'number') await mediaCachePut(key, r.p);
-  return r;
-}
-
-function rememberFlagged(entry) {
-  return exclusive(async () => {
-    const settings = await loadSettings();
-    if (!settings.media.rememberFlagged || !/^[\w-]{11}$/.test(entry.id || '')) return { ok: false };
-    const { flaggedVideos = {} } = await chrome.storage.local.get('flaggedVideos');
-    // keep the highest score seen for each rule: the verdict itself is made again from these scores when it is used
-    const merged = new Map(((flaggedVideos[entry.id] && flaggedVideos[entry.id].by) || []).map((b) => [b.rule, b.p]));
-    for (const b of entry.by || []) if (b && typeof b.rule === 'string' && typeof b.p === 'number') merged.set(b.rule, Math.max(merged.get(b.rule) || 0, b.p));
-    flaggedVideos[entry.id] = { t: Date.now(), by: [...merged].map(([rule, p]) => ({ rule, p })), kind: entry.kind || 'audio' };
-    const keys = Object.keys(flaggedVideos);
-    if (keys.length > FLAGGED_MAX) keys.sort((a, b) => flaggedVideos[a].t - flaggedVideos[b].t).slice(0, keys.length - FLAGGED_MAX).forEach((k) => delete flaggedVideos[k]);
-    await chrome.storage.local.set({ flaggedVideos });
-    return { ok: true };
-  });
+  if (!settings.enabled || !settings.media.enabled || !settings.media.thumbnails.enabled) return { p: null, error: 'disabled' };
+  // the setting decides which model answers, whatever the tab says: a tab that has not yet seen a changed setting gets an error and asks again
+  return handleClassifierAsk(settings, msg, modelSetting(settings));
 }
 
 async function handle(msg, sender) {
@@ -236,29 +184,18 @@ async function handle(msg, sender) {
         return { ok: true };
       });
 
-    case 'ai-status': {
-      // which models can answer: Kev-0.6B (local, first) and Chrome's own model (second look); see ai/ai-router.js
-      const settings = await loadSettings();
-      const backend = backendSetting(settings);
-      const kevState = backend === 'prompt' ? { ready: false, state: 'off' } : await kev.readiness(!!msg.force);
-      const promptAvailability = backend === 'kev' ? 'unavailable' : await aiAvailability(!!msg.force);
-      return statusFor({ settings, kev: kevState, promptAvailability });
-    }
+    case 'ai-status':
+      // can the local model (Kev-0.6B) answer; see ai/ai-router.js
+      return statusFor({ kev: await kev.readiness(!!msg.force) });
 
     case 'ai-ask': {
       const settings = await loadSettings();
       if (!settings.ai.enabled) return { p: null, error: 'disabled' };
-      const backend = backendSetting(settings);
-      const kevState = backend === 'prompt' ? { ready: false } : await kev.readiness();
-      const promptAvailability = backend === 'kev' ? 'unavailable' : await aiAvailability();
+      const kevState = await kev.readiness();
       const question = String(msg.question || '');
       const text = String(msg.text || '');
       const score = msg.kind === 'score';
-      const layers = buildLayers({
-        backend,
-        kev: { ready: kevState.ready, ask: () => (score ? kev.askScore(question, msg.levels, text) : kev.askNoul(question, text)) },
-        prompt: { available: promptAvailability === 'available', ask: () => (score ? ai.askScore(question, msg.levels, text) : ai.askNoul(question, text)) },
-      });
+      const layers = buildLayers({ kev: { ready: kevState.ready, ask: () => (score ? kev.askScore(question, msg.levels, text) : kev.askNoul(question, text)) } });
       return answerFor(await askLayered(layers));
     }
 
@@ -362,14 +299,12 @@ async function handle(msg, sender) {
       });
     }
 
-    case 'debug-reset-ai': { // for the browser tests, when the debug switch is on: forget the model sessions, so a new stand-in is used
+    case 'debug-reset-ai': { // for the browser tests, when the debug switch is on: forget the model sessions
       const settings = await loadSettings();
       if (!settings.debug) return { error: 'debug only' };
-      ai.resetSession();
       await kev.resetSession();
       await pic.resetSession();
       mediaAvailCache = { at: 0, value: null, model: null };
-      availabilityCache = { at: 0, value: 'unknown' };
       return { ok: true };
     }
 
@@ -379,12 +314,9 @@ async function handle(msg, sender) {
     case 'media-ask':
       return handleMediaAsk(msg);
 
-    case 'media-flag':
-      return rememberFlagged(msg.entry || {});
-
     case 'media-clear':
       return exclusive(async () => {
-        await chrome.storage.local.remove(['mediaCache', 'flaggedVideos']);
+        await chrome.storage.local.remove('mediaCache');
         thumbBlobs.clear();
         return { ok: true };
       });
@@ -403,20 +335,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   return true; // asynchronous response
 });
 
-// The website (vianney.cc) can ask this extension for two things, because a web page cannot do them itself: to open a page of Chrome (a browser does not
-// let a page navigate to chrome:// addresses, however it asks), and for the facts that only an extension sees (free disk space of the profile). The manifest
-// lets only that site send messages (externally_connectable); this checks the origin again, and opens only the addresses of core/nanocheck.js, nothing else.
+// The website (vianney.cc) can ask this extension one thing: "hello", which the site uses to find out whether the extension is installed (and its version). The manifest
+// lets only that site send messages (externally_connectable); this checks the origin again, and answers nothing else.
 const SITE_ORIGINS = ['https://vianney.cc', 'https://www.vianney.cc'];
 
 async function handleSite(msg, sender) {
   if (!sender || !SITE_ORIGINS.includes(String(sender.origin || '').replace(/\/+$/, ''))) return { ok: false, error: 'not allowed' };
   switch (msg && msg.type) {
     case 'hello': return { ok: true, id: chrome.runtime.id, version: chrome.runtime.getManifest().version };
-    case 'open':
-      if (!openable(msg.url)) return { ok: false, error: 'not allowed' };
-      await chrome.tabs.create({ url: msg.url });
-      return { ok: true };
-    case 'nano-facts': return { ok: true, facts: await collectFacts({ where: 'extension' }) };
     default: return { ok: false, error: 'unknown message' };
   }
 }
@@ -442,5 +368,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
       const { log } = await chrome.storage.local.get('log');
       if (Array.isArray(log) && log.length) await chrome.storage.local.set({ log: compactLog(log, (await loadSettings()).log.max) });
     });
+    // The sound check is gone (2026-12-14, with Chrome's own model): the videos that it remembered as flagged are of no use any more
+    try { await chrome.storage.local.remove('flaggedVideos'); } catch (e) { /* nothing to remove */ }
   }
 });

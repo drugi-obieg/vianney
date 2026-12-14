@@ -1,4 +1,4 @@
-// "Check on the rule examples": does the on-device model work together with the word lists and the spared titles?
+// "Check on the rule examples": does the local model (Kev-0.6B) work together with the word lists and the spared titles?
 //
 // Every text rule that has a question carries lines the rule's author wrote: `example:` (a title the rule should catch) and `spared:` (a title
 // that looks similar and must be left alone). This module runs each line through the REAL engine twice, once with the word lists alone and
@@ -16,7 +16,7 @@
 import { Engine } from './engine.js';
 import { splitLine } from './rules.js';
 
-export const MODEL_NAMES = { kev: 'Kev-0.6B', prompt: 'Gemini Nano' };
+export const MODEL_NAMES = { kev: 'Kev-0.6B' };
 const SURFACES = ['feed-card', 'related', 'watch-meta', 'comment', 'subtitles'];
 
 /** The surface whose text the check builds from a line: a feed card (title and channel) wherever the rule reads cards. */
@@ -24,9 +24,9 @@ export function surfaceOf(rule) {
   return SURFACES.find((s) => rule.where.includes(s)) || null;
 }
 
-/** The rules that the check can run: text rules with a question. Rules for pictures and sound are not judged from a title. */
+/** The rules that the check can run: text rules with a question. Rules for pictures are not judged from a title. */
 export function checkableRules(rules) {
-  return rules.filter((r) => r.asks.length > 0 && surfaceOf(r) && !r.where.some((w) => w === 'thumbnail' || w === 'audio'));
+  return rules.filter((r) => r.asks.length > 0 && surfaceOf(r) && !r.where.includes('thumbnail'));
 }
 
 export function countLines(rules) {
@@ -134,7 +134,7 @@ export function summarize(results) {
   return { rules, totals: Object.fromEntries(keys.map((k) => [k, sum(k)])) };
 }
 
-/** Which models answered anywhere in the results, by name: ['Kev-0.6B', 'Gemini Nano']. */
+/** Which models answered anywhere in the results, by name: ['Kev-0.6B']. */
 export function modelsSeen(results) {
   const seen = new Set();
   for (const r of results) for (const l of r.lines) for (const a of l.answers) for (const s of a.steps || []) if (s.p !== null) seen.add(s.model);

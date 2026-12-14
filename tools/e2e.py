@@ -3,18 +3,16 @@
 Usage:
   1. start Chrome with:  --headless=new --remote-debugging-port=9333 --enable-unsafe-extension-debugging
                          --user-data-dir=<empty dir>   (see tools/e2e-chrome.sh)
-  2. python3 tools/e2e.py [scenario ...]        scenarios: smoke feed slider break subtitles subtitles-masked pictures pictures-ui pictures-page defaults options ai falsepos watchmeta searchflow hoverpreview modelcheck media-options media-thumbnails media-audio cleanup popup comments site
-                                                also live-captions and positives (informational, not run by default)
+  2. python3 tools/e2e.py [scenario ...]        scenarios: smoke feed slider break subtitles subtitles-masked pictures pictures-ui pictures-page pictures-mobile defaults options falsepos watchmeta searchflow hoverpreview media-thumbnails kev cleanup popup comments site resets
+                                                also mobile comments-mobile player-mobile break-mobile (the mobile site), music, and live-captions and positives (informational, not run by default)
 
-Settings: a scenario starts from env.reset(), the settings that the scenarios were written for (Chrome's model for thumbnails, Images & Audio off, the Chrome-model gore rule,
-the picture model's gore rule and the audio rule for the Lord's name off). The shipped settings of a new install (2026-12-14: every rule on, AdamCodd chosen, Images & Audio on,
-music videos the one switch of Clean up that is off) are what "defaults", "resets" and "falsepos" use: env.reset(shipped=True).
+Settings: a scenario starts from env.reset(), the settings that the scenarios were written for (Images off, the gore rule off). The shipped settings of a new install
+(2026-12-14: every rule on, AdamCodd chosen, Images on, music videos the one switch of Clean up that is off) are what "defaults", "resets" and "falsepos" use: env.reset(shipped=True).
 
-The media scenarios put a FAKE on-device model into the extension's service worker (no real Gemini Nano is needed or used):
-real thumbnails are fetched, real sound is captured from the playing video, and only the model's yes/no is scripted.
+The scenarios that need a picture model to say something (media-thumbnails, hoverpreview) put a FAKE picture classifier into the extension's service worker (a second
+message listener that answers first): real thumbnails are fetched and shown, and only the model's score is scripted. The scenarios named pictures* download the real models.
 To test another copy of the extension (E2E_EXT_DIR), restart Chrome first: tools/e2e-chrome.sh. Loaded extensions stay for the browser's lifetime,
 and two copies would both act on the same YouTube page and give confusing failures.
-media-audio needs Chrome started with  E2E_EXTRA_FLAGS="--autoplay-policy=no-user-gesture-required"  (sound stays muted by --mute-audio).
 
 It loads the extension with the DevTools method Extensions.loadUnpacked (Chrome 137+ removed
 --load-extension from branded builds), drives pages through CDP, and prints PASS/FAIL per check.
@@ -36,19 +34,19 @@ os.makedirs(SHOTS, exist_ok=True)
 results = []
 
 
-# The three rules that the older scenarios count on being off (the shipped settings of 2026-12-14 have every rule on): Chrome's gore question, the picture model's gore
-# category, and the Lord's name in the audio.
-BASELINE_RULES_OFF = {'violent_images': False, 'gore_pictures': False, 'audio_lords_name': False}
+# The rule that the older scenarios count on being off (the shipped settings of 2026-12-14 have every rule on): the gore category of the picture models. (AdamCodd, the
+# default model, has no gore class, so it would be silent anyway; a scenario that names the model of Owen means the rule to be off too.)
+BASELINE_RULES_OFF = {'gore_pictures': False}
 
 
 def rule_count(which='all'):
-    """How many rules the rule files hold ('all'), or how many TEXT rules are on by default ('enabled': the picture and sound rules do nothing while that check is off)."""
+    """How many rules the rule files hold ('all'), or how many TEXT rules are on by default ('enabled': the picture rules do nothing while Images is off)."""
     import re
     n = 0
     for f in ('vianney.en.rules', 'vianney.media.en.rules'):
         for part in re.split(r'\n(?=rule )', open(os.path.join(EXT_DIR, 'rules', f), encoding='utf-8').read()):
             if part.startswith('rule '):
-                media = re.search(r'^\s+where:\s*(thumbnail|audio)', part, re.M)
+                media = re.search(r'^\s+where:\s*thumbnail', part, re.M)
                 n += 1 if which == 'all' or (not media and not re.search(r'^\s+enabled:\s*false', part, re.M)) else 0
     return n
 
@@ -111,82 +109,30 @@ def wait_for(page, js, timeout=20, every=0.5):
     return last
 
 
-# A stand-in for Chrome's Prompt API, installed in the service worker. It records every prompt it gets and answers
-# "true" only where the test said so: for pictures by the SHA-256 of the image and a pattern in the question,
-# for sound by the loudness of the clip and a pattern in the question.
-FAKE_MODEL_JS = r"""
+# A stand-in for the picture classifier, installed in the service worker as a second message listener. The service worker answers `media-status` and `media-ask`
+# of a tab through its own listener; this one is registered later, but it answers at once, and a message that has been answered once is not answered again, so the
+# tab hears this one. Nothing of the real pipeline is needed (no model is downloaded). `p` maps a video id to its scores ({'nsfw': 0.9}); the others score 0.01.
+# `hang` makes the real listener slow instead (it reads the settings first, and that read waits), and this one does not answer: a picture that is never judged.
+FAKE_CLASSIFIER_JS = r"""
 (() => {
-  const state = globalThis.__fake = { log: [], imageYes: [], audioYes: [], rmsMin: 0.005, delayMs: 0, availability: { text: 'available', image: 'available', audio: 'available' } };
-  const hex = async (blob) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))].map((b) => b.toString(16).padStart(2, '0')).join('');
-  async function wavRms(blob) {
-    const v = new DataView(await blob.arrayBuffer());
-    let sum = 0, n = 0;
-    for (let o = 44; o + 1 < v.byteLength; o += 2) { const x = v.getInt16(o, true) / 32768; sum += x * x; n++; }
-    return n ? Math.sqrt(sum / n) : 0;
-  }
-  class Session {
-    constructor(o) { this.o = o; }
-    async clone() { return new Session(this.o); }
-    async prompt(input) {
-      if (state.delayMs) await new Promise((r) => setTimeout(r, state.delayMs));   // a model that takes its time
-      const rec = {};
-      if (typeof input === 'string') { rec.kind = 'text'; state.log.push(rec); return 'false'; }
-      const [q, m] = input[0].content;
-      rec.kind = m.type; rec.q = q.value.slice(0, 140); rec.bytes = m.value.size; rec.mime = m.value.type;
-      let yes = false;
-      if (m.type === 'image') { rec.hash = await hex(m.value); yes = state.imageYes.some((r) => r.hash === rec.hash && new RegExp(r.q, 'i').test(q.value)); }
-      else { rec.rms = await wavRms(m.value); yes = rec.rms > state.rmsMin && state.audioYes.some((re) => new RegExp(re, 'i').test(q.value)); }
-      rec.yes = yes;
-      state.log.push(rec);
-      return yes ? 'true' : 'false';
+  if (globalThis.__fake && globalThis.__fake.listener) chrome.runtime.onMessage.removeListener(globalThis.__fake.listener);
+  const state = globalThis.__fake = { log: [], p: {}, availability: 'available', model: 'adamcodd-vit-384', hang: false };
+  const realGet = globalThis.__fakeRealGet || (globalThis.__fakeRealGet = chrome.storage.local.get.bind(chrome.storage.local));
+  chrome.storage.local.get = (...a) => (state.hang && a[0] === 'settings' ? new Promise((r) => setTimeout(r, 120000)).then(() => realGet(...a)) : realGet(...a));
+  state.listener = (msg, sender, send) => {
+    if (!msg) return false;
+    if (msg.type === 'media-status') { send({ image: state.availability, imageModel: state.model }); return false; }
+    if (msg.type === 'media-ask') {
+      const c = msg.classifier || {}, id = msg.media && msg.media.videoId;
+      state.log.push({ id, model: c.model, category: c.category });
+      if (state.hang) return false;
+      const scores = state.p[id] || {};
+      send({ p: typeof scores[c.category] === 'number' ? scores[c.category] : 0.01 });
     }
-    destroy() {}
-  }
-  globalThis.LanguageModel = {
-    availability: async (o) => { const t = ((o && o.expectedInputs) || []).map((i) => i.type); return state.availability[t.includes('audio') ? 'audio' : t.includes('image') ? 'image' : 'text']; },
-    create: async () => new Session({}),
+    return false;
   };
+  chrome.runtime.onMessage.addListener(state.listener);
   return 'installed';
-})()
-"""
-
-
-
-FAKE_PAGE_MODEL_JS = r"""
-(() => {
-  const st = window.__fakePage = { avail: { text: 'downloadable', image: 'downloadable', audio: 'available' }, failDownload: false, created: [], prompts: [],
-                                   latency: { text: 300, audio: 500, image: { 160: 100, 320: 200, 640: 400 } } };
-  const kind = (o) => { const t = ((o && o.expectedInputs) || []).map((i) => i.type); return t.includes('audio') ? 'audio' : t.includes('image') ? 'image' : 'text'; };
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  class Session {
-    constructor(k) { this.k = k; }
-    async clone() { return new Session(this.k); }
-    async prompt(input) {
-      let ms = st.latency.text;
-      if (Array.isArray(input)) {
-        const part = input[0].content[1];
-        if (part.type === 'audio') ms = st.latency.audio;
-        else { const bmp = await createImageBitmap(part.value); ms = st.latency.image[bmp.width] || 200; }
-      }
-      st.prompts.push({ k: this.k, ms });
-      await sleep(ms);
-      return 'false';
-    }
-    destroy() {}
-  }
-  window.LanguageModel = {
-    availability: async (o) => st.avail[kind(o)],
-    create: async (o) => {
-      const k = kind(o);
-      if (st.avail[k] === 'downloadable') {
-        if (st.failDownload) { const e = new Error('needs a user gesture'); e.name = 'NotAllowedError'; throw e; }
-        if (o.monitor) { const m = new EventTarget(); o.monitor(m); for (const f of [0.25, 0.5, 1]) { await sleep(60); const ev = new Event('downloadprogress'); ev.loaded = f; m.dispatchEvent(ev); } }
-        st.avail[k] = 'available';
-      }
-      st.created.push(k);
-      return new Session(k);
-    },
-  };
 })()
 """
 
@@ -216,20 +162,17 @@ class Env:
         self.sw = Raw(target['webSocketDebuggerUrl']).__enter__()
         return self.sw
 
-    # ---- the fake model in the service worker
+    # ---- the fake picture classifier in the service worker
     def install_fake(self):
         self.attach_sw()
-        self.sw.eval(FAKE_MODEL_JS)
-        # sessions made under an earlier stand-in (maybe a slow one) live on in the worker: start again
-        self.ctrl.eval("chrome.runtime.sendMessage({type: 'debug-reset-ai'})")
+        self.sw.eval(FAKE_CLASSIFIER_JS)
         return self.media_status(force=True)
 
     def fake(self, js):
         return self.sw.eval(js)
 
-    def fake_log(self, kind=None):
-        log = json.loads(self.sw.eval('JSON.stringify(globalThis.__fake.log)'))
-        return [r for r in log if kind is None or r.get('kind') == kind]
+    def fake_log(self):
+        return json.loads(self.sw.eval('JSON.stringify(globalThis.__fake.log)'))
 
     def media_status(self, force=False):
         return self.ctrl.eval(f"chrome.runtime.sendMessage({{type: 'media-status', force: {str(force).lower()}}})")
@@ -239,11 +182,6 @@ class Env:
 
     def settings(self, **patch):
         cur = self.ctrl.eval("chrome.storage.local.get('settings').then(r => r.settings || {})")
-        if 'media' in patch and isinstance(patch['media'], dict) and not self.shipped:
-            # these scenarios were written for Chrome's model (a stand-in is put into the service worker): they mean it unless they name a picture model
-            media = json.loads(json.dumps(patch['media']))
-            media.setdefault('thumbnails', {}).setdefault('model', 'prompt')
-            patch = {**patch, 'media': media}
         if 'ruleEnabled' in patch and isinstance(patch['ruleEnabled'], dict) and not self.shipped:
             patch = {**patch, 'ruleEnabled': {**BASELINE_RULES_OFF, **patch['ruleEnabled']}}
         merged = {**cur, **patch}
@@ -253,8 +191,8 @@ class Env:
     shipped = False
 
     def reset(self, shipped=False):
-        """Empty storage. The scenarios start from the settings they were written for (BASELINE_RULES_OFF: three picture and sound rules off, pictures and sound
-        off, Chrome's model); shipped=True starts from what a new install has: nothing stored at all but the debug switch."""
+        """Empty storage. The scenarios start from the settings they were written for (BASELINE_RULES_OFF: the gore rule off, Images off); shipped=True starts from
+        what a new install has: nothing stored at all but the debug switch."""
         self.ctrl.eval("chrome.storage.local.clear()")
         self.shipped = shipped
         if shipped:
@@ -477,7 +415,7 @@ def scenario_break(env):
       const rt = real.querySelector(pick.thumb), rti = real.querySelector(pick.title), rm = real.querySelector(pick.meta);
       if (!rt || !rti || !rm) return {missing: [!rt && 'thumb', !rti && 'title', !rm && 'meta'].filter(Boolean)};
       const ft = r.querySelector('.thumb'), fti = r.querySelector('.title'), fm = r.querySelector('.stats');
-      return {real: {thumb: rect(rt), title: font(rti), meta: font(rm), radius: getComputedStyle(rt).borderRadius}, fake: {thumb: rect(ft), title: font(fti), meta: font(fm), radius: getComputedStyle(ft).borderRadius}};
+      return {real: {thumb: rect(rt.querySelector('img') || rt), title: font(rti), meta: font(rm), radius: getComputedStyle(rt).borderRadius}, fake: {thumb: rect(ft), title: font(fti), meta: font(fm), radius: getComputedStyle(ft).borderRadius}};
     })""" % HOST
 
     def side_by_side(p, layout, what):
@@ -532,9 +470,9 @@ def scenario_break(env):
         check('the title is at most 100 characters (YouTube\'s own limit)', len(d['title'] or '') <= 100, str(len(d['title'] or '')))
         check('the line under it says how long the user has been watching', d['stats'] == 'Watching for 1 hour 7 minutes', d['stats'])
         check('the length of the video is the watched time as a clock', d['badge'] == '1:07:00', d['badge'])
-        check('the channel is called Vianney, as a channel row with its round picture', d['channel'] == 'Vianney')
+        check('the channel is called Vianney Content Blocker, as a channel row with its round picture', d['channel'] == 'Vianney Content Blocker')
         check('nothing visible says "reminder" or "extension", and nothing has a border: the portrait is the only tell', not re.search(r'reminder|extension', d['shadowText'], re.I) and d['borders'] == 0, f"{d['shadowText'][:200]} / borders {d['borders']}")
-        check('for a screen reader it is labelled as the reminder it is', (d['aria'] or '').startswith('Break reminder from Vianney: ') and d['title'] in d['aria'], d['aria'])
+        check('for a screen reader it is labelled as the reminder it is', (d['aria'] or '').startswith('Break reminder from Vianney Content Blocker: ') and d['title'] in d['aria'], d['aria'])
         check('the portrait has loaded, in the thumbnail and in the round channel picture', len(d['imgs']) >= 2 and all(d['imgs']), json.dumps(d['imgs']))
         check('nothing of it is position: fixed', d['fixed'] == 0, str(d['fixed']))
         check('it has no link in it, and the card filter has not taken it for a card', d['links'] == 0 and not d['seen'] and d['state'] is None)
@@ -666,10 +604,10 @@ def scenario_break(env):
         else:
             check('the comment stands among the comments, and not first', d['ui'] == 'break-comment' and d['layout'] == 'comment' and d['before'] >= 1 and d['after'] >= 1 and d['parent'].startswith('div#contents'), json.dumps(d)[:300])
             check('it is the only one', d['n'] == 1)
-            check('the handle is @Vianney and the age is "1 minute ago"', d['handle'] == '@Vianney' and d['ago'] == '1 minute ago', json.dumps([d['handle'], d['ago']]))
+            check('the handle is @VianneyContentBlocker and the age is "1 minute ago"', d['handle'] == '@VianneyContentBlocker' and d['ago'] == '1 minute ago', json.dumps([d['handle'], d['ago']]))
             check('the text says how long the user has been watching, and the standard sentence (no message of the user\'s own)', d['text'] == "You've been watching for 1 hour 7 minutes. This is a good moment to take a break.", d['text'])
             check('the comment has the round picture, a like and a dislike button and Reply, and nothing that names the extension', p.eval(in_host("return r.querySelectorAll('.ic').length === 2 && r.querySelector('.reply').textContent === 'Reply' && r.querySelector('.avatar img').naturalWidth > 0")) is True)
-            check('for a screen reader it is labelled as the reminder it is', (d['aria'] or '').startswith('Break reminder from Vianney: '), d['aria'])
+            check('for a screen reader it is labelled as the reminder it is', (d['aria'] or '').startswith('Break reminder from Vianney Content Blocker: '), d['aria'])
             check('nothing visible says "reminder" or "extension"; nothing is position: fixed; no link', not re.search(r'reminder|extension', d['shadowText'], re.I) and d['fixed'] == 0 and d['links'] == 0 and not d['seen'] and d['state'] is None, d['shadowText'][:200])
             # the real comment next to it: avatar, name, text, buttons in the same places
             m = p.eval(in_host("""
@@ -1479,7 +1417,7 @@ def scenario_options(env):
     time.sleep(0.4)
     # the sidebar
     items = o.eval("[...document.querySelectorAll('#nav .nav-item span:nth-child(2)')].map(e => e.textContent)")
-    check('the sidebar lists the sections', items == ['Rules', 'Break reminder', 'Scope', 'Clean up', 'On-device AI', 'Images & Audio', 'Allow & Block', 'Activity', 'Test rules'], str(items))
+    check('the sidebar lists the sections', items == ['Rules', 'Break reminder', 'Scope', 'Clean up', 'On-device AI', 'Images', 'Allow & Block', 'Activity', 'Test rules'], str(items))
     tiles = o.eval("[...document.querySelectorAll('#nav .tile svg')].length")
     check('each section has an icon', tiles == 9, str(tiles))
     o.eval("document.querySelector('#nav [data-pane=break]').click()")
@@ -1690,55 +1628,33 @@ def scenario_music(env):
     o.__exit__(None, None, None)
 
 
-def scenario_ai(env):
-    print('\n== ai: where does the Prompt API exist, and what does it say here?')
-    o = Session().__enter__()
-    o.goto(f'chrome-extension://{env.ext}/src/options/options.html', wait=1.5)
-    info = o.eval("""(async () => { const out = {page: typeof LanguageModel};
-      if (typeof LanguageModel !== 'undefined') { try { out.availability = await LanguageModel.availability({expectedInputs:[{type:'text',languages:['en']}], expectedOutputs:[{type:'text',languages:['en']}]}); } catch (e) { out.err = String(e); } }
-      const r = await chrome.runtime.sendMessage({type: 'ai-status', force: true}); out.sw = r; return out; })()""")
-    print('   options page:', json.dumps(info))
-    check('the service worker answers the AI status request', info.get('sw') is not None)
-    o.__exit__(None, None, None)
-
-
-
 THUMB_ID_JS = """(() => { const out = []; for (const i of document.querySelectorAll('img')) {
   const m = (i.getAttribute('src') || '').match(/ytimg\\.com\\/vi(?:_webp|_lc)?\\/([\\w-]{11})\\//); if (m && !out.includes(m[1])) out.push(m[1]); } return out; })()"""
 
 
-def sha_of_thumbnail(env, vid):
-    """SHA-256 of the same picture the service worker fetches (the control page may read it: the image server allows any origin)."""
-    return env.ctrl.eval(f"(async () => {{ const r = await fetch('https://i.ytimg.com/vi/{vid}/mqdefault.jpg'); "
-                         "const d = await crypto.subtle.digest('SHA-256', await r.arrayBuffer()); "
-                         "return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, '0')).join(''); })()")
-
-
 def scenario_media_options(env):
-    print('\n== media options: the experimental section renders, saves and explains itself')
+    print('\n== media options: the Images section renders, saves and explains itself')
     env.reset()
     o = Session().__enter__()
     o.call('Emulation.setDeviceMetricsOverride', {'width': 1100, 'height': 1000, 'deviceScaleFactor': 1, 'mobile': False})
     o.goto(f'chrome-extension://{env.ext}/src/options/options.html', wait=2)
     check('the section exists and is off in the starting settings of these scenarios (a new install has it on: see "defaults")', o.eval("!!document.getElementById('media-enabled') && !document.getElementById('media-enabled').checked"))
-    status = wait_for(o, "(() => { const t = document.getElementById('media-status').textContent; return t.includes('Images:') && t.includes('Audio:') ? t : ''; })()", 20) or o.eval("document.getElementById('media-status').textContent")
-    check('it reports the model status for images and for audio', 'Images:' in status and 'Audio:' in status, status)
+    status = wait_for(o, "(() => { const t = document.getElementById('media-status').textContent; return t.includes('Images:') ? t : ''; })()", 20) or o.eval("document.getElementById('media-status').textContent")
+    check('it reports the state of the picture model, and only of that (nothing about sound or about Chrome\'s own model)', 'Images:' in status and 'Audio' not in status and 'Chrome' not in status, status)
+    page = o.eval("document.getElementById('media').innerText")
+    check('the section has no sound settings, no votes, no "Chrome\'s own model", and no "Accuracy & fallback" block', not any(w in page for w in ('Audio', 'Gemini', 'Chrome\'s own', 'votes', 'Accuracy', 'refusal')), page[:300])
     marked = o.eval("[...document.querySelectorAll('#rule-list .rule-row')].filter(r => r.querySelector('.pill.exp')).map(r => r.querySelector('.title').textContent)")
-    check('the image and audio rules are listed and marked experimental (6 for Chrome\'s model, 2 for a picture model)', len(marked) == 8 and sum('picture model' in m for m in marked) == 2, str(marked))
+    check('the two picture rules are listed and marked experimental', len(marked) == 2 and all('picture model' in m for m in marked), str(marked))
     summary = o.eval("document.getElementById('rules-summary').textContent")
     enabled = rule_count('enabled')
-    check('while the feature is off, the rule count says that those rules are inactive', f'{enabled} of {rule_count()} on' in summary and 'inactive until Images & Audio is on' in summary, summary)
-    goto_hash(o, '#rules/explicit_images')
+    check('while the feature is off, the rule count says that those rules are inactive', f'{enabled} of {rule_count()} on' in summary and 'inactive until Images is on' in summary, summary)
+    goto_hash(o, '#rules/nsfw_pictures')
     reach = o.eval("document.querySelector('#rule-detail .reach').textContent")
-    check('an image rule explains its slider in prompts that must say yes', 'prompts' in reach and 'say yes' in reach, reach)
+    check('a picture rule says that its slider needs Images', 'Images' in reach, reach)
     o.eval("document.getElementById('media-enabled').click()")
     time.sleep(0.8)
     m = env.ctrl.eval("chrome.storage.local.get('settings').then(r => r.settings.media)")
     check('the master switch is stored', bool(m) and m.get('enabled') is True, json.dumps(m))
-    o.eval("(() => { const e = document.getElementById('au-window'); e.value = 99; e.dispatchEvent(new Event('change')); })()")
-    time.sleep(0.6)
-    m = env.ctrl.eval("chrome.storage.local.get('settings').then(r => r.settings.media)")
-    check('a number is clamped to its range before it is stored', m['audio']['windowSeconds'] == 20, json.dumps(m['audio']))
     o.eval("(() => { const t = document.getElementById('list-denyVideos'); t.value = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=5\\nnot a video\\nhttps://youtu.be/aaaaaaaaaaa'; t.dispatchEvent(new Event('change')); })()")
     time.sleep(0.6)
     lists = env.ctrl.eval("chrome.storage.local.get('settings').then(r => r.settings.lists)")
@@ -1752,28 +1668,36 @@ def scenario_media_options(env):
     o.eval("document.getElementById('media-run').click()")
     time.sleep(0.5)
     check('the file test asks for a file first', 'Choose a file' in o.eval("document.getElementById('media-result').textContent"))
-    goto_hash(o, '#rules/immodest_images')
+    goto_hash(o, '#rules/nsfw_pictures')
     opts = o.eval("""(() => { const s = document.querySelector('#rule-detail .acts-row select'); return s ? [...s.options].map(x => x.value) : null; })()""")
     check('a picture rule offers a choice of what to do, with "blackout" among them, and no empty "Default" entry', bool(opts) and 'blackout' in opts and '' not in opts, str(opts))
-    o.eval("""(() => { const s = document.querySelector('#rule-detail .acts-row select'); s.value = 'blackout'; s.dispatchEvent(new Event('change')); })()""")
-    time.sleep(0.6)
-    acts = env.ctrl.eval("chrome.storage.local.get('settings').then(r => r.settings.actions)")
-    check('the choice is stored for that rule and surface only', acts == {'immodest_images': {'thumbnail': 'blackout'}}, json.dumps(acts))
     o.eval("""(() => { const s = document.querySelector('#rule-detail .acts-row select'); s.value = 'blur'; s.dispatchEvent(new Event('change')); })()""")
     time.sleep(0.6)
     acts = env.ctrl.eval("chrome.storage.local.get('settings').then(r => r.settings.actions)")
-    check('choosing what the rule itself says (blur) is not a choice of the user\'s, so it removes the entry again', acts == {}, json.dumps(acts))
+    check('the choice is stored for that rule and surface only', acts == {'nsfw_pictures': {'thumbnail': 'blur'}}, json.dumps(acts))
+    o.eval("""(() => { const s = document.querySelector('#rule-detail .acts-row select'); s.value = 'blackout'; s.dispatchEvent(new Event('change')); })()""")
+    time.sleep(0.6)
+    acts = env.ctrl.eval("chrome.storage.local.get('settings').then(r => r.settings.actions)")
+    check('choosing what the rule itself says (blackout) is not a choice of the user\'s, so it removes the entry again', acts == {}, json.dumps(acts))
     goto_hash(o, '#rules/lords_name')
     text_opts = o.eval("""[...document.querySelectorAll('#rule-detail .acts-row select')].map(s => [...s.options].map(x => x.value).join(','))""")
     check('text rules get one choice per surface (lists, recommended videos, comments, the video page, subtitles), each with that surface\'s own actions', bool(text_opts) and len(text_opts) == 5 and 'blackout' not in ','.join(text_opts), str(text_opts))
+    # settings stored by an earlier version (Chrome's own model, votes, the sound check) load without a fuss
+    env.settings(media={'enabled': True, 'votes': 3, 'refusalIsFlag': True, 'rememberFlagged': True, 'audio': {'enabled': True, 'windowSeconds': 8}, 'thumbnails': {'enabled': True, 'model': 'prompt'}}, ai={'enabled': True, 'backend': 'prompt', 'shots': 2})
+    o.goto(f'chrome-extension://{env.ext}/src/options/options.html#media', wait=2)
+    wait_for(o, "document.getElementById('pic-model') && document.getElementById('pic-model').options.length > 2", 15)
+    check('old settings (model "prompt", the sound check, votes, a backend) load: the model for thumbnails is the default picture model, and the switch is kept', o.eval("document.getElementById('pic-model').value") == 'adamcodd-vit-384' and o.eval("document.getElementById('media-enabled').checked") is True)
     shot(o, 'options-media')
     o.__exit__(None, None, None)
 
 
+MEDIA_ON = {'enabled': True, 'thumbnails': {'enabled': True, 'hold': True, 'holdSeconds': 40, 'maxPerPage': 60, 'nearViewOnly': False}}
+
+
 def scenario_media_thumbnails(env):
-    print('\n== media thumbnails: real thumbnails, a fake model; hold, hide, lists, cache, fail-open')
+    print('\n== media thumbnails: real thumbnails, a fake picture classifier; hold, hide, blackout, lists, fail-open')
     env.reset()
-    print('   fake model:', env.install_fake())
+    print('   fake classifier:', env.install_fake())
     env.settings(debug=True, media={'enabled': False})
     p = env.open_page('https://www.youtube.com/results?search_query=gregorian+chant+vespers', SEARCH_READY)
     ids = []
@@ -1792,13 +1716,12 @@ def scenario_media_thumbnails(env):
         p.__exit__(None, None, None)
         return
     bad, good = both[0], both[1]
-    h_bad = sha_of_thumbnail(env, bad)
-    env.fake(f"__fake.imageYes = [{{hash: {json.dumps(h_bad)}, q: 'naked'}}]")
+    env.fake(f"__fake.p = {{{json.dumps(bad)}: {{nsfw: 0.9}}}}")
     snap = cmd(p, 'snapshot')
-    check('with the feature off nothing is held or judged', snap['thumbs']['active'] is False and snap['thumbs']['hold'] is False and not env.fake_log('image'))
+    check('with the feature off nothing is held or judged', snap['thumbs']['active'] is False and snap['thumbs']['hold'] is False and not env.fake_log())
 
     # switch it on
-    env.settings(debug=True, media={'enabled': True, 'votes': 2, 'thumbnails': {'enabled': True, 'hold': True, 'holdSeconds': 40, 'maxPerPage': 60, 'nearViewOnly': False}, 'audio': {'enabled': False}})
+    env.settings(debug=True, media=MEDIA_ON)
 
     def state_of(vid):
         for c in cmd(p, 'snapshot')['thumbs']['cards']:
@@ -1818,8 +1741,8 @@ def scenario_media_thumbnails(env):
         time.sleep(0.7)
     check('the flagged picture was judged', done is not None, json.dumps(state_of(bad)))
     if done:
-        check('and its card is hidden by the "nudity" rule (action hide)', done['thumb'] == 'hide', json.dumps(done))
-        check('with the full score from both prompt wordings', done['ps'] and abs(done['ps'].get('explicit_images', 0) - 1) < 1e-9, json.dumps(done['ps']))
+        check('and it is blacked out by the rule "Indecent pictures" (the action of the rule)', done['thumb'] == 'blackout', json.dumps(done))
+        check('with the score of the model on the card (the score is the rule\'s score)', done['ps'] and abs(done['ps'].get('nsfw_pictures', 0) - 0.9) < 1e-9, json.dumps(done['ps']))
     g = None
     end = time.time() + 30
     while time.time() < end:
@@ -1831,22 +1754,18 @@ def scenario_media_thumbnails(env):
     shown = p.eval(f"""(() => {{ const i = [...document.querySelectorAll('img')].find(x => (x.getAttribute('src')||'').includes('/{good}/')); return i ? getComputedStyle(i).visibility : null; }})()""")
     check('a judged, clean thumbnail is visible again', shown == 'visible', str(shown))
 
-    log = env.fake_log('image')
-    check('the model received real pictures, not placeholders', len(log) >= 4 and all(r['bytes'] > 1500 and r['mime'].startswith('image/') for r in log), json.dumps(log[:2]))
-    questions = {r['q'] for r in log}
-    check('the questions of the picture rules reached the model', any('naked person' in q for q in questions) and any('underwear' in q for q in questions), '; '.join(sorted(questions))[:300])
-    check('hidden cards are counted', cmd(p, 'snapshot')['feed']['hidden'] >= 1)
-    stored = env.ctrl.eval("chrome.storage.local.get('mediaCache').then(r => Object.keys(r.mediaCache || {}).length)")
-    check('verdicts are remembered by the service worker', stored >= 4, str(stored))
-    logged = env.ctrl.eval("chrome.storage.local.get('log').then(r => (r.log||[]).filter(e => e.surface === 'thumbnail' && e.flagged.length).map(e => e.id))")
-    check('the flagged thumbnail is in the log', bad in logged, str(logged))
+    log = env.fake_log()
+    check('the model was asked once per picture and rule, with the model of the settings and the category of the rule (nsfw: the only picture rule that AdamCodd answers)', len(log) >= 4 and all(r['model'] == 'adamcodd-vit-384' and r['category'] == 'nsfw' for r in log), json.dumps(log[:3]))
+    check('flagged thumbnails are counted', cmd(p, 'snapshot')['thumbs']['counts']['flagged'] >= 1, json.dumps(cmd(p, 'snapshot')['thumbs']['counts']))
+    logged = env.ctrl.eval("chrome.storage.local.get('log').then(r => (r.log||[]).filter(e => e.surface === 'thumbnail' && e.flagged.length).map(e => [e.id, e.via, e.model]))")
+    check('the flagged thumbnail is in the log, with the way it was judged (classifier) and the model', [bad, 'classifier', 'adamcodd-vit-384'] in logged, str(logged))
     shot(p, 'media-thumbnails')
 
     # "blackout": the picture is replaced by pure black, the card and its title stay
-    media_on = {'enabled': True, 'votes': 2, 'thumbnails': {'enabled': True, 'hold': True, 'holdSeconds': 40, 'maxPerPage': 60, 'nearViewOnly': False}, 'audio': {'enabled': False}}
 
     def thumb_look(vid):
-        return p.eval(f"""(() => {{ const img = [...document.querySelectorAll('img')].find(i => (i.getAttribute('src') || '').includes('/{vid}/'));
+        return p.eval(f"""(() => {{ const imgs = [...document.querySelectorAll('img')].filter(i => (i.getAttribute('src') || '').includes('/{vid}/'));
+          const img = imgs.find(i => i.closest('[data-vianney-thumb]')) || imgs[0];      // a video can be on the page twice: look at the picture that the guard marked
           if (!img) return null; img.scrollIntoView({{block: 'center'}}); const r = img.getBoundingClientRect(); const c = img.closest('[data-vianney-thumb], [data-vianney-state]');
           return {{x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height, filter: getComputedStyle(img).filter, shown: !c || getComputedStyle(c).display !== 'none', thumb: c ? c.dataset.vianneyThumb || null : null}}; }})()""")
 
@@ -1857,17 +1776,8 @@ def scenario_media_thumbnails(env):
           const g = c.getContext('2d'); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let sum = 0, top = 0;
           for (let k = 0; k < d.length; k += 4) {{ const v = (d[k] + d[k + 1] + d[k + 2]) / 3; sum += v; if (v > top) top = v; }} res({{mean: sum / (d.length / 4), max: top}}); }}; i.src = 'data:image/png;base64,{png}'; }})""")
 
-    env.settings(debug=True, media=media_on, actions={'explicit_images': {'thumbnail': 'blackout'}})
-    c = None
-    end = time.time() + 20
-    while time.time() < end:
-        c = state_of(bad)
-        if c and c['thumb'] == 'blackout':
-            break
-        time.sleep(0.7)
-    check('choosing "blackout" for the rule turns the hidden card into a black picture with the card still there', bool(c) and c['thumb'] == 'blackout', json.dumps(c))
     look = thumb_look(bad)
-    check('the picture is drawn with brightness 0 and its card is visible', bool(look) and look['filter'] == 'brightness(0)' and look['shown'], json.dumps(look))
+    check('the picture is drawn with brightness 0 and its card is visible', bool(look) and look['filter'] == 'brightness(0)' and look['shown'] and look['thumb'] == 'blackout', json.dumps(look))
     time.sleep(0.5)
     px = pixels(look) if look else None
     clean = thumb_look(good)
@@ -1888,230 +1798,76 @@ def scenario_media_thumbnails(env):
     time.sleep(0.6)
     look = thumb_look(bad)
     check('and "Hide" blacks it out again', bool(look) and look['thumb'] == 'blackout' and look['filter'] == 'brightness(0)', json.dumps(look))
-    env.settings(debug=True, media=media_on, actions={})
+
+    # the user's choice of the action for the rule: blur, then the rule's own (blackout) again
+    env.settings(debug=True, media=MEDIA_ON, actions={'nsfw_pictures': {'thumbnail': 'blur'}})
     c = None
     end = time.time() + 20
     while time.time() < end:
         c = state_of(bad)
-        if c and c['thumb'] == 'hide':
+        if c and c['thumb'] == 'blur':
             break
         time.sleep(0.7)
-    check('without the choice the rule\'s own action (hide) applies again', bool(c) and c['thumb'] == 'hide', json.dumps(c))
+    check('choosing "blur" for the rule blurs the picture instead', bool(c) and c['thumb'] == 'blur', json.dumps(c))
+    env.settings(debug=True, media=MEDIA_ON, actions={})
+    c = None
+    end = time.time() + 20
+    while time.time() < end:
+        c = state_of(bad)
+        if c and c['thumb'] == 'blackout':
+            break
+        time.sleep(0.7)
+    check('without the choice the rule\'s own action (blackout) applies again', bool(c) and c['thumb'] == 'blackout', json.dumps(c))
+
+    # the sensitivity of the rule decides what a score is: at 0.95 the same 0.9 is not enough
+    env.settings(debug=True, media=MEDIA_ON, sensitivity={'nsfw_pictures': 0.95})
+    c = None
+    end = time.time() + 20
+    while time.time() < end:
+        c = state_of(bad)
+        if c and c['thumb'] is None:
+            break
+        time.sleep(0.7)
+    check('with the level of the rule moved above the score, the picture is shown again (the same answer, judged anew)', bool(c) and c['thumb'] is None, json.dumps(c))
+    env.settings(debug=True, media=MEDIA_ON, sensitivity={})
 
     # lists win over the model
-    env.settings(debug=True, media={'enabled': True, 'votes': 2, 'thumbnails': {'enabled': True, 'hold': True, 'holdSeconds': 40, 'maxPerPage': 60, 'nearViewOnly': False}, 'audio': {'enabled': False}}, lists={'allowVideos': [bad], 'allowChannels': [], 'denyVideos': [good], 'denyChannels': []})
+    env.settings(debug=True, media=MEDIA_ON, lists={'allowVideos': [bad], 'allowChannels': [], 'denyVideos': [good], 'denyChannels': []})
     time.sleep(2.5)
-    c_bad, c_good = state_of(bad), state_of(good)
+    c_bad = state_of(bad)
     check('an allowed video is no longer hidden', not c_bad or c_bad['thumb'] is None, json.dumps(c_bad))
-    reasons = {x['title']: x['reason'] for x in cmd(p, 'snapshot')['feed']['states']}
     blocked = p.eval(f"""(() => {{ const a = document.querySelector('a[href*="{good}"]'); const c = a && a.closest('[data-vianney-state]'); return c ? c.dataset.vianneyReason : null; }})()""")
     check('a blocked video is hidden by the block list', blocked == 'Blocked', str(blocked))
-
-    # the service worker's own cache: after a reload the same pictures are not shown to the model again
-    env.settings(debug=True, media={'enabled': True, 'votes': 2, 'thumbnails': {'enabled': True, 'hold': True, 'holdSeconds': 40, 'maxPerPage': 60, 'nearViewOnly': False}, 'audio': {'enabled': False}}, lists={'allowVideos': [], 'allowChannels': [], 'denyVideos': [], 'denyChannels': []})
+    env.settings(debug=True, media=MEDIA_ON, lists={'allowVideos': [], 'allowChannels': [], 'denyVideos': [], 'denyChannels': []})
     c = None
     end = time.time() + 20
     while time.time() < end:
         c = state_of(bad)
-        if c and c['thumb'] == 'hide':
+        if c and c['thumb'] == 'blackout':
             break
         time.sleep(0.7)
-    check('taking a video off the allow list judges it again (from what the engine remembers)', bool(c) and c['thumb'] == 'hide', json.dumps(c))
-    before = len([r for r in env.fake_log('image') if r['hash'] == h_bad])
-    p.eval('location.reload()')
-    time.sleep(6)
-    wait_for(p, SEARCH_READY, 25)
-    end = time.time() + 30
-    c = None
-    while time.time() < end:
-        c = state_of(bad)
-        if c and c['state'] == 'done':
-            break
-        time.sleep(0.7)
-    after = len([r for r in env.fake_log('image') if r['hash'] == h_bad])
-    cards_now = [x['id'] for x in cmd(p, 'snapshot')['thumbs']['cards']]
-    on_page = bad in p.eval(THUMB_ID_JS)
-    # YouTube does not serve the same results after a reload every time: when the flagged video is not on the page any more there is nothing to hide, and what is left to check is that nobody asked the model again
-    check('after a reload the verdict comes from the cache and the model is not asked again (and the flagged video, when the page shows it again, is hidden)', after == before and ((c and c['thumb'] == 'hide') or not on_page), f'asked before {before}, after {after}, state {json.dumps(c)}; on the page again: {on_page}; the thumbnail check tracks {cards_now}')
+    check('taking a video off the allow list judges it again', bool(c) and c['thumb'] == 'blackout', json.dumps(c))
 
     # fail open: the model goes away
-    env.fake("__fake.availability.image = 'unavailable'")
+    env.fake("__fake.availability = 'unavailable'")
     env.media_status(force=True)
     time.sleep(0.5)
-    env.settings(debug=True, media={'enabled': True, 'votes': 2, 'thumbnails': {'enabled': True, 'hold': True, 'holdSeconds': 40, 'maxPerPage': 60, 'nearViewOnly': False}, 'audio': {'enabled': False}, 'rememberFlagged': True})
+    env.settings(debug=True, media=dict(MEDIA_ON, thumbnails=dict(MEDIA_ON['thumbnails'], holdSeconds=41)))      # a changed setting makes the pages ask for the status again
+    ctrl_ok = env.ctrl.eval("chrome.runtime.sendMessage({type: 'media-status', force: true})")
     time.sleep(2.5)
     t = cmd(p, 'snapshot')['thumbs']
     held = p.eval("document.documentElement.hasAttribute('data-vianney-hold')")
     marked = p.eval("document.querySelectorAll('[data-vianney-thumb]').length")
-    check('when the model is unavailable the check switches itself off and nothing stays hidden', t['active'] is False and held is False and marked == 0, f"active {t['active']} hold {held} marked {marked}")
+    check('when the model is unavailable the check switches itself off and nothing stays hidden', ctrl_ok.get('image') == 'unavailable' and t['active'] is False and held is False and marked == 0, f"status {ctrl_ok}, active {t['active']} hold {held} marked {marked}")
 
     # and the master switch off
-    env.fake("__fake.availability.image = 'available'")
+    env.fake("__fake.availability = 'available'")
     env.media_status(force=True)
     env.settings(debug=True, media={'enabled': False})
     time.sleep(2)
     t = cmd(p, 'snapshot')['thumbs']
     check('the master switch turns everything off again', t['active'] is False and p.eval("document.querySelectorAll('[data-vianney-thumb]').length") == 0)
     p.__exit__(None, None, None)
-
-
-def scenario_media_audio(env):
-    print('\n== media audio: real sound captured from a playing video, a fake model')
-    env.reset()
-    print('   fake model:', env.install_fake())
-    env.fake("__fake.audioYes = ['vulgar']; __fake.rmsMin = 0.003")
-    media = {'enabled': True, 'votes': 1, 'rememberFlagged': True,
-             'thumbnails': {'enabled': False},
-             'audio': {'enabled': True, 'windowSeconds': 4, 'startAfterSeconds': 1, 'onlyWithoutCaptions': False, 'maxWindowsPerVideo': 40}}
-    env.settings(debug=True, subtitles={'autoCaptions': False}, media=media)
-    p = env.open_page('https://www.youtube.com/watch?v=dQw4w9WgXcQ', WATCH_READY)
-    started = p.eval("(() => { const v = document.querySelector('video'); v.muted = false; return v.play().then(() => true, (e) => String(e)); })()")
-    check('the video plays (needs --autoplay-policy=no-user-gesture-required)', started is True, str(started))
-    if started is not True:
-        p.__exit__(None, None, None)
-        return
-
-    def audio():
-        return cmd(p, 'snapshot')['audio']
-
-    judged = None
-    end = time.time() + 70
-    while time.time() < end:
-        a = audio()
-        if a['counts']['judged'] >= 1:
-            judged = a
-            break
-        time.sleep(1)
-    print('   audio state:', json.dumps(audio())[:300])
-    check('a window of real sound was recorded, decoded and judged', judged is not None, json.dumps(audio())[:300])
-    log = env.fake_log('audio')
-    check('the model received a WAV clip with sound in it', bool(log) and log[0]['bytes'] > 20000 and log[0]['rms'] > 0.003, json.dumps(log[:1]))
-    check('the clip is about one window long (16 kHz, 16 bit, mono)', bool(log) and 3.2 * 32000 < log[0]['bytes'] < 6.5 * 32000, str(log[0]['bytes'] if log else None))
-    qs = {r['q'] for r in log}
-    check('every enabled sound rule asked its question', any('vulgar' in q for q in qs) and any('sexual' in q for q in qs), '; '.join(sorted(qs))[:300])
-    muted = wait_for(p, "document.querySelector('video').muted === true", 25, 0.5)
-    check('"mute-next": the coarse-language rule muted the video after a flagged window', muted is True and audio()['muted'] is True, json.dumps(audio()))
-    check('the player kept playing while muted', p.eval("!document.querySelector('video').paused") is True)
-    env.fake("__fake.audioYes = []")
-    clean = wait_for(p, "document.querySelector('video').muted === false", 30, 0.5)
-    check('a clean window lets the sound back', clean is True, json.dumps(audio()))
-
-    env.fake("__fake.audioYes = ['sexual']")
-    shown = wait_for(p, "!!document.querySelector('[data-vianney-ui=\"overlay\"]')", 40, 0.5)
-    check('"pause-overlay": the explicit-sound rule pauses the video behind a warning', shown is True and p.eval("document.querySelector('video').paused") is True)
-    if shown:
-        txt = p.eval("document.querySelector('[data-vianney-ui=\"overlay\"]').shadowRoot.querySelector('.why').textContent")
-        check('it says that it was the audio, and where', 'Audio flagged by' in txt and ' to ' in txt, txt)
-        shot(p, 'media-audio-overlay')
-        p.eval("document.querySelector('[data-vianney-ui=\"overlay\"]').shadowRoot.querySelector('.watch').click()")
-        gone = wait_for(p, "!document.querySelector('[data-vianney-ui=\"overlay\"]')", 5)
-        check('"Watch anyway" removes the overlay and the video plays on', gone is True and wait_for(p, "!document.querySelector('video').paused", 6) is True)
-        time.sleep(11)
-        again = p.eval("!!document.querySelector('[data-vianney-ui=\"overlay\"]')")
-        check('and the same rule does not ask again for this video', again is False and 'audio_explicit' in audio()['ignored'], json.dumps(audio()))
-
-    mem = env.ctrl.eval("chrome.storage.local.get('flaggedVideos').then(r => r.flaggedVideos || {})")
-    check('the video was remembered as flagged by sound', 'dQw4w9WgXcQ' in mem and mem['dQw4w9WgXcQ']['by'], json.dumps(mem)[:200])
-    p.__exit__(None, None, None)
-
-    # a feed hides a video that an earlier sound check flagged (any card of the page will do for this check)
-    q = env.open_page('https://www.youtube.com/results?search_query=gregorian+chant+vespers', SEARCH_READY)
-    target = cmd(q, 'snapshot')['feed']['ids'][2]
-    probe = f"""(() => {{ const a = document.querySelector('a[href*="{target}"]'); const c = a && a.closest('[data-vianney-state]'); return c ? [c.dataset.vianneyState, c.dataset.vianneyReason] : null; }})()"""
-
-    def remember(score):
-        env.ctrl.eval("chrome.storage.local.set({flaggedVideos: {%s: {t: Date.now(), kind: 'audio', by: [{rule: 'audio_coarse', p: %s}]}}})" % (json.dumps(target), score))
-
-    remember(1)
-    hidden = wait_for(q, probe, 10)
-    check('a feed card of a video flagged by sound is hidden next time', bool(hidden) and hidden[0] == 'hide' and hidden[1].startswith('Audio:'), json.dumps(hidden))
-    remember(0.5)
-    time.sleep(2.5)
-    check('a weaker stored score (50%) is below the rule\'s 60% and the card comes back', q.eval(probe) is None)
-    env.settings(debug=True, subtitles={'autoCaptions': False}, media=media, sensitivity={'audio_coarse': 0.4})
-    hidden = wait_for(q, probe, 10)
-    check('moving the slider to 40% hides it again: the verdict is made again from the stored score', bool(hidden) and hidden[0] == 'hide', json.dumps(hidden))
-    env.settings(debug=True, subtitles={'autoCaptions': False}, media=dict(media, rememberedAction='label'), sensitivity={'audio_coarse': 0.4})
-    time.sleep(2.5)
-    check('the setting for remembered videos can show a label instead of hiding', (q.eval(probe) or [None])[0] == 'label', json.dumps(q.eval(probe)))
-    q.__exit__(None, None, None)
-
-
-
-
-def scenario_modelcheck(env):
-    print('\n== model check: what this computer can do, download buttons, timings')
-    env.reset()
-    # ---- 1. the real Chrome of this machine, no stand-in
-    o = Session().__enter__()
-    o.call('Emulation.setDeviceMetricsOverride', {'width': 1100, 'height': 1000, 'deviceScaleFactor': 1, 'mobile': False})
-    o.goto(f'chrome-extension://{env.ext}/src/options/options.html#ai', wait=2)
-    rows = wait_for(o, "document.querySelectorAll('#ai-models .model').length === 4 ? [...document.querySelectorAll('#ai-models .model')].map(r => r.dataset.model + ':' + r.querySelector('.pill-state').textContent + ':' + !!r.querySelector('button.primary')) : null", 20)
-    print('   rows on this machine:', rows)
-    check('the panel has a row for the local model Kev-0.6B (first), one for Chrome\'s model (Gemini Nano), and one each for images and audio', bool(rows) and [r.split(':')[0] for r in rows] == ['kev', 'text', 'image', 'audio'], str(rows))
-    titles = o.eval("[...document.querySelectorAll('#ai-models .model')].map((x) => x.querySelector('strong').textContent + ' | ' + x.querySelector('.lede').textContent)")
-    check('every row names its model: Kev-0.6B, Gemini Nano (built into Chrome), and Gemini Nano under the picture and sound titles', bool(titles) and titles[0].startswith('Kev-0.6B | Runs on this computer in any browser.') and titles[1].startswith('Gemini Nano (built into Chrome) | ') and titles[2].startswith('Images (experimental) | Gemini Nano') and titles[3].startswith('Audio (experimental) | Gemini Nano'), str(titles))
-    check('a Chrome row offers "Download" only where Chrome says the model can be downloaded', bool(rows) and all((r.split(':')[2] == 'true') == (r.split(':')[1] == 'Download required') for r in rows if not r.startswith('kev:')), str(rows))
-    check('the Kev-0.6B row offers its own download', bool(rows) and rows[0].split(':')[1] == 'Not downloaded' and rows[0].split(':')[2] == 'true', str(rows))
-    machine = o.eval("[...document.querySelectorAll('#ai-machine dt')].map(d => d.textContent)")
-    check('it lists what the computer reports (browser, threads, memory, graphics, disk)', machine == ['Browser', 'Processor threads', 'Memory', 'Graphics', 'Disk'], str(machine))
-    disk = o.eval("[...document.querySelectorAll('#ai-machine dt')].find(d => d.textContent === 'Disk').nextElementSibling.textContent")
-    check('and says plainly that free disk space cannot be read by a page', 'Not readable' in disk and '22 GB' in disk, disk)
-    advice = o.eval("document.getElementById('ai-advice').innerText")
-    check('there is a plain recommendation, and it starts with the local model', len(advice) > 40 and 'Kev-0.6B' in advice, advice[:200])
-    o.eval("document.getElementById('ai-bench').click()")
-    # textContent, not innerText: the output sits inside a <details>, whose closed content has no innerText
-    bench = wait_for(o, "document.getElementById('ai-bench-out').textContent", 15) or ''
-    if any(r.split(':')[1] == 'Ready' for r in (rows or []) if not r.startswith('kev:')):
-        check('timing runs when a model is ready', 'prompt' in bench, bench[:200])
-    else:
-        check('with no model ready, "Run benchmark" says that no model is ready', 'No model is ready' in bench, bench[:200])
-    whole = o.eval("document.querySelector('main').textContent")
-    stray = o.eval("(document.querySelector('main').textContent.match(/\\bnull\\b|\\bundefined\\b|\\[object /g) || [])")
-    check('no stray "null", "undefined" or "[object" anywhere on the settings page', not stray, str(stray) + ' ... ' + whole[whole.find('null') - 40: whole.find('null') + 40].replace('\n', ' ') if 'null' in whole else str(stray))
-    shot(o, 'options-modelcheck')
-    o.__exit__(None, None, None)
-
-    # ---- 2. a stand-in model inside the settings page: download flow and timing arithmetic
-    o = Session().__enter__()
-    o.call('Emulation.setDeviceMetricsOverride', {'width': 1100, 'height': 1000, 'deviceScaleFactor': 1, 'mobile': False})
-    o.call('Page.addScriptToEvaluateOnNewDocument', {'source': FAKE_PAGE_MODEL_JS})
-    o.goto(f'chrome-extension://{env.ext}/src/options/options.html#ai', wait=2)
-    row = lambda k: o.eval(f"(() => {{ const r = document.querySelector('[data-model=\"{k}\"]'); return r ? {{pill: r.querySelector('.pill-state').textContent, button: !!r.querySelector('button.primary'), cls: r.className}} : null; }})()")
-    wait_for(o, "document.querySelectorAll('#ai-models .model').length === 4", 15)
-    check('stand-in: text and images need a download, audio is ready', row('text')['pill'] == 'Download required' and row('image')['pill'] == 'Download required' and row('audio')['pill'] == 'Ready', json.dumps([row('text'), row('image'), row('audio')]))
-    adv = o.eval("document.getElementById('ai-advice').textContent")   # textContent: the second and later pieces of advice sit in a popover
-    check('and the advice says to start with the text model (after the line about Kev-0.6B)', 'Download the text model first' in adv and 'Download Kev-0.6B first' in adv, adv)
-    o.eval("document.querySelector('[data-model=\"text\"] button.primary').click()")
-    saw_bar = wait_for(o, "(() => { const b = document.querySelector('[data-model=\"text\"] progress'); return b && !b.hidden && b.value > 0; })()", 5, 0.05)
-    check('clicking "Download" shows the progress that Chrome reports', saw_bar is True)
-    done = wait_for(o, "document.querySelector('[data-model=\"text\"] .pill-state').textContent === 'Ready'", 10)
-    check('when the download is finished the row says Ready and the button is gone', done is True and not row('text')['button'], json.dumps(row('text')))
-    adv = o.eval("document.getElementById('ai-advice').textContent")
-    check('the advice moves on (rule questions are ready)', 'Rule questions are ready' in adv, adv)
-    o.eval("window.__fakePage.failDownload = true")
-    o.eval("document.querySelector('[data-model=\"image\"] button.primary').click()")
-    time.sleep(1.5)
-    note = o.eval("document.querySelector('[data-model=\"image\"] .note:last-child').textContent")
-    check('a refused download says why, instead of failing silently', 'NotAllowedError' in note and 'Try again' in note, note)
-    o.eval("window.__fakePage.failDownload = false; document.querySelector('[data-model=\"image\"] button.primary').click()")
-    check('and can be tried again, after which images are ready', wait_for(o, "document.querySelector('[data-model=\"image\"] .pill-state').textContent === 'Ready'", 10) is True)
-
-    # timing: scripted latencies 100/200/400 ms by size, 500 ms for a clip, 300 ms per text prompt
-    o.eval("document.getElementById('ai-bench').click()")
-    out = wait_for(o, "(() => { const t = [...document.querySelectorAll('#ai-bench-out .r')].map(x => x.textContent).join('\\n'); return t.includes('Measured with synthetic test data') ? t : ''; })()", 60)
-    print('   timing output:'); print('   ' + (out or '').replace('\n', '\n   ')[:1800])
-    check('every kind was timed', bool(out) and all(x in out for x in ['Preview frame (160×90): 0.1 s', 'Thumbnail (320×180): 0.2 s', 'Large image (640×360): 0.4 s', 'Audio clip: 0.5 s', 'Text question']), (out or '')[:300])
-    check('the first prompt is reported apart, because it also loads the model', 'includes loading the model' in (out or ''))
-    check('thumbnails: 30 cards x 2 image rules x 2 prompts = 120 prompts at 0.2 s = 24 s', '120 prompts per page' in (out or '') and 'about 24 s on first load' in (out or ''), (out or '')[:600])
-    import re as _re
-    check('a 3.5-minute video: 432 prompts at about 0.1 s = 43 to 46 s, faster than the video, so it could stay ahead', bool(_re.search(r'432 prompts, about (4[3-6]) s\. Faster than playback', out or '')), (out or '')[400:700])
-    check('audio: 2 rules x 2 prompts x 0.5 s = 2.0 s for an 8 s clip, so it keeps up', 'take about 2.0 s per 8 s clip. Keeps up with playback' in (out or ''))
-    used = o.eval("window.__fakePage.prompts.length")
-    check('the timing sent prompts to the model, and a bounded number of them', 8 <= used <= 30, str(used))
-    shot(o, 'options-modelcheck-bench')
-    o.__exit__(None, None, None)
-
 
 
 # ---------------------------------------------------------------------------------------------------------------- clean up and popup
@@ -2445,7 +2201,7 @@ def scenario_site(env):
     s.eval("document.querySelector('a[data-copy]').click()")
     time.sleep(0.5)
     check('the chrome://extensions link is a link, but a click copies the address (a page cannot open chrome://) and says so', s.eval('window.__copied') == 'chrome://extensions' and s.eval('location.href') == here
-          and s.eval("document.querySelector('a[data-copy]').getAttribute('href')") == 'chrome://extensions' and 'paste' in s.eval("document.querySelector('a[data-copy]').textContent"), str(s.eval('window.__copied')))
+          and s.eval("document.querySelector('a[data-copy]').getAttribute('href')") == 'chrome://extensions' and 'paste' in s.eval("document.querySelector('.copy-hint').textContent"), str(s.eval('window.__copied')))
     shot(s, 'site-desktop-install')
     s.__exit__(None, None, None)
 
@@ -2460,7 +2216,7 @@ def scenario_site(env):
         check(f'{scheme} desktop: the name and the icon are in the sidebar; the block with them is there for readers without it, but not drawn (1 px); no French',
               info['doc'] <= 0 and info['hero'][0] <= 2 and info['hero'][1] <= 2 and info['title'] == 'Vianney Content Blocker' and not info['french'] and info['side'].startswith('Vianney Content Blocker'), json.dumps(info))
         check(f'{scheme} desktop: the page starts with one sentence about the extension, then one quotation in a plain card (no coloured edge)', info['intro'].startswith('Vianney Content Blocker is a free browser extension for YouTube.') and 'Kev-0.6B' in info['intro'] and info['quotes'] == 1 and info['edge'] == ['1px', True] and 0 < info['top'] < 40, json.dumps(info))
-        check(f'{scheme} desktop: eight rows, each to its place on the Features page', info['rows'] == ['#hide', '#rules', '#sensitivity', '#subtitles', '#clean-up', '#break-reminder', '#images-audio', '#on-device-ai'], json.dumps(info['rows']))
+        check(f'{scheme} desktop: eight rows, each to its place on the Features page', info['rows'] == ['#hide', '#rules', '#sensitivity', '#subtitles', '#clean-up', '#break-reminder', '#images', '#on-device-ai'], json.dumps(info['rows']))
         # the window keeps still: the document does not scroll, the content does, and the credits are the last thing in it
         s.eval("document.querySelector('.content').scrollTop = 99999")
         time.sleep(0.3)
@@ -2688,7 +2444,7 @@ def scenario_searchflow(env):
 def scenario_hoverpreview(env):
     print('\n== hover preview: the video that plays when the mouse rests on a thumbnail follows the card')
     env.reset()
-    print('   fake model:', env.install_fake())
+    print('   fake classifier:', env.install_fake())
     env.settings(debug=True, media={'enabled': False})
     p = env.open_page('https://www.youtube.com/results?search_query=gregorian+chant+vespers', SEARCH_READY)
     for _ in range(12):
@@ -2701,8 +2457,8 @@ def scenario_hoverpreview(env):
     p.eval('window.scrollTo(0, 0)')
     check('there are thumbnails in recognised cards to try', len(both) >= 3, str(both))
     bad = both[1]
-    env.fake(f"__fake.imageYes = [{{hash: {json.dumps(sha_of_thumbnail(env, bad))}, q: 'naked'}}]")
-    media_on = {'enabled': True, 'votes': 2, 'thumbnails': {'enabled': True, 'hold': True, 'holdSeconds': 40, 'maxPerPage': 60, 'nearViewOnly': False}, 'audio': {'enabled': False}}
+    env.fake(f"__fake.p = {{{json.dumps(bad)}: {{nsfw: 0.9}}}}")
+    media_on = MEDIA_ON
 
     def hover_and_look(vid, settle=3.0, need_playing=False):
         pos = p.eval(f"""(() => {{ const img = [...document.querySelectorAll('img')].find(i => (i.getAttribute('src') || '').includes('/{vid}/')); if (!img) return null; img.scrollIntoView({{block: 'center'}}); const r = img.getBoundingClientRect(); return {{x: r.left + r.width / 2, y: r.top + r.height / 2}}; }})()""")
@@ -2725,15 +2481,15 @@ def scenario_hoverpreview(env):
 
     # a clean card whose hover preview really starts: ordinary video results do, Shorts shelves show none here
     ordinary = p.eval("""[...document.querySelectorAll('ytd-video-renderer img[src*="ytimg.com/vi"]')].map(i => (i.getAttribute('src').match(/\\/vi(?:_webp|_lc)?\\/([\\w-]{11})\\//) || [])[1]).filter(Boolean)""")
-    clean = ordinary[0] if ordinary else both[2]
+    clean = next((i for i in ordinary if i != bad), both[2])
     check('there is an ordinary video result to use as the clean example', bool(ordinary), str(ordinary[:3]))
     # 1. blackout: the preview is black
-    env.settings(debug=True, media=media_on, actions={'explicit_images': {'thumbnail': 'blackout'}})
+    env.settings(debug=True, media=media_on, actions={'nsfw_pictures': {'thumbnail': 'blackout'}})
     wait_for(p, f"document.querySelector('[data-vianney-thumb=\"blackout\"]') ? 1 : 0", 30)
     info = hover_and_look(bad)
     check('a blacked-out result: the hover preview is black too (it used to show the real video)', bool(info) and info.get('attr') == 'black' and info.get('px') and info['px']['max'] <= 8, json.dumps(info))
     # 2. blur
-    env.settings(debug=True, media=media_on, actions={'explicit_images': {'thumbnail': 'blur'}})
+    env.settings(debug=True, media=media_on, actions={'nsfw_pictures': {'thumbnail': 'blur'}})
     wait_for(p, "document.querySelector('[data-vianney-thumb=\"blur\"]') ? 1 : 0", 20)
     info = hover_and_look(bad)
     check('a blurred result: the hover preview is blurred (the preview element carries the blur)', bool(info) and info.get('attr') == 'blur' and 'blur(28px)' in info['filter'], json.dumps(info))
@@ -2745,7 +2501,7 @@ def scenario_hoverpreview(env):
         info = hover_and_look(clean, need_playing=True)
     check('a clean result: the hover preview is untouched', bool(info) and info.get('attr') is None and info['filter'] == 'none' and info.get('px') and info['px']['std'] > 10, json.dumps(info))
     # 4. revealed by the user: the preview is shown
-    env.settings(debug=True, media=media_on, actions={'explicit_images': {'thumbnail': 'blackout'}})
+    env.settings(debug=True, media=media_on, actions={'nsfw_pictures': {'thumbnail': 'blackout'}})
     wait_for(p, "document.querySelector('[data-vianney-thumb=\"blackout\"]') ? 1 : 0", 20)
     p.eval("document.querySelector('[data-vianney-thumb=\"blackout\"] .vianney-thumb-badge button').click()")
     time.sleep(0.6)
@@ -2754,7 +2510,7 @@ def scenario_hoverpreview(env):
     p.eval("document.querySelector('[data-vianney-thumb=\"revealed\"] .vianney-thumb-badge button').click()")
     time.sleep(0.6)
     # 5. still unchecked (a model that takes long): the preview is black as well as the thumbnail
-    env.fake("__fake.delayMs = 60000")
+    env.fake("__fake.hang = true")      # the model never answers (and the real listener of the worker is held up, so that its answer cannot come first)
     env.ctrl.eval("chrome.storage.local.remove('mediaCache')")
     env.settings(debug=True, media=dict(media_on, thumbnails=dict(media_on['thumbnails'], holdSeconds=0)), actions={})
     time.sleep(1.0)
@@ -2781,7 +2537,7 @@ def scenario_hoverpreview(env):
         check('a dimmed card: the hover preview is dimmed', bool(info) and info.get('attr') == 'dim', json.dumps(info))
     else:
         check('a dimmed card exists for this search', False, json.dumps(snap['feed']['states'])[:200])
-    env.fake("__fake.delayMs = 0")
+    env.fake("__fake.hang = false")
     p.__exit__(None, None, None)
 
 
@@ -2848,7 +2604,7 @@ def scenario_kev(env):
         env.reset()
         if not real:
             start_mirror(40)
-            env.settings(kevMirror=f"http://127.0.0.1:{mirror['port']}/", ai={'enabled': True, 'backend': 'auto'})
+            env.settings(kevMirror=f"http://127.0.0.1:{mirror['port']}/", ai={'enabled': True})
         o = Session().__enter__()
         o.call('Emulation.setDeviceMetricsOverride', {'width': 1100, 'height': 1200, 'deviceScaleFactor': 1, 'mobile': False})
         o.goto(f'chrome-extension://{env.ext}/src/options/options.html#ai', wait=2)
@@ -2866,7 +2622,7 @@ def scenario_kev(env):
         print(f"   this Chrome: {'no WebGPU, the WebAssembly files (383 MB)' if wasm else 'WebGPU with half precision (346 MB)'}")
         check('a plain line under the title, and the licence and privacy facts', r['lede'].startswith('Runs on this computer in any browser.') and 'Apache-2.0, English only' in r['facts'] and 'nothing is sent anywhere' in r['facts'], json.dumps(r))
         names = o.eval("[...document.querySelectorAll('#ai-models .model')].map((x) => x.dataset.model + ':' + x.querySelector('strong').textContent)")
-        check('the panel lists Kev-0.6B first, then Gemini Nano, then the picture and sound rows', names[:2] == ['kev:Kev-0.6B', 'text:Gemini Nano (built into Chrome)'] and [n.split(':')[0] for n in names] == ['kev', 'text', 'image', 'audio'], str(names))
+        check('the panel lists Kev-0.6B, and only it (there is no other text model)', names == ['kev:Kev-0.6B'], str(names))
         if not real:
             check('nothing is stored yet', not (opfs(o) or {}), json.dumps(opfs(o)))
 
@@ -3084,7 +2840,7 @@ def scenario_pictures(env):
     gpu = env.ctrl.eval("(async () => { try { const a = await navigator.gpu.requestAdapter(); return a ? {webgpu: true, f16: a.features.has('shader-f16')} : {webgpu: false, f16: false}; } catch (e) { return {webgpu: false, f16: false}; } })()")
     print('   this Chrome:', json.dumps(gpu))
     status = lambda: env.ctrl.eval("chrome.runtime.sendMessage({type: 'pic-status'})")
-    ask = lambda model, category, vid: env.ctrl.eval(f"chrome.runtime.sendMessage({{type: 'media-ask', kind: 'image', question: '', media: {{videoId: {json.dumps(vid)}}}, classifier: {{model: {json.dumps(model)}, category: {json.dumps(category)}}}}})")
+    ask = lambda model, category, vid: env.ctrl.eval(f"chrome.runtime.sendMessage({{type: 'media-ask', media: {{videoId: {json.dumps(vid)}}}, classifier: {{model: {json.dumps(model)}, category: {json.dumps(category)}}}}})")
     stats = lambda: env.ctrl.eval("chrome.runtime.sendMessage({type: 'pic-stats'})")['stats']
     env.ctrl.eval("chrome.runtime.sendMessage({type: 'pic-delete'})")
     for m in wanted:
@@ -3094,7 +2850,7 @@ def scenario_pictures(env):
         for model in wanted:
             print(f'\n   -- {model}')
             env.reset()
-            env.settings(debug=True, media={'enabled': True, 'votes': 2, 'thumbnails': {'enabled': True, 'model': model}})
+            env.settings(debug=True, media={'enabled': True, 'thumbnails': {'enabled': True, 'model': model}})
             env.ctrl.eval("chrome.storage.local.remove(['mediaCache', 'pictureStats'])")
             st = status()
             info = st['models'].get(model)
@@ -3174,8 +2930,8 @@ def scenario_pictures_ui(env):
     o = None
     try:
         env.reset()
-        env.settings(debug=True, media={'enabled': True, 'votes': 2, 'thumbnails': {'enabled': True}})
-        env.ctrl.eval("chrome.runtime.sendMessage({type: 'pic-delete'})")
+        env.settings(debug=True, media={'enabled': True, 'thumbnails': {'enabled': True}})
+        env.ctrl.eval(f"chrome.runtime.sendMessage({{type: 'pic-delete', model: {json.dumps(MODEL)}}})")
         env.ctrl.eval("chrome.storage.local.remove(['pictureStats', 'mediaCache'])")
         o = Session().__enter__()
         o.call('Emulation.setDeviceMetricsOverride', {'width': 1100, 'height': 1500, 'deviceScaleFactor': 1, 'mobile': False})
@@ -3184,8 +2940,8 @@ def scenario_pictures_ui(env):
 
         # ---- 1. the switcher and the rows, before anything is downloaded
         opts = o.eval("[...document.querySelectorAll('#pic-model option')].map((x) => [x.value, x.textContent, x.disabled])")
-        check('the switcher offers Chrome\'s own model first, then the four small models, each with its size', [x[0] for x in opts] == ['prompt', 'adamcodd-vit-384', 'falconsai-vit-224', 'marqo-vit-tiny-384', 'owen-xs-224'] and all(re.search(r'\d+ MB', x[1]) for x in opts[1:]), json.dumps(opts))
-        check('it starts on Chrome\'s own model, as before', o.eval("document.getElementById('pic-model').value") == 'prompt')
+        check('the switcher offers the four small models, each with its size (and no Chrome\'s own model)', [x[0] for x in opts] == ['adamcodd-vit-384', 'falconsai-vit-224', 'marqo-vit-tiny-384', 'owen-xs-224'] and all(re.search(r'\d+ MB', x[1]) for x in opts), json.dumps(opts))
+        check('it starts on AdamCodd, the default model', o.eval("document.getElementById('pic-model').value") == 'adamcodd-vit-384')
         names = o.eval("[...document.querySelectorAll('#pic-models .model')].map((x) => x.dataset.model + ':' + x.querySelector('strong').textContent + ':' + x.dataset.state)")
         check('four rows, one for each model, all "not-downloaded"', len(names) == 4 and all(n.endswith(':not-downloaded') for n in names), json.dumps(names))
         r = row(o, MODEL)
@@ -3193,13 +2949,17 @@ def scenario_pictures_ui(env):
         check('the AdamCodd row has one button, with the size of the files this computer needs', bool(m) and r['pill'] == 'Not downloaded' and r['title'] == 'AdamCodd ViT-base 384', json.dumps(r))
         check('and says what the model is for in its own words, with the licence and the privacy fact', 'cleavage' in r['lede'] and 'Apache-2.0' in r['facts'] and 'nothing is sent anywhere' in r['facts'], json.dumps(r))
         line = wait_for(o, "document.getElementById('media-status').textContent", 15, 0.3)
-        check('the compatibility line is about Chrome\'s model while that is chosen', 'Images:' in (line or '') and 'AdamCodd' not in (line or ''), str(line))
+        check('the compatibility line names the model and that it is not downloaded', 'Images:' in (line or '') and 'AdamCodd ViT' in (line or '') and 'not downloaded yet' in (line or ''), str(line))
 
         # ---- 2. choosing it
+        o.eval("(() => { const s = document.getElementById('pic-model'); s.value = 'owen-xs-224'; s.dispatchEvent(new Event('change')); })()")
+        time.sleep(1.0)
+        saved = env.ctrl.eval("chrome.storage.local.get('settings').then((r) => r.settings.media.thumbnails.model)")
+        check('choosing a model saves it in the settings', saved == 'owen-xs-224', str(saved))
         o.eval("(() => { const s = document.getElementById('pic-model'); s.value = 'adamcodd-vit-384'; s.dispatchEvent(new Event('change')); })()")
         time.sleep(1.0)
         saved = env.ctrl.eval("chrome.storage.local.get('settings').then((r) => r.settings.media.thumbnails.model)")
-        check('choosing a model saves it in the settings', saved == MODEL, str(saved))
+        check('and choosing AdamCodd again saves that', saved == MODEL, str(saved))
         note = o.eval("document.getElementById('pic-model-note').textContent")
         check('a model that is not downloaded says so beside the switcher', 'not downloaded yet' in note, note)
         o.eval("document.getElementById('media-recheck').click()"); time.sleep(1.0)
@@ -3249,7 +3009,7 @@ def scenario_pictures_ui(env):
 
         # ---- 5. what the models did, and "This was wrong"
         for vid in ['dQw4w9WgXcQ', 'kJQP7kiw5Fk', '9bZkp7q19f0']:
-            env.ctrl.eval(f"chrome.runtime.sendMessage({{type: 'media-ask', kind: 'image', question: '', media: {{videoId: {json.dumps(vid)}}}, classifier: {{model: {json.dumps(MODEL)}, category: 'nsfw'}}}})")
+            env.ctrl.eval(f"chrome.runtime.sendMessage({{type: 'media-ask', media: {{videoId: {json.dumps(vid)}}}, classifier: {{model: {json.dumps(MODEL)}, category: 'nsfw'}}}})")
         time.sleep(1.0)
         line = wait_for(o, "(() => { const e = document.querySelector('#pic-stats [data-stats=\"adamcodd-vit-384\"] .stat-line'); return e ? e.textContent : ''; })()", 20, 0.3)
         check('the statistics show the model with its count, what it flags at the level of the rule now, what was marked wrong, and its speed', bool(line) and '3 checked since' in line and 'at 0.20 or more' in line and '0 marked wrong' in line and ' s on average' in line, str(line))
@@ -3292,7 +3052,7 @@ def scenario_pictures_ui(env):
         shot(o, 'options-pictures')
     finally:
         try:
-            env.ctrl.eval("chrome.runtime.sendMessage({type: 'pic-delete'})")
+            env.ctrl.eval(f"chrome.runtime.sendMessage({{type: 'pic-delete', model: {json.dumps(MODEL)}}})")
         except Exception:
             pass
         if o:
@@ -3311,7 +3071,7 @@ def scenario_pictures_page(env, mobile=False):
     model = os.environ.get('PICS_PAGE_MODEL', 'owen-xs-224')
     env.reset()
     env.attach_sw()
-    env.ctrl.eval("chrome.runtime.sendMessage({type: 'pic-delete'})")
+    env.ctrl.eval(f"chrome.runtime.sendMessage({{type: 'pic-delete', model: {json.dumps(model)}}})")
     gpu = env.ctrl.eval("(async () => { try { const a = await navigator.gpu.requestAdapter(); return a ? {webgpu: true, f16: a.features.has('shader-f16')} : {webgpu: false, f16: false}; } catch (e) { return {webgpu: false, f16: false}; } })()")
     set_id = {'adamcodd-vit-384': 'q4f16' if gpu['f16'] else 'q4', 'falconsai-vit-224': 'q4f16' if gpu['f16'] else 'q4'}.get(model, 'fp32')
     env.ctrl.eval(f"chrome.runtime.sendMessage({{type: 'pic-download', model: {json.dumps(model)}, set: {json.dumps(set_id)}}})")
@@ -3319,7 +3079,7 @@ def scenario_pictures_page(env, mobile=False):
     check(f'{model} is downloaded', done == 'done')
     if done != 'done':
         return
-    media_on = {'enabled': True, 'votes': 2, 'thumbnails': {'enabled': True, 'hold': True, 'holdSeconds': 40, 'maxPerPage': 60, 'nearViewOnly': False, 'model': model}, 'audio': {'enabled': False}}
+    media_on = {'enabled': True, 'thumbnails': {'enabled': True, 'hold': True, 'holdSeconds': 40, 'maxPerPage': 60, 'nearViewOnly': False, 'model': model}}
     env.settings(debug=True, media=media_on, sensitivity={'nsfw_pictures': 0.001})
     env.ctrl.eval("chrome.storage.local.remove(['mediaCache', 'pictureStats', 'log'])")
     p = phone_page('/results?search_query=gregorian+chant+vespers', wait=5) if mobile else env.open_page('https://www.youtube.com/results?search_query=gregorian+chant+vespers', SEARCH_READY)
@@ -3375,18 +3135,19 @@ def scenario_pictures_page(env, mobile=False):
         check('at the rule\'s own level (0.20) the same thumbnails are shown again, judged by what the model said before', not blacked and len([c for c in sn['cards'] if c['state'] == 'done']) >= 3, f"{len(blacked)} black; {json.dumps(sn['counts'])}")
         stats2 = env.ctrl.eval("chrome.runtime.sendMessage({type: 'pic-stats'})")['stats'].get(f'{model}|nsfw')
         check('and the model was not asked again for them (the answers are remembered)', stats2['checked'] == asked or stats2['checked'] <= asked + 3, f"{asked} -> {stats2['checked']}")
-        # back to Chrome's own model: nothing of the classifier is in use
-        env.settings(media={**media_on, 'thumbnails': {**media_on['thumbnails'], 'model': 'prompt'}})
+        # a model that is not downloaded (the first of the list that is not this one): the guard has nothing to judge with, so it is off, and no picture is held or black
+        other = 'adamcodd-vit-384' if model != 'adamcodd-vit-384' else 'owen-xs-224'
+        env.settings(media={**media_on, 'thumbnails': {**media_on['thumbnails'], 'model': other}})
         time.sleep(3)
         snap = cmd(p, 'snapshot')
-        check('with Chrome\'s own model chosen (and none here) the guard is off and no picture is held or black', snap['thumbs']['active'] is False and not [c for c in snap['thumbs']['cards'] if c['thumb']], json.dumps(snap['thumbs'])[:300])
+        check('with another model chosen (and not downloaded) the guard is off and no picture is held or black', snap['thumbs']['active'] is False and not [c for c in snap['thumbs']['cards'] if c['thumb']], json.dumps(snap['thumbs'])[:300])
     finally:
         p.__exit__(None, None, None)
-        env.ctrl.eval("chrome.runtime.sendMessage({type: 'pic-delete'})")
+        env.ctrl.eval(f"chrome.runtime.sendMessage({{type: 'pic-delete', model: {json.dumps(model)}}})")
 
 
 def scenario_defaults(env):
-    """What a new install has (2026-12-14): every rule on, Images & Audio on with the picture model AdamCodd (not downloaded yet, so nothing is judged and nothing is held),
+    """What a new install has (2026-12-14): every rule on, Images on with the picture model AdamCodd (not downloaded yet, so nothing is judged and nothing is held),
     every switch of Clean up on except the music videos. Nothing stored but the debug switch."""
     print('\n== defaults: a new install has every rule on, pictures judged by AdamCodd once it is downloaded, and music videos the one switch of Clean up that is off')
     env.reset(shipped=True)
@@ -3400,7 +3161,7 @@ def scenario_defaults(env):
         rows = o.eval("[...document.querySelectorAll('#rule-list .rule-row')].map((r) => [r.dataset.rule, r.querySelector('input').checked])")
         off = [r for r, on in rows if not on]
         check(f'all {rule_count()} rules are listed and every one of them is switched on', len(rows) == rule_count() and not off, f'{len(rows)} rows, off: {off}')
-        check('Images & Audio is on', o.eval("document.getElementById('media-enabled').checked") is True)
+        check('Images is on', o.eval("document.getElementById('media-enabled').checked") is True)
         wait_for(o, "document.getElementById('pic-model') && document.getElementById('pic-model').options.length > 2", 15)
         check('and the model for thumbnails is AdamCodd', o.eval("document.getElementById('pic-model').value") == 'adamcodd-vit-384', o.eval("document.getElementById('pic-model').value"))
         clean = o.eval("Object.fromEntries(['shorts', 'shortsAsVideos', 'games', 'movies', 'explore', 'more', 'banners', 'music'].map((k) => [k, document.getElementById('cl-' + k).checked]))")
@@ -3423,8 +3184,8 @@ def scenario_defaults(env):
 
 
 SCENARIOS = {'smoke': scenario_smoke, 'feed': scenario_feed, 'slider': scenario_slider, 'break': scenario_break,
-             'subtitles': scenario_subtitles, 'subtitles-masked': scenario_subtitles_masked, 'live-captions': scenario_live_captions, 'falsepos': scenario_falsepos, 'positives': scenario_positives, 'watchmeta': scenario_watchmeta, 'options': scenario_options, 'ai': scenario_ai,
-             'searchflow': scenario_searchflow, 'hoverpreview': scenario_hoverpreview, 'modelcheck': scenario_modelcheck, 'media-options': scenario_media_options, 'media-thumbnails': scenario_media_thumbnails, 'media-audio': scenario_media_audio,
+             'subtitles': scenario_subtitles, 'subtitles-masked': scenario_subtitles_masked, 'live-captions': scenario_live_captions, 'falsepos': scenario_falsepos, 'positives': scenario_positives, 'watchmeta': scenario_watchmeta, 'options': scenario_options,
+             'searchflow': scenario_searchflow, 'hoverpreview': scenario_hoverpreview, 'media-options': scenario_media_options, 'media-thumbnails': scenario_media_thumbnails,
              'cleanup': scenario_cleanup, 'popup': scenario_popup, 'comments': scenario_comments, 'site': scenario_site, 'resets': scenario_resets, 'kev': scenario_kev, 'music': scenario_music, 'pictures': scenario_pictures, 'pictures-ui': scenario_pictures_ui, 'pictures-page': scenario_pictures_page, 'defaults': scenario_defaults, 'mobile': scenario_mobile, 'comments-mobile': scenario_comments_mobile, 'break-mobile': scenario_break_mobile, 'player-mobile': scenario_player_mobile, 'pictures-mobile': lambda env: scenario_pictures_page(env, mobile=True)}
 
 if __name__ == '__main__':

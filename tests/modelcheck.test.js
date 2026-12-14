@@ -1,105 +1,36 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CAPABILITIES, statusInfo, recommend, machineRows, median, duration, estimates, gb } from '../extension/src/core/modelcheck.js';
+import { KEV_MODEL, kevStatusInfo, kevWay, recommend, machineRows, duration, gib } from '../extension/src/core/modelcheck.js';
 
-test('there are three capabilities, and only a downloadable one offers a download', () => {
-  assert.deepEqual(CAPABILITIES.map((c) => c.id), ['text', 'image', 'audio']);
-  for (const a of ['available', 'downloadable', 'downloading', 'unavailable', 'unsupported', 'error:NotAllowedError', undefined]) {
-    assert.equal(statusInfo(a, 'text').canDownload, a === 'downloadable', a);
-  }
-});
-
-test('every status has a label, a tone and a plain explanation', () => {
-  for (const a of ['available', 'downloadable', 'downloading', 'unavailable', 'unsupported', 'weird', undefined]) {
-    const s = statusInfo(a, 'image');
-    assert.ok(s.label && s.tone && s.explain, a);
-  }
-  assert.match(statusInfo('downloadable').explain, /22 GB/);
-  assert.match(statusInfo('unavailable', 'audio').explain, /graphics card/);
-  assert.doesNotMatch(statusInfo('unavailable', 'text').explain, /graphics card\.$/);
-  assert.match(statusInfo('error:NotAllowedError').explain, /NotAllowedError/);
-});
-
-test('the recommendation follows the three statuses and never offers what cannot be done', () => {
-  assert.match(recommend({})[0].text, /Press “Check”/);
-  assert.match(recommend({ text: 'unsupported' })[0].text, /no built-in model/);
-  const none = recommend({ text: 'unavailable', image: 'unavailable', audio: 'unavailable' });
-  assert.equal(none.length, 1);
-  assert.match(none[0].text, /will not run its model/);
-  const first = recommend({ text: 'downloadable', image: 'downloadable', audio: 'unavailable' }).map((r) => r.text).join(' | ');
-  assert.match(first, /Download the text model first/);
-  assert.match(first, /separate downloads/);
-  assert.match(first, /Audio analysis is not possible/);
-  const ready = recommend({ text: 'available', image: 'available', audio: 'unavailable' }).map((r) => r.text).join(' | ');
-  assert.match(ready, /Rule questions are ready/);
-  assert.match(ready, /Run the benchmark/);
-});
-
-test('machine rows only claim what a page can know', () => {
-  const rows = machineRows({ userAgent: 'Mozilla/5.0 (Macintosh) AppleWebKit/537.36 Chrome/158.0.0.0 Safari/537.36', cores: 8, memoryGB: 8, gpu: { vendor: 'apple', architecture: 'metal-3' }, quotaBytes: 5 * 1073741824 + 1000, usageBytes: 1000 });
+test('machine rows only claim what a page can know: the graphics chip and the free space of the drive', () => {
+  const rows = machineRows({ gpu: { vendor: 'apple', architecture: 'metal-3' }, quotaBytes: 5 * 1073741824 + 1000, usageBytes: 1000 });
+  assert.deepEqual(rows.map((r) => r.label), ['Graphics', 'Disk']);
   const by = Object.fromEntries(rows.map((r) => [r.label, r]));
-  assert.equal(by.Browser.value, 'Chrome 158');
-  assert.equal(by['Processor threads'].value, '8');
-  assert.equal(by.Memory.value, '8 GB or more');
-  assert.match(by.Memory.note, /cannot be confirmed/);
   assert.match(by.Graphics.value, /apple/);
-  assert.match(by.Graphics.note, /pages cannot read/);
   assert.equal(by.Disk.value, '5.0 GiB free', 'the free space of the profile drive, from the quota of an extension that has none of its own');
-  assert.match(by.Disk.note, /does not start the download of its model below 20\.0 GiB/);
-  const bare = Object.fromEntries(machineRows({ userAgent: 'x', gpu: null }).map((r) => [r.label, r]));
-  assert.match(bare.Graphics.value, /none/);
-  assert.match(bare.Graphics.note, /audio input is unavailable/);
-  assert.equal(Object.fromEntries(machineRows({ userAgent: 'Mozilla Edg/140.0 Chrome/140.0' }).map((r) => [r.label, r])).Browser.value, 'Edge 140');
+  assert.match(by.Disk.note, /where the downloaded models are kept/);
+  const bare = machineRows({ gpu: null });
+  assert.deepEqual(bare.map((r) => r.label), ['Graphics'], 'no disk row without numbers');
+  assert.match(bare[0].value, /none/);
+  assert.deepEqual(machineRows({ gpu: null, quotaBytes: 1, usageBytes: 5 }).map((r) => r.label), ['Graphics'], 'a quota below the usage is nonsense: no row');
 });
 
-test('median, duration and gb read naturally', () => {
-  assert.equal(median([3, 1, 2]), 2);
-  assert.equal(median([4, 1, 2, 3]), 2.5);
-  assert.equal(median([]), null);
+test('duration and gib read naturally', () => {
   assert.equal(duration(0.84), '0.8 s');
   assert.equal(duration(45.4), '45 s');
   assert.equal(duration(185), '3 min 05 s');
   assert.equal(duration(NaN), 'unknown');
-  assert.equal(gb(1.5 * 1073741824), '1.5 GB');
-  assert.equal(gb(60 * 1073741824), '60 GB');
-});
-
-test('estimates say whether a pre-pass over preview frames could stay ahead of playback', () => {
-  const plan = { votes: 2, pictureRules: 2, soundRules: 2, windowSeconds: 8 };
-  const fast = estimates({ image: 100, audio: 500 }, plan).join('\n');
-  assert.match(fast, /Thumbnails: 120 prompts per page \(30 cards × 2 rules × 2 prompts\), about 12 s/);
-  assert.match(fast, /3\.5-minute video \(a frame every 2 s\): 108 frames, 432 prompts, about 43 s\. Faster than playback/);
-  assert.match(fast, /Audio: 2 rules × 2 prompts take about 2\.0 s per 8 s clip\. Keeps up with playback/);
-  // at 2 s per prompt the short videos cannot be kept up with, but a one-hour video, sampled only every 10 s, still can
-  const slow = estimates({ image: 2000, audio: 3000 }, plan).join('\n');
-  assert.match(slow, /3\.5-minute video[^\n]*4\.1× slower than playback/);
-  assert.match(slow, /10-minute video[^\n]*× slower than playback/);
-  assert.match(slow, /One-hour video[^\n]*Faster than playback/);
-  assert.match(slow, /Falls behind \(1\.5× the clip length\), so clips are skipped/);
-  // at 3 s per prompt not even that
-  assert.match(estimates({ image: 3000 }, plan).join('\n'), /One-hour video[^\n]*1\.2× slower than playback/);
-  assert.deepEqual(estimates({}, plan), []);
-  assert.deepEqual(estimates({ image: 100 }, { ...plan, pictureRules: 0 }), [], 'no picture rule, nothing to estimate');
-  assert.match(estimates({ text: 1200 }, plan).join(''), /Text: about 1\.2 s/);
+  assert.equal(gib(1.5 * 1073741824), '1.5 GiB');
+  assert.equal(gib(60 * 1073741824), '60 GiB');
 });
 
 // ------------------------------------------------------------------------------------------------ the row of the local model (Kev-0.6B)
-import { KEV_MODEL, kevStatusInfo, kevWay } from '../extension/src/core/modelcheck.js';
-
 const GPU = { webgpu: true, f16: true };
 const stored = (o = {}) => ({ set: 'q4f16', complete: false, partial: false, bytesHave: 0, bytesTotal: 345740064, ...o });
 
-test('the model rows carry the name of the model: Kev first, then Chrome\'s model, and the picture and sound rows name it too', () => {
+test('the row of the local model carries its name and one line about what it does', () => {
   assert.equal(KEV_MODEL.title, 'Kev-0.6B');
   assert.match(KEV_MODEL.lede, /^Runs on this computer in any browser\. Reads titles and comments before you see them\.$/);
-  const text = CAPABILITIES.find((c) => c.id === 'text');
-  assert.equal(text.title, 'Gemini Nano (built into Chrome)');
-  assert.equal(text.download, 'Download Gemini Nano');
-  for (const id of ['image', 'audio']) {
-    const c = CAPABILITIES.find((x) => x.id === id);
-    assert.match(c.lede, /^Gemini Nano/, `${id} names its model in the line under the title`);
-    assert.match(c.title, /\(experimental\)$/, 'and keeps its capability title');
-  }
 });
 
 test('not downloaded: one button with the name and the size of the files this computer needs', () => {
@@ -179,21 +110,17 @@ test('failed: the file and the reason, Retry, and no stray words when the reason
 });
 
 test('the graphics row says what the local model will do on this computer', () => {
-  const rows = (gpu) => Object.fromEntries(machineRows({ userAgent: 'Chrome/158.0', gpu }).map((r) => [r.label, r]));
+  const rows = (gpu) => Object.fromEntries(machineRows({ gpu }).map((r) => [r.label, r]));
   assert.match(rows({ vendor: 'apple', f16: true }).Graphics.note, /Kev-0\.6B runs on the graphics chip here \(WebGPU with half precision\): 346 MB/);
   assert.match(rows({ vendor: 'x', f16: false }).Graphics.note, /WebGPU, no half precision\): 383 MB/);
   assert.match(rows(null).Graphics.note, /Kev-0\.6B runs on the processor here \(WebAssembly, slow\): 383 MB/);
-  assert.match(rows({ vendor: 'apple', f16: true }).Graphics.note, /pages cannot read/, 'what the page cannot know is still said');
 });
 
-test('the advice starts with Kev when it is known, and stays as before when it is not', () => {
+test('the advice is about Kev-0.6B alone, and empty while nothing is known about it', () => {
   assert.match(recommend({ kev: 'not-downloaded' })[0].text, /Download Kev-0\.6B first/);
   assert.match(recommend({ kev: 'downloading' })[0].text, /the download goes on/);
+  assert.match(recommend({ kev: 'checking' })[0].text, /the download goes on/);
   assert.match(recommend({ kev: 'ready' })[0].text, /Kev-0\.6B is ready/);
-  const both = recommend({ kev: 'not-downloaded', text: 'downloadable', image: 'unavailable', audio: 'unavailable' }).map((r) => r.text).join(' | ');
-  assert.match(both, /Download Kev-0\.6B first/);
-  assert.match(both, /Download the text model first/);
-  const none = recommend({ kev: 'ready', text: 'unavailable', image: 'unavailable', audio: 'unavailable' }).map((r) => r.text).join(' | ');
-  assert.match(none, /Kev-0\.6B answers alone/);
-  assert.match(recommend({})[0].text, /Press “Check”/);
+  assert.deepEqual(recommend({}), []);
+  assert.deepEqual(recommend({ kev: 'error' }), []);
 });

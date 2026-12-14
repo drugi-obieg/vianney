@@ -6,7 +6,7 @@
 It starts a headless Firefox with an empty profile and Marionette, installs the build as a temporary add-on, and checks:
   - the add-on installs (the manifest is accepted);
   - the content script starts on a page (the page is local, so the copy of the manifest that is installed matches 127.0.0.1 instead of youtube.com);
-  - the background page answers the settings page: the local model's row is drawn, Chrome's model is not offered, and the checklist for it is hidden;
+  - the background page answers the settings page: the local model's row is drawn, with its download button;
   - the local model is hosted in the background page itself (Firefox has no offscreen documents): a status request is answered by it.
 With --model it also downloads the local model (about 380 MB from Hugging Face), waits until it is stored and checked, and asks it a question through
 the background page, which is the whole path that Firefox takes (module Worker, the private file system, WebAssembly on one thread). Slow: minutes.
@@ -125,7 +125,7 @@ def main():
         row = m.wait("const a = document.querySelector('#ai-models [data-model=kev]'); return a ? a.innerText : null", 25)
         check('the settings page draws the row of the local model (the background page answered it)', row and 'Kev-0.6B' in row, (row or '')[:90].replace('\n', ' | '))
         check('... which offers the download', row and 'Download Kev-0.6B' in row)
-        check('Chrome\'s model is not offered here', m.run("return document.querySelectorAll('#ai-models [data-model]').length") == 1 and m.run("return document.getElementById('nano').hidden === true"))
+        check('it is the only model row', m.run("return document.querySelectorAll('#ai-models [data-model]').length") == 1)
         # 3. the model's host lives in the background page: ask it
         r = m.call('WebDriver:ExecuteAsyncScript', {'script': "const done = arguments[arguments.length - 1]; chrome.runtime.sendMessage({type: 'kev-status'}).then((r) => done(JSON.stringify(r)), (e) => done('ERR ' + e));", 'args': []})
         st = json.loads(r['value']) if r.get('value') and not r['value'].startswith('ERR') else None
