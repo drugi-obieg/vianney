@@ -1,10 +1,10 @@
 {
-  "version": "0.5.0",
-  "file": "vianney-content-blocker-0.5.0.zip",
+  "version": "0.6.0",
+  "file": "vianney-content-blocker-0.6.0.zip",
   "latest": "vianney-content-blocker-latest.zip",
-  "folder": "vianney-content-blocker-0.5.0",
-  "bytes": 10947094,
+  "folder": "vianney-content-blocker-0.6.0",
+  "bytes": 10947964,
   "kilobytes": 10691,
-  "sha256": "9b6f6f998da4439105e40a2fa4b117c868695aaa5182020de342a0e70881be25",
+  "sha256": "5b74bb058f9f66faadc7e33d365cd316d456521b1d36eb8822983d2257eb2fce",
   "date": "2026-12-14"
 }
