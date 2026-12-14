@@ -1,17 +1,17 @@
-// The hover preview. When the mouse rests on a thumbnail, YouTube plays a muted preview video. That <video> sits in one shared
-// element, <ytd-video-preview>, which YouTube places over the thumbnail but which is NOT inside the card. Styling the card
-// (blur, black, dim, "still being checked") therefore never reached it: hovering a blacked-out result showed the real video.
+// Hover preview. When the mouse rests on a thumbnail, YouTube plays a muted preview video in one shared element,
+// <ytd-video-preview>. YouTube places it over the thumbnail, but it is not inside the card, so styles on the card
+// (blur, black, dim, "still being checked") do not reach it.
 //
-// This finds the card under the preview, by position, and gives the preview the same look:
+// This module finds the card under the preview by position and gives the preview the same look:
 //   black  a blacked-out picture, or a picture that has not been checked yet (the hold)
 //   blur   a blurred picture
 //   dim    a dimmed card
-// and keeps a flagged preview muted (and a black one paused, so that nothing plays behind the black).
+// A flagged preview is kept muted, and a black one is paused.
 
 const PREVIEW = 'ytd-video-preview';
 const CARD_STATES = '[data-vianney-thumb], [data-vianney-pending], [data-vianney-state]';
 
-/** How a hover preview must look for a card in this state; null = leave it alone. */
+/** Returns how a hover preview looks for a card in this state: 'black', 'blur', 'dim', or null for no change. */
 export function previewLook(card) {
   if (!card) return null;
   const thumb = card.dataset.vianneyThumb;
@@ -19,7 +19,7 @@ export function previewLook(card) {
     if (thumb === 'blackout') return 'black';
     if (thumb === 'blur') return 'blur';
     if (thumb === 'dim') return 'dim';
-    return null; // revealed by the user, a label (the picture is shown), hide/blank (cannot be hovered)
+    return null; // revealed by the user, a label (the picture is shown), or hide/blank (cannot be hovered)
   }
   if (card.hasAttribute('data-vianney-pending')) return 'black';
   if (card.dataset.vianneyState === 'dim') return 'dim';
@@ -39,7 +39,7 @@ function apply(pv, look) {
   }
 }
 
-/** Looks at the preview that is showing now, and styles it according to the card below it. Exported for the tests. */
+/** Styles the preview that is showing according to the card below it. Exported for the tests. */
 export function checkPreview() {
   const pv = document.querySelector(PREVIEW);
   if (!pv) return null;
@@ -56,7 +56,7 @@ export function checkPreview() {
 }
 
 export function startPreviewGuard() {
-  // the preview appears a moment after the mouse arrives: look right away, and again as it starts
+  // the preview appears a moment after the mouse arrives: check at once, and again while it starts
   document.addEventListener('mouseover', () => {
     checkPreview();
     setTimeout(checkPreview, 60);

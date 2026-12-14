@@ -1,27 +1,37 @@
 #!/usr/bin/env bash
-# The Cloudflare side of the website: the Pages project, its custom domains and the DNS records that point the domains at it, and a check of the live site.
-# Used by .github/workflows/deploy.yml. Every command can be run again and again: it creates what is missing and changes nothing else.
+# Cloudflare side of the website: the Pages project, its custom domains, the DNS records that point the domains at
+# it, and a check of the live site. Called by .github/workflows/deploy.yml. Every command is idempotent: it creates
+# what is missing and changes nothing else.
 #
-#   tools/cloudflare-pages.sh build     check the built site (_site): the download and its checksum agree, no file is above the limit of Cloudflare Pages
-#   tools/cloudflare-pages.sh token     read what the token will have to change (Pages, the zone, its DNS records) and name the permission that is missing, before anything is changed
-#   tools/cloudflare-pages.sh project   make sure the Pages project exists (and that its production branch is the one that is deployed)
-#   tools/cloudflare-pages.sh domains   make sure every domain is a custom domain of the project and has its CNAME record, then wait until Cloudflare says "active"
-#   tools/cloudflare-pages.sh check     compare the live site, on every domain and on the project's own address, with the build in _site
+#   tools/cloudflare-pages.sh build     check the built site (_site): the download matches its checksum and no file
+#                                       exceeds the Pages limit
+#   tools/cloudflare-pages.sh token     read what the token must later change (Pages, the zone, its DNS records) and
+#                                       name a missing permission
+#   tools/cloudflare-pages.sh project   make sure the Pages project exists and its production branch is the deployed one
+#   tools/cloudflare-pages.sh domains   make sure each domain is a custom domain of the project with a CNAME record,
+#                                       then wait for "active"
+#   tools/cloudflare-pages.sh check     compare the live site (every domain and the project's own address) with the
+#                                       build in _site
 #
 # Environment
 #   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID   the secrets (project, domains)
-#   CF_PROJECT   name of the Pages project (its address is <name>.pages.dev, or what Cloudflare gives if that one is taken)
-#   CF_ZONE      the DNS zone of the domains, for example vianney.cc
-#   CF_DOMAINS   the custom domains, separated by spaces: the apex and www
-#   CF_BRANCH    the production branch of the project (default main): `wrangler pages deploy --branch=` must name it, or the deployment is only a preview
-#   CF_ZONE_ID   optional: the id of the zone, if the token may not read zones (Zone > Zone > Read)
-#   CF_API       the address of the API (default https://api.cloudflare.com/client/v4); tests/cloudflare-pages.test.js points it at a stand-in on this computer
-#   CF_SCHEME    http or https (default https) for the checks of the live site, for the same reason
-#   CF_CHECK_HOSTS   optional: the hosts that `check` looks at, instead of the domains and the project's address (the tests use it)
-#   CF_WAIT_SECONDS, CF_POLL_SECONDS   how long to wait for a domain to become active or for the live site to show the new build (default 600), and between two tries (15)
+#   CF_PROJECT   name of the Pages project (its address is <name>.pages.dev, or what Cloudflare assigns if the name
+#                is taken)
+#   CF_ZONE      DNS zone of the domains, for example vianney.cc
+#   CF_DOMAINS   custom domains separated by spaces: the apex and www
+#   CF_BRANCH    production branch of the project (default main); `wrangler pages deploy --branch=` must name it,
+#                or the deployment is only a preview
+#   CF_ZONE_ID   optional: id of the zone, for a token that may not read zones (Zone > Zone > Read)
+#   CF_API       API address (default https://api.cloudflare.com/client/v4); tests/cloudflare-pages.test.js points
+#                it at a local stand-in
+#   CF_SCHEME    http or https (default https) for the live-site checks; the tests set it too
+#   CF_CHECK_HOSTS   optional: hosts that `check` examines instead of the domains and the project's address
+#                    (used by the tests)
+#   CF_WAIT_SECONDS, CF_POLL_SECONDS   how long to wait for a domain to become active or for the live site to show
+#                the new build (default 600), and the pause between two tries (default 15)
 #   SITE_DIR     the built site (default _site)
 #
-# What is printed is kept to what is needed: the answers of the API name the account, and the log of a public repository is public.
+# Output is kept minimal: API answers name the account, and the log of a public repository is public.
 set -euo pipefail
 
 API="${CF_API:-https://api.cloudflare.com/client/v4}"
@@ -49,7 +59,7 @@ sha256() {
 
 size_of() { wc -c < "$1" | tr -d ' '; }
 
-# call METHOD PATH [JSON]: the answer goes to the file $BODY, the HTTP status to $CODE
+# call METHOD PATH [JSON]: writes the response body to the file $BODY and the HTTP status to $CODE
 call() {
   local method="$1" path="$2" data="${3:-}"
   local args=(-sS -o "$BODY" -w '%{http_code}' -X "$method" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json')
@@ -57,7 +67,7 @@ call() {
   CODE="$(curl "${args[@]}" "$API$path")" || die "no answer from the Cloudflare API ($method ${path%%\?*})"
 }
 
-# must WHAT: stop unless the last call went through; says what Cloudflare answered (code and message only)
+# must WHAT: stops unless the last call succeeded; reports only the error codes and messages of the response
 must() {
   if [ "$CODE" -ge 200 ] && [ "$CODE" -lt 300 ] && jq -e '.success == true' "$BODY" >/dev/null 2>&1; then return 0; fi
   die "$1 failed (HTTP $CODE): $(jq -r '[.errors[]? | "\(.code): \(.message)"] | join("; ")' "$BODY" 2>/dev/null || true)"
@@ -69,7 +79,7 @@ need_cloudflare() {
   PAGES="/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$CF_PROJECT"
 }
 
-# ---- build ------------------------------------------------------------------------------------------------------------------------------------------
+# ---- build ---------------------------------------------------------------------------------------------------
 
 build() {
   [ -f "$SITE/index.html" ] || die "$SITE/index.html is missing: the site was not built"
@@ -94,11 +104,11 @@ build() {
   echo "the site: $count files, download $file ($bytes bytes, SHA-256 matches)"
 }
 
-# ---- token ------------------------------------------------------------------------------------------------------------------------------------------
+# ---- token ---------------------------------------------------------------------------------------------------
 
-# A read of everything that the token will have to change, before anything is changed. A token with the wrong permissions is the likeliest mistake (DNS Settings and DNS Views,
-# which are for internal DNS, look like the DNS permission that is meant), and it should be named here, not found out after the site was uploaded.
-# A read cannot tell Edit from Read: a token that can only read is stopped by the first write, with the message of that step.
+# Reads everything the token must later change, so that a missing permission is named before the site is uploaded.
+# The DNS Settings and DNS Views permissions (internal DNS) are easily mistaken for the DNS permission needed.
+# A read cannot tell Edit from Read: a read-only token fails at the first write, with the message of that step.
 token() {
   need_cloudflare
   call GET "/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects?per_page=1"
@@ -110,7 +120,7 @@ token() {
   echo "the token reaches the Pages projects of the account and the DNS records of $CF_ZONE"
 }
 
-# ---- project ----------------------------------------------------------------------------------------------------------------------------------------
+# ---- project -------------------------------------------------------------------------------------------------
 
 project() {
   need_cloudflare
@@ -128,9 +138,9 @@ project() {
   echo "the Pages project $CF_PROJECT exists (production branch $BRANCH)"
 }
 
-# ---- domains ----------------------------------------------------------------------------------------------------------------------------------------
+# ---- domains -------------------------------------------------------------------------------------------------
 
-# the address of the project: <name>.pages.dev, or what Cloudflare gave it
+# Prints the address of the project: <name>.pages.dev, or the one Cloudflare assigned.
 target() {
   call GET "$PAGES"
   must "reading the Pages project $CF_PROJECT"
@@ -230,9 +240,9 @@ domains() {
   wait_active
 }
 
-# ---- check ------------------------------------------------------------------------------------------------------------------------------------------
+# ---- check ---------------------------------------------------------------------------------------------------
 
-# check_host HOST: the live site on HOST is the build in $SITE; says what differs (returns 1)
+# check_host HOST: succeeds if the live site on HOST is the build in $SITE; otherwise prints what differs and returns 1
 check_host() {
   local host="$1" base="$SCHEME://$1" want got zip
   curl -fsS -o /dev/null --max-time 30 "$base/" 2>"$TMP/err" || { echo "$host: the home page does not answer ($(head -c 200 "$TMP/err"))"; return 1; }

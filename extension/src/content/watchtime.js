@@ -1,5 +1,5 @@
-// Counts the seconds a video is actually playing on this tab and reports them in batches.
-// Watch time is kept by the service worker (summed over all tabs) and never leaves the machine.
+// Counts the seconds a video is playing on this tab and reports them in batches.
+// The service worker sums the watch time over all tabs; it stays on the machine.
 
 const SEND_EVERY_SECONDS = 15;
 
@@ -18,7 +18,7 @@ export function startWatchTimeTracking(send) {
 
   const poll = () => {
     const now = performance.now();
-    const dt = Math.min(2.5, (now - last) / 1000); // a throttled background tab must not inflate the count
+    const dt = Math.min(2.5, (now - last) / 1000); // caps the step so that a throttled background tab does not inflate the count
     last = now;
     const v = document.querySelector('video');
     const playing = !!v && !v.paused && !v.ended && v.readyState >= 2 && v.currentTime > 0;

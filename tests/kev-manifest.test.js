@@ -69,7 +69,7 @@ test('the vendor README is generated from the pins', () => {
   assert.ok(text.includes(PINS.transformers.integrity));
 });
 
-// a minimal tar (ustar) archive, built by hand: two files and a directory
+// Builds a minimal ustar archive from `entries` (files and directories).
 function tar(entries) {
   const blocks = [];
   for (const e of entries) {

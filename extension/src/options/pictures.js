@@ -1,7 +1,8 @@
-// The picture models on the settings page (pane "Images"): the switcher between the small classifiers, one row for each classifier
-// (download, pause, cancel, delete), and "What each model did": how many thumbnails it looked at, how many it would flag at the level of the rule now, how many the
-// owner marked as false alarms (the button "This was wrong" of the Activity page), and how long it takes. What each row says is core/picinfo.js's business; this
-// file draws it and sends the buttons' messages to the service worker.
+// Picture-model section of the settings page (pane "Images"): a model selector, one row per classifier (download, pause,
+// cancel, delete) and the statistics "What each model did". The statistics count the thumbnails each model looked at, the
+// thumbnails it would flag at the current rule level, the thumbnails marked as false alarms ("This was wrong" in the
+// Activity pane) and the time it takes.
+// The text of each row comes from core/picinfo.js; this file draws it and sends the button messages to the service worker.
 import { PIC_MODELS, PIC_HOST_PERMISSIONS, picModel, modelSetting, chooseSet } from '../core/picmodels.js';
 import { picStatusInfo, picStatsLines } from '../core/picinfo.js';
 import { flagAtFor } from '../core/sensitivity.js';
@@ -27,7 +28,7 @@ export function createPictures({ $, h, help, getSettings, update, getPack }) {
     if (r2 && r2.stats) ui.stats = r2.stats;
   }
 
-  /** Is a download of another model running (only one at a time)? */
+  /** Returns the id of another model that is being downloaded (one download at a time), or null. */
   const busyWith = (id) => {
     const job = ui.status && ui.status.job;
     return job && job.model && job.model !== id && (job.phase === 'downloading' || job.phase === 'checking') ? job.model : null;
@@ -40,7 +41,7 @@ export function createPictures({ $, h, help, getSettings, update, getPack }) {
     return picStatusInfo({ model, gpu: ui.gpu, stored, job, runtime: st.runtime, selected: modelSetting(getSettings()) === model.id, confirmDelete: !!ui.confirm[model.id], note: ui.notes[model.id] || '', unsupported: ui.unsupported, busyWith: busyWith(model.id) });
   };
 
-  // ---------------------------------------------------------------- the switcher
+  // ---------------------------------------------------------------- model selector
   function paintSelect() {
     const sel = $('pic-model');
     if (!sel) return;
@@ -60,9 +61,9 @@ export function createPictures({ $, h, help, getSettings, update, getPack }) {
     }
   }
 
-  // ---------------------------------------------------------------- one row for each classifier
+  // ---------------------------------------------------------------- one row per classifier
   async function download(model) {
-    // Chrome grants a permission only in answer to a click: this request is the first thing that happens, before anything is awaited (as for Kev-0.6B).
+    // Chrome grants a permission request only during a user gesture, so it is issued before any await (as for Kev-0.6B).
     const asked = chrome.permissions.request({ origins: [...PIC_HOST_PERMISSIONS] });
     ui.notes[model.id] = '';
     let granted = false;
@@ -96,7 +97,10 @@ export function createPictures({ $, h, help, getSettings, update, getPack }) {
     await refresh();
   }
 
-  /** The rows are drawn once for each state; while a download runs only the bar and the numbers change, so that a click never lands on a button that was just replaced. */
+  /**
+   * Draws the rows. A row is rebuilt only when its state changes; during a download only the bar and its text are
+   * updated, so a click never lands on a button that was just replaced.
+   */
   function paintModels(force = false) {
     const box = $('pic-models');
     if (!box) return;
@@ -130,7 +134,7 @@ export function createPictures({ $, h, help, getSettings, update, getPack }) {
     paintSelect();
   }
 
-  // ---------------------------------------------------------------- what each model did
+  // ---------------------------------------------------------------- statistics ("What each model did")
   function levelsOf() {
     const s = getSettings();
     const levels = {};
@@ -171,8 +175,11 @@ export function createPictures({ $, h, help, getSettings, update, getPack }) {
     paintStats();
   }
 
-  // ---------------------------------------------------------------- "Test a file", for a classifier
-  /** Downscaled to at most 768 pixels on the long side: the models look at 224 to 384, and a photo from a phone is megabytes. */
+  // ---------------------------------------------------------------- "Test a file"
+  /**
+   * Returns the file as base64 JPEG, downscaled to at most 768 pixels on the long side
+   * (the models take 224 to 384 pixels; phone photos are several MB).
+   */
   async function jpegOf(file) {
     const bmp = await createImageBitmap(file);
     const k = Math.min(1, 768 / Math.max(bmp.width, bmp.height));
@@ -186,7 +193,7 @@ export function createPictures({ $, h, help, getSettings, update, getPack }) {
     return btoa(bin);
   }
 
-  /** Show a picture file to the chosen classifier. Returns lines for the result box. */
+  /** Scores a picture file with the selected classifier and returns the lines for the result box. */
   async function testFile(file) {
     const model = picModel(modelSetting(getSettings()));
     const r = await send('pic-test', { model: model.id, image: await jpegOf(file) });
@@ -202,7 +209,7 @@ export function createPictures({ $, h, help, getSettings, update, getPack }) {
     ));
   }
 
-  // ---------------------------------------------------------------- start
+  // ---------------------------------------------------------------- setup
   function bind() {
     const sel = $('pic-model');
     if (!sel) return;

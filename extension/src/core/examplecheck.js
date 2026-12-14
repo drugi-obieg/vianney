@@ -1,18 +1,22 @@
-// "Check on the rule examples": does the local model (Kev-0.6B) work together with the word lists and the spared titles?
+// Check on the rule examples: measures how the local model (Kev-0.6B) works together with the word lists
+// and the spared titles.
 //
-// Every text rule that has a question carries lines the rule's author wrote: `example:` (a title the rule should catch) and `spared:` (a title
-// that looks similar and must be left alone). This module runs each line through the REAL engine twice, once with the word lists alone and
-// once with the models behind the engine (in the settings page: the layered models of the service worker), and counts, per rule, how many
-// examples are flagged and how many spared lines are flagged by mistake. The lines are the author's illustrations, not a labelled test set:
-// the counts show whether the models help the rule on its own examples, nothing more.
+// Every text rule with a question carries `example:` lines (a title the rule should catch) and `spared:` lines
+// (a similar title that must be left alone). Each line runs through the real engine twice: once with the word
+// lists alone, once with the models behind the engine (on the settings page, the layered models of the service worker).
+// Per rule the check counts the examples flagged and the spared lines flagged by mistake.
+// The lines are the rule author's illustrations, not a labeled test set, so the counts show only whether the models
+// help a rule on its own examples.
 //
-// The models can change the verdict of the word lists in both directions: they can ADD a flag (a cue below the rule's level that the model confirms) and,
-// for a rule with `confirm: model`, TAKE ONE AWAY (a clear "no" overrules a strong hit). So four things are counted apart: examples the models added (good),
-// spared lines the models cleared (good), examples the models cleared (bad) and spared lines the models added (bad).
-// Each line is judged with ITSELF left out of the examples that the engine shows the model beside its question (`leaveOut`): a model must not be handed its
-// own answer.
+// The models can change the verdict of the word lists in both directions: they can add a flag (a cue below
+// the rule's level that the model confirms) and, for a rule with `confirm: model`, remove one (a clear "no"
+// overrules a strong hit).
+// The four resulting counts are kept apart (see summarizeRule).
+// Each line is judged with itself left out of the examples shown to the model beside its question (`leaveOut`),
+// so the model never receives its own answer.
 //
-// Pure: the models are reached through the `ask` function that the caller passes in, so the counting is tested in Node with a stand-in model.
+// Pure: the models are reached through the `ask` function the caller passes in,
+// so the counting is tested in Node with a stand-in model.
 import { Engine } from './engine.js';
 import { splitLine } from './rules.js';
 import { t, tn } from '../shared/i18n.js';
@@ -20,12 +24,12 @@ import { t, tn } from '../shared/i18n.js';
 export const MODEL_NAMES = { kev: 'Kev-0.6B' };
 const SURFACES = ['feed-card', 'related', 'watch-meta', 'comment', 'subtitles'];
 
-/** The surface whose text the check builds from a line: a feed card (title and channel) wherever the rule reads cards. */
+/** Surface whose text the check builds from a line: the first of SURFACES the rule reads, or null when none. */
 export function surfaceOf(rule) {
   return SURFACES.find((s) => rule.where.includes(s)) || null;
 }
 
-/** The rules that the check can run: text rules with a question. Rules for pictures are not judged from a title. */
+/** Rules the check can run: text rules with a question. Picture rules are skipped, since a title is not a picture. */
 export function checkableRules(rules) {
   return rules.filter((r) => r.asks.length > 0 && surfaceOf(r) && !r.where.includes('thumbnail'));
 }
@@ -37,7 +41,10 @@ export function countLines(rules) {
 const label = (via) => String(via || '').split('+').map((v) => MODEL_NAMES[v] || v).join(' + ');
 const pct = (p) => (typeof p === 'number' ? p.toFixed(2) : '-');
 
-/** A backend for the engine that remembers what each model said, so that the result can show it. `ask({kind, question, levels, text})` -> {p, via?, steps?, error?} */
+/**
+ * Backend for the engine that records what each model said, so the result can show it.
+ * `ask({kind, question, levels, text})` -> {p, via?, steps?, error?}
+ */
 export function recordingBackend(ask) {
   const calls = [];
   const run = async (msg) => {
@@ -50,13 +57,14 @@ export function recordingBackend(ask) {
 }
 
 /**
- * Judge every line of one rule.
+ * Judges every line of one rule.
  * @param {{rule: object, rules: object[], lexicons: object, settings?: object, ask: Function, onLine?: Function, signal?: AbortSignal}} o
  * @returns {Promise<{id: string, name: string, flagAt: number, lines: object[]}>}
  */
 export async function checkRule({ rule, rules, lexicons, settings = {}, ask, onLine = () => {}, signal }) {
   const surface = surfaceOf(rule);
-  const mine = { ...settings, ruleEnabled: { ...(settings.ruleEnabled || {}), [rule.id]: true } };   // a rule that is switched off can still be tried
+  // a rule that is switched off is checked anyway
+  const mine = { ...settings, ruleEnabled: { ...(settings.ruleEnabled || {}), [rule.id]: true } };
   const alone = new Engine({ rules, lexicons, settings: mine, backend: null });
   const backend = recordingBackend(ask);
   const withModels = new Engine({ rules, lexicons, settings: mine, backend });
@@ -85,7 +93,7 @@ export async function checkRule({ rule, rules, lexicons, settings = {}, ask, onL
 }
 
 /**
- * Run the check for every checkable rule, one after the other.
+ * Runs the check for every checkable rule, one after the other.
  * @param {{rules: object[], lexicons: object, settings?: object, ask: Function, onProgress?: (p: {done: number, total: number, rule: string}) => void, signal?: AbortSignal, only?: string[]}} o
  * @returns {Promise<{results: object[], stopped: boolean}>}
  */
@@ -106,9 +114,11 @@ export async function runCheck({ rules, lexicons, settings = {}, ask, onProgress
 }
 
 /**
- * Counts for one rule. What the models changed, in both directions:
- *   gained   examples the models flagged that the words did not (good)      cleared  spared lines the words flagged that the models cleared (good)
- *   lost     examples the words flagged that the models cleared (bad)       added    spared lines the models flagged that the words did not (bad)
+ * Counts for one rule, showing what the models changed in both directions:
+ * - gained: examples the models flagged that the words did not (good)
+ * - cleared: spared lines the words flagged that the models cleared (good)
+ * - lost: examples the words flagged that the models cleared (bad)
+ * - added: spared lines the models flagged that the words did not (bad)
  */
 export function summarizeRule(r) {
   const ex = r.lines.filter((l) => l.kind === 'example');
@@ -135,22 +145,23 @@ export function summarize(results) {
   return { rules, totals: Object.fromEntries(keys.map((k) => [k, sum(k)])) };
 }
 
-/** Which models answered anywhere in the results, by name: ['Kev-0.6B']. */
+/** Names of the models that answered anywhere in the results, e.g. ['Kev-0.6B']. */
 export function modelsSeen(results) {
   const seen = new Set();
   for (const r of results) for (const l of r.lines) for (const a of l.answers) for (const s of a.steps || []) if (s.p !== null) seen.add(s.model);
   return [...seen].map((m) => MODEL_NAMES[m] || m);
 }
 
-/** One line of the report: what the words said, what the models said, and the verdict. It is finished text, in the language that is set. */
+/** One line of the report: what the words said, what the models said, and the verdict. Returns text in the language that is set. */
 export function describeLine(l) {
   const parts = [l.flaggedByWords ? t('words {p} (flags)', { p: pct(l.pWords) }) : t('words {p}', { p: pct(l.pWords) })];
   const answered = l.asked && (l.via === 'model' || l.via === 'lexicon+model');
   if (answered) {
     const steps = l.answers.flatMap((a) => (a.steps || []).filter((s) => s.p !== null).map((s) => `${MODEL_NAMES[s.model] || s.model} ${pct(s.p)}`));
     parts.push(steps.length ? t('models {p} ({steps})', { p: pct(l.pModels), steps: steps.join(', ') }) : t('models {p}', { p: pct(l.pModels) }));
-  } else if (l.asked || l.modelError) {                 // asked, and nobody could answer: the verdict stays with the words
-    const failed = l.answers.flatMap((a) => (a.steps || []).filter((s) => s.p === null && s.error).map((s) => `${MODEL_NAMES[s.model] || s.model}: ${s.error}`));   // the error texts come from the models: technical, left as they are
+  } else if (l.asked || l.modelError) {                 // asked, but no model could answer: the verdict stays with the words
+    // the error texts come from the models and are not translated
+    const failed = l.answers.flatMap((a) => (a.steps || []).filter((s) => s.p === null && s.error).map((s) => `${MODEL_NAMES[s.model] || s.model}: ${s.error}`));
     parts.push(t('models could not answer ({why})', { why: failed.length ? failed.join('; ') : l.modelError || t('no answer') }));
   } else parts.push(t('models not asked'));
   parts.push(l.flagged ? t('flagged') : t('not flagged'));
@@ -161,8 +172,8 @@ export function describeLine(l) {
 }
 
 /**
- * What the models changed for one rule (or all), in words; says so when they changed nothing. `who` is the subject of the sentence: "The models" (in the language that is set)
- * when there is none, or the name of a model.
+ * Describes in words what the models changed for one rule (or for all); when no verdict changed, the sentence says so.
+ * `who` is the subject of the sentence: the name of a model, or "The models" (in the language that is set) when omitted.
  */
 export function describeChanges(s, who) {
   const out = [];
@@ -174,17 +185,18 @@ export function describeChanges(s, who) {
   return out.length ? t('{who} {changes}.', { who: subject, changes: out.join(', ') }) : t('{who} changed nothing.', { who: subject });
 }
 
-/** The heading line of a rule: "God's name in vain: examples flagged 1 of 2 by words, 2 of 2 with the models; spared lines flagged 0 of 2 by words, 0 of 2 with the models. The models flagged 1 example that the words missed (good)." */
+/** Heading line of a rule, e.g. "God's name in vain: examples flagged 1 of 2 by words, 2 of 2 with the models; spared lines ...". */
 export function describeRule(s) {
   return t('{name}: examples flagged {exWords} of {examples} by words, {ex} of {examples} with the models; spared lines flagged {spWords} of {spared} by words, {sp} of {spared} with the models. {changes}', {
-    name: t(s.name), // i18n-dynamic: the name of a rule (rules/*.rules)
+    name: t(s.name), // i18n-dynamic: rule names come from rules/*.rules
     exWords: s.exFlaggedWords, ex: s.exFlagged, examples: s.examples, spWords: s.spFlaggedWords, sp: s.spFlagged, spared: s.spared, changes: describeChanges(s),
   });
 }
 
 export function describeTotals(totals, names = []) {
   const who = names.length ? names.reduce((a, b) => t('{a} and {b}', { a, b })) : t('the models');
-  const plur = names.length !== 1;                      // "Kev-0.6B was asked ... it added", but "the models were asked ... they added"
+  // one named model: "Kev-0.6B was asked"; several or none: "the models were asked"
+  const plur = names.length !== 1;
   const cap = names.length ? who[0].toUpperCase() + who.slice(1) : t('The models');
   const asked = { who: cap, n: totals.asked, total: totals.examples + totals.spared };
   return [

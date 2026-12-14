@@ -1,13 +1,13 @@
-// Check extension/src/ai/kev-manifest.js against Hugging Face: node tools/check-kev-manifest.mjs [--full]
+// Checks extension/src/ai/kev-manifest.js against Hugging Face: node tools/check-kev-manifest.mjs [--full]
 //
-// What it does (all read-only, nothing is written):
-//  1. asks the API for the pinned commit (not `main`) and compares the size of every pinned file with the API's size, and the SHA-256 of
-//     the large files with the API's `lfs.sha256`;
-//  2. downloads the files that are not stored with Git LFS (the API gives a Git blob id only: it is checked, and the SHA-256 is computed here)
-//     and compares size and SHA-256 with the manifest;
-//  3. asks for the first 16 bytes of each file with a `Range` header, following the redirect, and expects `206` and a `Content-Range` with the
-//     pinned total size (this is what a resumed download relies on);
-//  4. with --full it also streams the large files and computes their SHA-256 (about 710 MB for both sets, nothing is kept).
+// Read-only. The steps:
+//  1. Fetches the pinned commit (not `main`) from the API; compares the size of every pinned file with the API's
+//     size and the SHA-256 of the large files with the API's `lfs.sha256`.
+//  2. Downloads the files not stored with Git LFS (the API gives only a Git blob id, which is checked; the SHA-256
+//     is computed here) and compares size and SHA-256 with the manifest.
+//  3. Requests the first 16 bytes of each file with a `Range` header, following the redirect, and expects `206`
+//     and a `Content-Range` with the pinned total size (a resumed download relies on this).
+//  4. With --full, streams the large files and computes their SHA-256 (about 710 MB for both sets; nothing is kept).
 // It also compares the delimiter ids and limits in the manifest with the `kev` section of the pinned config.json.
 // Exit status 1 when anything differs.
 import { createHash } from 'node:crypto';
@@ -46,7 +46,7 @@ for (const f of everyFile) {
   if (s.lfs) check(s.lfs.sha256 === f.sha256, `${f.path}: SHA-256 equals the API's lfs.sha256`);
 }
 
-// the small files: download, compare, and check the Git blob id
+// Small files: download, compare, and check the Git blob id
 for (const f of everyFile.filter((x) => !(siblings.get(x.path) || {}).lfs)) {
   const buf = Buffer.from(await (await fetch(downloadUrl(f.path))).arrayBuffer());
   check(buf.length === f.size, `${f.path}: downloaded ${buf.length} bytes`);
@@ -64,7 +64,7 @@ for (const f of everyFile.filter((x) => !(siblings.get(x.path) || {}).lfs)) {
   }
 }
 
-// Range: the first 16 bytes of every file, through the redirect
+// Range request for the first 16 bytes of every file, through the redirect
 for (const f of everyFile) {
   const res = await fetch(downloadUrl(f.path), { headers: { Range: 'bytes=0-15' }, redirect: 'follow' });
   const buf = Buffer.from(await res.arrayBuffer());

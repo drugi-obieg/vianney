@@ -1,20 +1,22 @@
 /*!
- * Test + demo harness for stage.js / layers.json.
+ * Test and demo harness for stage.js and layers.json.
  *
- * Open stage-test.html over http (the page fetches layers.json), e.g. `python3 -m http.server` in the repository root.
+ * Open stage-test.html over http (the page fetches layers.json), for example with `python3 -m http.server` in the
+ * repository root.
  *
- * Host mode (default): a grid of live stages in containers of many sizes (phone ... 32:9 ultrawide, 4K), shown scaled down, with
- * controls for month, zoom and lift mode. On load (and on "Run tests") it checks, for all 12 months x all sizes, that
- *   - the plate always fills the whole container (object-fit: cover semantics, 16:9 preserved, not larger than needed),
- *   - the CSS geometry equals the JS model, every image decoded at its manifest size,
- *   - every character layer sits exactly on its pixels of the plate and the front stage coincides with the back stage,
- *   - the focus point stays visible, stacking is back < page content < front, the stages never intercept pointer events,
- * and then that it follows live resizes and zoom proportionally, and that every lift mode lifts the expected layers.
+ * Host mode (default) shows a grid of live stages in containers of many sizes (phone to 32:9 ultrawide and 4K), scaled
+ * down, with controls for month, zoom and lift mode. On load and on "Run tests" it checks for all 12 months and all sizes
+ * that:
+ * - the plate always fills the whole container (object-fit: cover semantics, 16:9 preserved, not larger than needed),
+ * - the CSS geometry equals the JS model and every image is decoded at its manifest size,
+ * - every character layer sits exactly on its pixels of the plate and the front stage coincides with the back stage,
+ * - the focus point stays visible, stacking is back < page content < front, and the stages never intercept pointer events.
+ * It then checks that the stage follows live resizes and zoom proportionally and that every lift mode lifts the expected layers.
  *
- * Embed mode (?embed=1&month=11&zoom=1&lift=all&mock=1&page=ff00ff&mockbg=ff00ff): one full-window fixed stage plus a mock
- * 800 px content window; used for screenshot tests and to look at one month at real size.
+ * Embed mode (?embed=1&month=11&zoom=1&lift=all&mock=1&page=ff00ff&mockbg=ff00ff) shows one full-window fixed stage plus
+ * a mock 800 px content window. It is used for screenshot tests and to look at one month at real size.
  *
- * Results: #summary, #results, window.__stageTest = { done, verdict, total, passed, failed, failures, groups }.
+ * Results: #summary, #results and window.__stageTest = { done, verdict, total, passed, failed, failures, groups }.
  */
 (function () {
   'use strict';
@@ -66,7 +68,7 @@
     MONTH_NAMES.forEach(function (n, i) { monthSel.add(new Option((i + 1) + ' ' + n, i + 1)); });
     monthSel.value = String(new Date().getMonth() + 1);
 
-    // waits are counted in animation frames (ResizeObserver needs rendering), with a 60 ms timer fallback for throttled tabs
+    // Waits are counted in animation frames (ResizeObserver needs rendering), with a 60 ms timer fallback for throttled tabs.
     function tick() {
       return new Promise(function (resolve) {
         var done = false; function fin() { if (!done) { done = true; resolve(); } }
@@ -125,8 +127,9 @@
     }
     function settle(d) { return d.stage.ready.then(function () { return frames(2); }); }
 
-    // The stage follows a container resize by itself (ResizeObserver). Headless / background tabs may not deliver observer
-    // callbacks, so after a short wait the window 'resize' event (the library's second trigger) is dispatched; the path used is reported.
+    // The stage follows a container resize by itself (ResizeObserver). Headless and background tabs may not deliver observer
+    // callbacks, so after a short wait the window 'resize' event (the library's second trigger) is dispatched.
+    // The path that was used is reported in the summary.
     var resizePaths = { observer: 0, 'window resize event': 0 };
     function followResize(d, w, h) {
       var done = function () { return d.stage.frame.vw === w && d.stage.frame.vh === h; };
@@ -222,7 +225,7 @@
         });
       });
 
-      // 3. zoom ("slightly resizable"): still covers, still registered
+      // 3. zoom: the plate still covers the container and the layers stay aligned
       [1.1, 1.25, 1.5].forEach(function (z) {
         chain = chain.then(function () {
           status('zoom ' + z);
@@ -233,7 +236,8 @@
         });
       });
 
-      // 4. lift modes (expected values are recomputed here from the measured boxes, not taken from the library); a month with layers is needed
+      // 4. lift modes. Expected values are recomputed from the measured boxes, not taken from the library.
+      // The month must have layers.
       var liftMonth = (manifest.months.filter(function (m) { return m.layers.length >= 2; })[0] || monthData(startMonth)).month;
       ['all', 'none', 'manifest', 'overlap'].forEach(function (mode) {
         chain = chain.then(function () {
@@ -322,6 +326,6 @@
       .catch(function (e) { $('summary').textContent = 'Cannot run: ' + e + ' (open this page over http, not file://, so layers.json can be fetched).'; $('summary').className = 'fail'; });
   }
 
-  // everything above is defined: start
+  // start the selected mode
   if (params.get('embed')) { runEmbed(); } else { runHost(); }
 }());

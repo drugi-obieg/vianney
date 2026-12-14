@@ -1,10 +1,9 @@
-// Zip the extension folder: dist/vianney-content-blocker-<version>.zip
+// Zips the extension folder to dist/vianney-content-blocker-<version>.zip.
 //
-// The files of the extension sit at the ROOT of the zip (manifest.json is an entry named exactly "manifest.json").
-// That is what Chrome requires when someone drops the zip onto chrome://extensions: its zip installer unzips only an
-// entry called "manifest.json" first, and answers "Could not unzip extension for install." when there is none (as
-// happens when everything is inside a wrapper folder). Release 0.2.0 had a wrapper folder and failed that way.
-// Unzipping with Finder or Windows Explorer still gives one folder, named after the zip; on Linux use `unzip -d <folder>`.
+// The extension's files sit at the root of the zip: manifest.json is an entry named exactly "manifest.json".
+// Chrome's zip installer (dropping the zip on chrome://extensions) reads that entry first and fails with
+// "Could not unzip extension for install." when the files are inside a wrapper folder.
+// Finder and Windows Explorer still extract to one folder named after the zip; on Linux use `unzip -d <folder>`.
 //
 // Needs the `zip` and `unzip` commands (present on macOS and most Linux systems). Run: npm run pack
 import { execFileSync } from 'node:child_process';
@@ -18,7 +17,7 @@ export function zipEntries(zipPath) {
   return execFileSync('unzip', ['-Z1', zipPath], { encoding: 'utf8' }).split('\n').filter(Boolean);
 }
 
-/** What Chrome's zip installer needs: an entry named exactly "manifest.json", and nothing wrapped in a folder. */
+/** Throws unless the zip has an entry named exactly "manifest.json" and is not wrapped in a folder (Chrome requires both). */
 export function checkZipLayout(entries) {
   if (!entries.includes('manifest.json')) throw new Error('the zip has no entry named manifest.json at its root (Chrome would say "Could not unzip extension for install.")');
   const top = new Set(entries.map((e) => e.split('/')[0]));
@@ -34,7 +33,7 @@ export function pack() {
   rmSync(out, { force: true });
   mkdirSync(stage, { recursive: true });
   cpSync(resolve(root, 'extension'), stage, { recursive: true, filter: (p) => !p.endsWith('.DS_Store') });
-  execFileSync('zip', ['-r', '-q', '-X', out, '.'], { cwd: stage, stdio: 'inherit' }); // the contents, not the folder
+  execFileSync('zip', ['-r', '-q', '-X', out, '.'], { cwd: stage, stdio: 'inherit' }); // zips the contents of the stage folder, not the folder itself
   rmSync(stage, { recursive: true, force: true });
   checkZipLayout(zipEntries(out));
   return { out, name, version: manifest.version };

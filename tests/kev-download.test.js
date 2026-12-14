@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DownloadError, Meter, badContentRange, downloadFile, downloadSet, parseContentRange } from '../extension/src/ai/kev-download.js';
 
-// ------------------------------------------------------------------------------------------------ a file in memory
+// In-memory sink used in place of an OPFS file.
 class MemorySink {
   constructor(bytes = 0) { this.data = new Uint8Array(bytes); this.len = 0; this.flushes = 0; }
   size() { return this.len; }
@@ -31,7 +31,7 @@ const FILES = {
 };
 const pin = (path) => ({ path, size: FILES[path].size, sha256: FILES[path].sha256 });
 
-// ------------------------------------------------------------------------------------------------ the real mirror, as a child process
+// tools/kev-mirror.mjs runs as a child process; faults are set over HTTP (/__fault, /__clear, /__log).
 let dir; let child; let base;
 const fault = (body) => fetch(`${base}/__fault`, { method: 'POST', body: JSON.stringify(body) });
 const clear = () => fetch(`${base}/__clear`, { method: 'POST' });
@@ -51,7 +51,7 @@ after(() => { if (child) child.kill(); if (dir) rmSync(dir, { recursive: true, f
 const noWait = { sleep: async () => {}, retryDelayMs: 0 };
 const run = (path, sink, extra = {}) => downloadFile({ file: pin(path), url: `${base}/${path}`, sink, ...noWait, ...extra });
 
-// ------------------------------------------------------------------------------------------------ small pure pieces
+// Pure helpers.
 test('Content-Range is read, and only an answer that continues exactly where we stand is accepted', () => {
   assert.deepEqual(parseContentRange('bytes 100-199/1000'), { start: 100, end: 199, total: 1000 });
   assert.deepEqual(parseContentRange('bytes */1000'), { start: null, end: null, total: 1000 });
@@ -74,7 +74,7 @@ test('the speed meter averages over the last seconds', () => {
   assert.equal(m.speed(), 100_000, 'the old, fast part is forgotten');
 });
 
-// ------------------------------------------------------------------------------------------------ a file against the real mirror
+// One file against the mirror.
 test('a download from scratch follows the redirect, and the file equals the original', async () => {
   await clear();
   const sink = new MemorySink();
@@ -166,7 +166,8 @@ test('a connection that keeps dying stops after the retries, and the next call r
   await clear();
   await fault({ path: 'onnx/big.onnx_data', cutAfter: 400_000, times: 100 });
   const sink = new MemorySink();
-  // every attempt delivers 400,000 bytes, so each one makes progress and the limit for failures in a row is not reached until the file is complete
+  // Every attempt delivers 400,000 bytes, so each one makes progress and the limit on failures in a row
+  // is not reached before the file is complete.
   const r = await run('onnx/big.onnx_data', sink, { retries: 1 });
   assert.ok(Buffer.from(sink.bytes()).equals(BIG));
   assert.ok(r.requests >= 8);
@@ -209,7 +210,7 @@ test('a file on disk that is longer than the pin is thrown away, not trusted', a
   assert.ok(Buffer.from(sink.bytes()).equals(SMALL));
 });
 
-// ------------------------------------------------------------------------------------------------ answers that the real mirror does not give
+// Responses the mirror cannot produce, injected through `fetchFn`.
 const answer = (status, headers, data) => async () => new Response(data, { status, headers });
 
 test('a server that ignores the Range header: the file starts again from byte 0', async () => {
@@ -253,7 +254,7 @@ test('the sink is flushed now and then, and at the end', async () => {
   assert.ok(sink.flushes >= 3, `${sink.flushes} flushes`);
 });
 
-// ------------------------------------------------------------------------------------------------ a set of files
+// Sets of files.
 test('a set: files in order, progress over all of them, recorded as verified, and a second run does nothing', async () => {
   await clear();
   const files = [pin('small.json'), pin('onnx/big.onnx_data')];
@@ -283,7 +284,7 @@ test('a set: files in order, progress over all of them, recorded as verified, an
   assert.deepEqual(second.skipped, ['small.json', 'onnx/big.onnx_data']);
   assert.deepEqual(second.downloaded, []);
   assert.equal((await requestLog()).length, log1, 'no request at all');
-  // a recorded file whose size no longer matches is downloaded again
+  // A recorded file whose size differs from the pin is downloaded again.
   sinks.get('small.json').truncate(10);
   const third = await downloadSet(options);
   assert.deepEqual(third.downloaded, ['small.json']);

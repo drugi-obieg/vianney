@@ -1,12 +1,14 @@
-// Check extension/src/core/picmodels.js against Hugging Face: node tools/check-pic-manifest.mjs [--full] [<model id>]
+// Checks extension/src/core/picmodels.js against Hugging Face: node tools/check-pic-manifest.mjs [--full] [<model id>]
 //
-// For every picture model (or the one named), read-only:
-//  1. the API knows the pinned commit; the size of every pinned file equals the API's, and the SHA-256 of every large file equals the API's `lfs.sha256`;
-//  2. the small files (not stored with Git LFS) are downloaded: size and SHA-256 equal the pin, the Git blob id equals the API's; config.json is read and its
-//     labels (when it has `id2label`/`label_names`) and image size equal what picmodels.js says;
-//  3. the first 16 bytes of each file are asked for with a `Range` header, through the redirect: 206 and a `Content-Range` with the pinned total size (what a resumed
-//     download relies on);
-//  4. with --full the large files are streamed and their SHA-256 is computed here (about 200 MB for all models, nothing is kept).
+// Read-only, for every picture model (or the one named). The steps:
+//  1. Fetches the pinned commit from the API; the size of every pinned file must equal the API's and the SHA-256
+//     of every large file must equal the API's `lfs.sha256`.
+//  2. Downloads the small files (not stored with Git LFS): size and SHA-256 must equal the pin and the Git blob id
+//     the API's. config.json is parsed; its labels (`id2label` or `label_names`) and image size must equal those
+//     in picmodels.js.
+//  3. Requests the first 16 bytes of each file with a `Range` header, through the redirect, and expects `206` and a
+//     `Content-Range` with the pinned total size (a resumed download relies on this).
+//  4. With --full, streams the large files and computes their SHA-256 (about 200 MB for all models; nothing is kept).
 // Exit status 1 when anything differs.
 import { createHash } from 'node:crypto';
 import { PIC_MODELS, filesFor, downloadUrl } from '../extension/src/core/picmodels.js';
@@ -45,7 +47,7 @@ for (const model of PIC_MODELS.filter((m) => !only || m.id === only)) {
     if (f.path === 'config.json') {
       const cfg = JSON.parse(buf.toString('utf8'));
       const labels = cfg.id2label ? Object.keys(cfg.id2label).sort((a, b) => a - b).map((k) => cfg.id2label[k]) : (cfg.label_names || (cfg.pretrained_cfg && cfg.pretrained_cfg.label_names));
-      const norm = (l) => String(l).toLowerCase().replace(/^(safe|normal)$/, 'sfw');      // the same label under the names of different authors
+      const norm = (l) => String(l).toLowerCase().replace(/^(safe|normal)$/, 'sfw');      // authors name the same label differently ("safe", "normal")
       if (labels) check(JSON.stringify(labels.map(norm)) === JSON.stringify(model.labels.map(norm)), `config.json: labels ${JSON.stringify(labels)} agree with ${JSON.stringify(model.labels)}`);
       const size = cfg.image_size || (cfg.pretrained_cfg && cfg.pretrained_cfg.input_size && cfg.pretrained_cfg.input_size[1]);
       if (size) check(size === model.input.size, `config.json: image size ${size} equals the input size`);

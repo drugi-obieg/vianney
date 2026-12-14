@@ -1,14 +1,15 @@
-// The decision engine: deterministic stage first, a model only where the lexicon cannot decide.
+// Decision engine: a deterministic word-list stage first, a model only where the word lists cannot decide.
 //
 // Cascade for one rule and one piece of text (plan.md section 4.2):
-//   1. lexicon hits give p_lex = the heaviest weight among the hits (0 when there is no hit);
-//   2. if p_lex already reaches the rule's flag-at level the rule fires, no model is asked (except for a rule with `confirm: model`: when a model is there it is
-//      asked as well, and a clear "no" overrules the hit; without a model the word list decides alone);
-//   3. otherwise, if the rule has questions, a backend is available and the gate allows it
-//      (gate "lexicon" = only after at least one cue, gate "always" = every time), the model answers
-//      and its answer becomes p;
-//   4. without a model the weak p_lex stands (so weak cues only flag when the user lowers the slider).
-// Everything is deterministic: same text, rules, settings and backend answers give the same verdict.
+//   1. Lexicon hits give p_lex, the heaviest weight among the hits (0 without a hit).
+//   2. If p_lex reaches the rule's flag-at level, the rule fires and no model is asked.
+//      A rule with `confirm: model` also asks a model when one is available, and a clear "no" overrules the hit.
+//      Without a model the word list decides alone.
+//   3. Otherwise, if the rule has questions, a backend is available and the gate allows it,
+//      the model answers and its answer becomes p.
+//      Gate "lexicon" asks only after at least one cue; gate "always" asks every time.
+//   4. Without a model the weak p_lex stands, so weak cues only flag when the user lowers the slider.
+// The same text, rules, settings and backend answers always give the same verdict.
 
 import { tokenize, hashText, maskTokens } from './text.js';
 import { makeMatcher, maxWeight } from './lexicon.js';
@@ -48,8 +49,8 @@ export class Engine {
   }
 
   /**
-   * What happens when a rule flags on a surface: the user's choice in the settings (settings.actions[ruleId][surface]),
-   * if it is one this surface knows, otherwise the action written in the rule.
+   * Action taken when a rule flags on a surface: the user's choice in the settings (settings.actions[ruleId][surface])
+   * if this surface supports it, otherwise the action written in the rule.
    */
   actionFor(rule, surface) {
     const mine = this.settings.actions && this.settings.actions[rule.id] && this.settings.actions[rule.id][surface];
@@ -61,12 +62,15 @@ export class Engine {
     return o === undefined ? rule.enabled : !!o;
   }
 
-  /** The picture classifier (core/picmodels.js) that answers the thumbnail rules: the one the settings name, or the default one. */
+  /** The picture classifier (core/picmodels.js) that answers the thumbnail rules: the one in the settings, or the default. */
   mediaModel() {
     return modelSetting(this.settings);
   }
 
-  /** The enabled rules of a surface. For thumbnails only the rules with a `classifier:` category that the chosen model offers (a model without a gore class leaves a gore rule silent). */
+  /**
+   * The enabled rules of a surface. For thumbnails, only rules with a `classifier:` category that the chosen model offers
+   * (a model without a gore class skips a gore rule).
+   */
   rulesFor(surface) {
     const rules = this.rules.filter((r) => r.where.includes(surface) && this.isEnabled(r));
     if (surface !== 'thumbnail') return rules;
@@ -84,18 +88,21 @@ export class Engine {
     return !!this.backend && this.backend.enabled !== false;
   }
 
-  /** How many examples of each side go beside a question (settings.ai.shots; none when the settings say nothing, as in the first tests). */
+  /** Number of examples per side shown beside a question (settings.ai.shots; 0 when the settings do not set it). */
   shots() {
     const n = this.settings && this.settings.ai ? Number(this.settings.ai.shots) : 0;
     return Number.isFinite(n) ? n : 0;
   }
 
-  /** The yes/no question as the model gets it: the rule's own, with the nearest of the rule's examples and spared lines after it (core/shots.js). */
+  /** The yes/no question as sent to the model: the rule's own, then its nearest examples and spared lines (core/shots.js). */
   questionFor(rule, q, text, leaveOut) {
     return q.type === 'noul' ? withExamples(q.question, rule, { shots: this.shots(), text, leaveOut }) : q.question;
   }
 
-  /** Ask the model all questions of a rule; the highest p wins. Returns {p} or {error}. `leaveOut` is a line of the rule that must not be shown as an example. */
+  /**
+   * Asks the model all questions of a rule; the highest p wins. Returns {p} or {error}.
+   * `leaveOut` is a line of the rule that is not shown as an example.
+   */
   async ask(rule, text, leaveOut = null) {
     const key = `${rule.id}|${hashText(text)}|${this.shots()}|${leaveOut ? hashText(leaveOut) : ''}`;
     if (this.cache.has(key)) return this.cache.get(key);
@@ -118,10 +125,11 @@ export class Engine {
   }
 
   /**
-   * The deterministic stage of one rule: what the word lists say, and whether a model could still change the answer. `channel` is the channel name of the card:
-   * for a rule with `spare channel`, a channel name that hits that word list (a Catholic channel) lowers a strong hit to just under the flag level, into the
-   * band where a model decides (and where, with no model, nothing is flagged); so does a text that hits the list of a rule's `spare words` (the life of an author
-   * is not his books).
+   * Deterministic stage of one rule: what the word lists say, and whether a model could still change the answer.
+   * `channel` is the channel name of the card. A strong hit is lowered to just under the flag level,
+   * into the band where a model decides (with no model it is not flagged), when:
+   * - the rule has `spare channel` and the channel name hits that word list (a Catholic channel);
+   * - the text hits the rule's `spare words` list (for example text about an author's life, not the author's books).
    */
   lexiconStage(rule, text, channel = '') {
     const tokens = tokenize(text);
@@ -136,7 +144,7 @@ export class Engine {
       if (channelSpared || wordsSpared) pLex = Math.min(pLex, flagAt - SPARE_DROP);
     }
     const low = uncertainFloor(flagAt, rule.band === null ? undefined : rule.band);
-    // The model is only asked inside the uncertain band (or always, for gate "always" rules).
+    // The model is asked only inside the uncertain band (or always, for gate "always" rules).
     const needsModel = rule.asks.length > 0 && pLex < flagAt - 1e-9
       && (rule.gate === 'always' || (hits.length > 0 && pLex >= low - 1e-9));
     // a strong hit that the rule wants the model to look at too (`confirm: model`): the model may overrule it
@@ -144,7 +152,11 @@ export class Engine {
     return { tokens, hits, pLex, flagAt, low, needsModel, needsConfirm, channelSpared, wordsSpared };
   }
 
-  /** Evaluate one rule on some text. `opts.leaveOut`: a line of the rule that is not shown to the model as an example (the check on the rule's own examples). */
+  /**
+   * Evaluates one rule on some text.
+   * `opts.leaveOut`: a line of the rule that is not shown to the model as an example
+   * (used when checking the rule's own examples).
+   */
   async evalRule(rule, text, opts = {}) {
     const { tokens, hits, pLex, flagAt, low, needsModel, needsConfirm, channelSpared, wordsSpared } = this.lexiconStage(rule, text, opts.channel || '');
     let p = pLex;
@@ -178,14 +190,14 @@ export class Engine {
   }
 
   /**
-   * True when the backend can judge pictures right now. It does not depend on the switch for the text questions: pictures have their own settings and their
-   * own model availability (the picture classifier is downloaded, loaded and chosen).
+   * True when the backend can judge pictures right now. Independent of the switch for text questions:
+   * pictures have their own settings and model availability (the classifier must be downloaded, loaded and chosen).
    */
   mediaUsable() {
     return !!this.backend && !!(this.backend.mediaEnabled && this.backend.mediaEnabled.image);
   }
 
-  /** Ask the picture classifier for the score of the rule's category: one number, the probability that the picture belongs to it. */
+  /** Asks the picture classifier for the score of the rule's category: the probability that the picture belongs to it. */
   async askMedia(rule, item) {
     const model = this.mediaModel();
     const key = `thumbnail|${item.id}|${rule.id}|${model}`;
@@ -197,11 +209,11 @@ export class Engine {
       r = { p: null, error: String((e && e.name) || e) };
     }
     const out = r && typeof r.p === 'number' ? { p: r.p } : { p: null, error: (r && r.error) || 'unavailable' };
-    if (out.p !== null) this.cache.set(key, out);        // pictures are cached
+    if (out.p !== null) this.cache.set(key, out);        // only answers are cached, not errors
     return out;
   }
 
-  /** Evaluate one thumbnail rule on a picture. */
+  /** Evaluates one thumbnail rule on a picture. */
   async evalMediaRule(rule, item) {
     const flagAt = flagAtFor(rule, this.settings);
     const low = uncertainFloor(flagAt);
@@ -216,7 +228,7 @@ export class Engine {
   }
 
   /**
-   * Judge a thumbnail against every enabled picture rule that the chosen classifier can answer.
+   * Judges a thumbnail against every enabled picture rule that the chosen classifier can answer.
    * @param {{id: string, media: object}} item
    */
   async evaluateThumbnail(item) {
@@ -228,19 +240,22 @@ export class Engine {
       results.push(r);
     }
     const flagged = results.filter((r) => r.flagged).sort((a, b) => b.p - a.p);
-    // a classifier gives a probability for every picture (never exactly 0): only the scores that count are kept for the log: flagged, or at least half the level
-    // of the rule (so that the Activity list shows what was close; the uncertain band of the text rules would be the whole range at a level of 0.20)
+    // a classifier returns a probability for every picture (never exactly 0), so only scores that matter
+    // are kept for the log: flagged, or at least half the rule's level. The Activity list then shows near misses
+    // (the uncertain band of the text rules would span the whole range at a level of 0.20).
     const ps = {};
     for (const r of results) if (r.p > 0 && (r.flagged || r.p >= r.flagAt / 2 - 1e-9)) ps[r.ruleId] = r.p;
     return { surface: 'thumbnail', results, flagged, ps, action: strongestAction(flagged.map((r) => r.action)), top: flagged[0] || null, model: this.mediaModel() };
   }
 
   /**
-   * The deterministic stage alone, for every enabled rule, synchronously: what the word lists decide without any model.
-   * The feed filter applies this in the same task in which a card appears, so a card the word lists flag is never painted.
-   * A model can ADD flags to this (it answers below the flag-at level) and, for a rule with `confirm: model`, take one away again (a clear "no" overrules a
-   * strong hit): the hit is applied first all the same, because content that the words flag must not be painted while the model thinks, and the slow path
-   * puts the card back if the model overrules it. `undecided` is true when a model could still change the answer of this.
+   * The deterministic stage alone, for every enabled rule, synchronously: what the word lists decide without a model.
+   * The feed filter applies it in the same task in which a card appears, so a card the word lists flag is never painted.
+   * - A model can add flags to this result (it answers below the flag-at level).
+   * - For a rule with `confirm: model`, a model can remove a flag (a clear "no" overrules a strong hit).
+   *   The hit is applied first anyway, because flagged content must not be painted while the model runs;
+   *   the slow path restores the card if the model overrules it.
+   * `undecided` is true when a model could still change the answer.
    */
   evaluateQuick(item, surface) {
     const text = this.textFor(item, surface);
@@ -263,7 +278,7 @@ export class Engine {
     return { surface, results, flagged, ps, action: strongestAction(flagged.map((r) => r.action)), top: flagged[0] || null, undecided };
   }
 
-  /** Evaluate a card or a video page against every enabled rule for the surface. `opts.leaveOut`: see evalRule. */
+  /** Evaluates a card or a video page against every enabled rule for the surface. `opts.leaveOut`: see evalRule. */
   async evaluate(item, surface, opts = {}) {
     const text = this.textFor(item, surface);
     const results = [];
@@ -287,7 +302,7 @@ export class Engine {
     };
   }
 
-  /** Mask words of visible caption text that flag by the lexicon alone (no model, so it is instant). */
+  /** Masks words of visible caption text that flag by the lexicon alone (no model, so it is instant). */
   maskText(text, mask = '\u25ae\u25ae\u25ae') {
     let out = text;
     for (const rule of this.rulesFor('subtitles')) {
@@ -301,7 +316,7 @@ export class Engine {
   }
 
   /**
-   * Evaluate caption tokens (with start/end seconds). Returns one decision per lexicon hit that flags.
+   * Evaluates caption tokens (with start/end seconds). Returns one decision per lexicon hit that flags.
    * @param {{raw:string,t:string,start?:number,end?:number,slack?:number}[]} tokens
    */
   async evaluateSubtitles(tokens, { context = 24, maxModelCalls = 40 } = {}) {
@@ -325,7 +340,7 @@ export class Engine {
           if (typeof m.p === 'number') { p = m.p; via = 'model'; win = { a, b }; }
         }
         if (!isFlagged(p, flagAt)) continue;
-        // Skipping a passage means skipping the whole stretch the model judged, not only the cue words.
+        // a skip-segment decision covers the whole stretch the model judged, not only the cue words
         const action = this.actionFor(rule, 'subtitles');
         const wide = via === 'model' && action === 'skip-segment' && win;
         const first = wide ? tokens[win.a] : tokens[h.from];

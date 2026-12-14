@@ -1,9 +1,9 @@
-"""Minimal CDP session helper (stdlib only), adapted from the websocket code in cdp-fetch.py.
+"""Minimal Chrome DevTools Protocol (CDP) session helper, standard library only.
 
 Usage:  from cdpsession import Session
         with Session() as s:
             s.goto(url, wait=4); print(s.eval("document.title"))
-Opens its own tab in the already running headless Chrome (port 9222) and closes it on exit.
+Opens a new tab in the running headless Chrome (port 9222, or CDP_PORT) and closes it on exit.
 """
 import json, socket, os, base64, struct, time, urllib.request, urllib.parse
 

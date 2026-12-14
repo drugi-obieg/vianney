@@ -1,12 +1,13 @@
-"""Make the picture of St. Jean-Marie Vianney that the break reminder shows (needs ImageMagick: `magick`).
+"""Generates the portrait of St. Jean-Marie Vianney that the break reminder shows (needs ImageMagick: `magick`).
 
-The break reminder (extension/src/content/breakcard.js) is drawn like a video or a comment. The only thing that gives it away is the portrait: the
-round channel picture, and the thumbnail. The portrait must come with the extension itself and must not be a web-accessible file (YouTube could
-see that the file can be loaded), so it is a data URI inside a small script, which this tool writes.
+The break reminder (extension/src/content/breakcard.js) is drawn like a video or a comment; the portrait is used for the round
+channel picture and for the thumbnail. A web-accessible file would let YouTube detect that the extension is installed, so the
+portrait is embedded as a data URI in a small script, which this tool writes.
 
-The source is the black-and-white cut of the well-known portrait in assets/vianney-bust.png (public domain, see tools/make-icons.py) and the hand-traced outline of
-head and shoulders in assets/vianney-bust-outline.png. The outline becomes the transparency, so what is outside the figure shows the colours behind it (the avatar's circle,
-the gradient of the thumbnail) and the black rim that the cut has around the figure stays as a sticker outline. One picture serves for both uses.
+Sources: the black-and-white cut of the portrait in assets/vianney-bust.png (public domain, see tools/make-icons.py) and the
+hand-traced outline of head and shoulders in assets/vianney-bust-outline.png. The outline becomes the alpha channel, so the colors
+behind the figure show around it (the avatar circle, the thumbnail gradient) and the black rim of the cut remains as an outline.
+One picture serves both uses.
 
 Run: python3 tools/make-break-image.py
 Writes extension/src/content/vianney-image.js (about 12 KB).
@@ -18,17 +19,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BUST = ROOT / 'assets' / 'vianney-bust.png'              # 500 x 739, white figure on black
-OUTLINE = ROOT / 'assets' / 'vianney-bust-outline.png'   # the same size, white silhouette on black
+OUTLINE = ROOT / 'assets' / 'vianney-bust-outline.png'   # same size, white silhouette on black
 OUT = ROOT / 'extension' / 'src' / 'content' / 'vianney-image.js'
-WIDTH = 280      # 2x of the largest place it is drawn at on a normal screen (the portrait on the thumbnail is about 140 pixels wide)
-COLORS = 12      # two tones with the grey of the smoothed edges: more colours only make the file larger
+WIDTH = 280      # twice the largest size it is drawn at on a normal screen (about 140 px wide on the thumbnail)
+COLORS = 12      # two tones plus the grays of the smoothed edges; more colors only enlarge the file
 
 
 def build(png: Path) -> None:
     subprocess.run([
         'magick', str(BUST), '-colorspace', 'Gray',
         '(', str(OUTLINE), '-colorspace', 'Gray', '-threshold', '50%', ')',
-        '-alpha', 'off', '-compose', 'CopyOpacity', '-composite',                     # the outline is the alpha channel
+        '-alpha', 'off', '-compose', 'CopyOpacity', '-composite',                     # the outline becomes the alpha channel
         '-filter', 'Lanczos', '-resize', f'{WIDTH}x',
         '-type', 'TrueColorAlpha', '-colors', str(COLORS), '-type', 'PaletteBilevelAlpha',
         '-define', 'png:compression-level=9', '-define', 'png:exclude-chunk=all', str(png),

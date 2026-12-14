@@ -1,11 +1,12 @@
-// Writes _data/rules.json for the website from the real rule files: how many rules there are, and one rule shown in its own format on the
-// Features page (its name, the word list it looks in, a title it must not flag, its sensitivity and its action). The numbers on the site come
-// from here, and tests/site.test.js checks that the file still matches the rules. Run: node tools/make-site-data.mjs
+// Writes _data/rules.json for the website from the rule files: the rule counts, and one sample rule that the Features page
+// shows in its own format (name, word list, a spared title, sensitivity and action).
+// The numbers on the site come from here; tests/site.test.js checks that the file still matches the rules.
+// Run: node tools/make-site-data.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseRules } from '../extension/src/core/rules.js';
 
 const root = new URL('../', import.meta.url);
-const SAMPLE = 'divination';           // the rule the Features page shows: its examples are mild, and it has all the parts
+const SAMPLE = 'divination';           // the rule the Features page shows: it has every part and its examples are mild
 
 export function siteRules() {
   const text = ['vianney.en.rules', 'vianney.media.en.rules'].map((f) => readFileSync(new URL(`extension/rules/${f}`, root), 'utf8')).join('\n\n');

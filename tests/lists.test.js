@@ -27,7 +27,7 @@ test('allow and block lists match videos and channels', () => {
   assert.equal(listVerdict(lists, { id: 'bbbbbbbbbbb', channel: '' }), 'deny');
   assert.equal(listVerdict(lists, { id: 'zzzzzzzzzzz', channel: 'BAD  channel' }), 'deny');
   assert.equal(listVerdict(lists, { id: 'zzzzzzzzzzz', channel: 'someone else' }), null);
-  assert.equal(listVerdict(lists, { id: 'zzzzzzzzzzz', channel: '' }), null); // no channel name: nothing to match
+  assert.equal(listVerdict(lists, { id: 'zzzzzzzzzzz', channel: '' }), null); // no channel name to match
 });
 
 test('allow wins when something is on both lists, so a mistake can always be undone', () => {
@@ -45,10 +45,10 @@ test('addToList adds once and does not mutate', () => {
 test('a channel is found by its handle, its id or the address of its page, not only by the name on the card', () => {
   const l = { ...EMPTY_LISTS, allowChannels: ['@cantusvaticanus', 'https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv', 'youtube.com/c/Old%20Name', 'https://www.youtube.com/@Kyrie%20Eleison?si=x'] };
   const none = { id: 'zzzzzzzzzzz' };
-  assert.equal(listVerdict(l, { ...none, channel: 'Cantus Vaticanus', handle: '@CantusVaticanus' }), 'allow');   // the handle on the card's link
-  assert.equal(listVerdict(l, { ...none, channel: 'Some Name', channelId: 'UCabcdefghijklmnopqrstuv' }), 'allow'); // a pasted channel address, the player knows the id
-  assert.equal(listVerdict(l, { ...none, channel: 'old name' }), 'allow');                                          // /c/ addresses name the channel too
-  assert.equal(listVerdict(l, { ...none, channel: 'Kyrie Eleison' }), 'allow');                                     // percent-encoding and the tracking tail are undone
+  assert.equal(listVerdict(l, { ...none, channel: 'Cantus Vaticanus', handle: '@CantusVaticanus' }), 'allow');   // handle from the card's link
+  assert.equal(listVerdict(l, { ...none, channel: 'Some Name', channelId: 'UCabcdefghijklmnopqrstuv' }), 'allow'); // pasted channel address; the player supplies the id
+  assert.equal(listVerdict(l, { ...none, channel: 'old name' }), 'allow');                                          // a /c/ address names the channel
+  assert.equal(listVerdict(l, { ...none, channel: 'Kyrie Eleison' }), 'allow');                                     // percent-encoding and tracking query are removed
   assert.equal(listVerdict(l, { ...none, channel: 'Somebody Else', handle: '@somebody' }), null);
 });
 

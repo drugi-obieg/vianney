@@ -1,4 +1,5 @@
-// Settings page: rules with a sensitivity control each, break reminder, scope, on-device AI, images, allow & block, activity, test rules.
+// Settings page: rules (with a sensitivity control each), break reminder, scope, clean up, on-device AI, images,
+// allow & block lists, activity log and rule tester.
 
 import { loadSettings, saveSettings, loadPack, loadDefaultRulesText, mergeSettings } from '../shared/config.js';
 import { SECTION_KEYS, resetKeys, allKeys } from '../shared/reset.js';
@@ -33,7 +34,7 @@ function h(tag, props = {}, ...kids) {
   return el;
 }
 
-// A small (?) button that opens a popover with the explanation. Explanations live here instead of in paragraphs on the page.
+// Small (?) button that opens a popover with an explanation.
 let helpCount = 0;
 function help(content, label = t('More information')) {
   const id = 'help-' + (++helpCount);
@@ -69,27 +70,26 @@ async function update(mutator) {
 const pictures = createPictures({ $, h, help, getSettings: () => settings, update, getPack: () => pack });
 
 const pct = (x) => Math.round(x * 100) + '%';
-// How a verdict was reached (the engine's `via`).
+// Display names for the engine's `via` values (how a verdict was reached).
 const VIA_LABEL = { mark: N_("YouTube's music mark"), lexicon: N_('word list'), 'lexicon+model': N_('word list, confirmed by on-device AI'), model: N_('on-device AI'), classifier: N_('picture model'), list: N_('your list') };
 const viaName = (via) => t(VIA_LABEL[via] || via); // i18n-dynamic: VIA_LABEL is marked with N_
 
-// The time of day, in the language of the page (English keeps the format of the browser, as it always did).
+// Time of day in the page language; English uses the browser's default format.
 const clock = (ms) => new Date(ms).toLocaleTimeString(language() === 'en' ? undefined : languageTag());
 
-// ------------------------------------------------------------------ plain words and the shape of the page
+// ------------------------------------------------------------------ display names and rule groups
 const SURFACE_NAME = {
   'feed-card': N_('Lists and search results'), related: N_('Recommended videos'), 'watch-meta': N_('Video page'), comment: N_('Comments'), subtitles: N_('Subtitles'),
   thumbnail: N_('Thumbnails'),
 };
 const surfaceName = (surface) => t(SURFACE_NAME[surface] || surface); // i18n-dynamic: SURFACE_NAME is marked with N_
-// What happens when a rule flags, per surface. A popup shows what is in force: the choice of the user, or else what the rule text says.
+// Display names of the actions a rule takes when it flags. The action in force is the user's choice, else the rule text's.
 const ACTION_LABEL = {
   hide: N_('Hide'), blank: N_('Blank'), dim: N_('Dim & label'), label: N_('Label'), blur: N_('Blur'), blackout: N_('Black out'), 'warn-overlay': N_('Pause & warn'),
   'mute-word': N_('Mute word'), 'skip-segment': N_('Skip segment'), 'censor-caption': N_('Mask caption'),
 };
 const actionName = (action) => t(ACTION_LABEL[action] || action); // i18n-dynamic: ACTION_LABEL is marked with N_
-// The order is the order on the page, as the rule author chose it (2026-11-26): lewdness and immodesty, swearing, talk about others, the religions (the most
-// important part, but in the middle), and last the games and excess (gambling). The pictures come after.
+// Rule groups in display order. A rule whose group is not listed here falls under OTHER_GROUP.
 const RULE_GROUPS = [
   { id: 'purity', title: N_('Lewdness and immodesty'), icon: 'eye-off', color: 'pink' },
   { id: 'speech', title: N_('Swearing and cursing'), icon: 'message-square-warning', color: 'red' },
@@ -103,7 +103,8 @@ const OTHER_GROUP = { id: 'other', title: N_('Other'), icon: 'shield-check', col
 const groupOf = (rule) => RULE_GROUPS.find((g) => g.id === rule.group) || OTHER_GROUP;
 const groupTitle = (g) => t(g.title); // i18n-dynamic: the titles are marked with N_ above
 
-// The names of the levels that a rule with a scale has (rules/*.rules: "levels: none, mild, heavy"), in lower case; a level that is not here shows as it is written in the rule.
+// Lower-case names of the levels of a scaled rule (`levels: none, mild, heavy` in rules/*.rules).
+// A level not listed here is shown as written in the rule.
 const LEVEL_NAME = { none: N_('none'), mild: N_('mild'), heavy: N_('heavy') };
 const levelName = (level) => t(LEVEL_NAME[level] || level); // i18n-dynamic: LEVEL_NAME is marked with N_
 const capital = (text) => `${text[0].toUpperCase()}${text.slice(1)}`;
@@ -111,17 +112,17 @@ const capital = (text) => `${text[0].toUpperCase()}${text.slice(1)}`;
 const tile = (iconName, color, cls = '') => { const el = h('span', { class: `tile ${cls} c-${color}` }); el.append(icon(iconName, cls === 'big' ? 24 : 15)); return el; };
 const isEnabled = (rule) => (settings.ruleEnabled[rule.id] !== undefined ? settings.ruleEnabled[rule.id] : rule.enabled);
 
-/** A switch (the macOS look) around a checkbox. */
+/** Returns a macOS-style switch built on a checkbox. */
 function toggleSwitch(checked, onChange) {
   const input = h('input', { type: 'checkbox', checked: !!checked });
   input.addEventListener('change', () => onChange(input.checked));
   const label = h('label', { class: 'switch' }, input, h('span', { class: 'knob' }));
-  label.addEventListener('click', (e) => e.stopPropagation()); // a switch inside a row that opens something
+  label.addEventListener('click', (e) => e.stopPropagation()); // the surrounding row opens the rule on click; the switch must not trigger that
   return label;
 }
 
 // ------------------------------------------------------------------ rules
-/** Highest weight any word-list entry of the rule has: the most a lexicon alone can ever reach. */
+/** Returns the highest entry weight in the rule's word lists, the most a lexicon alone can reach. */
 function lexiconReach(rule) {
   let reach = 0;
   for (const name of rule.lexicon) for (const e of (pack.lexicons[name] && pack.lexicons[name].entries) || []) reach = Math.max(reach, e.weight);
@@ -131,7 +132,7 @@ function lexiconReach(rule) {
 const MEDIA_SURFACES = ['thumbnail'];
 const isMediaRule = (rule) => rule.where.length > 0 && rule.where.every((w) => MEDIA_SURFACES.includes(w));
 
-/** How a rule decides at the current setting: by its word list alone, with the model, or not at all. */
+/** Returns how a rule decides at the current sensitivity: word list alone, with the model, or never. */
 function ruleMode(rule) {
   if (isMediaRule(rule)) return { id: 'exp', label: t('Experimental'), text: t('Analyzes thumbnails with a picture model. Inactive until Images is on.') };
   const weights = rule.lexicon.flatMap((n) => ((pack.lexicons[n] && pack.lexicons[n].entries) || []).map((e) => e.weight));
@@ -147,13 +148,13 @@ const modePill = (m) => (m.id === 'words' ? null : h('span', { class: `pill ${m.
 let ruleView = 'compact';
 let searchQuery = '';
 
-// what a search looks at: the texts as shown (in the language of the page) and the English of the rule file, then the examples
-const ruleText = (r) => [t(r.name), r.name, t(r.title), r.title, t(r.plain), r.plain, groupTitle(groupOf(r)), ...r.examples].join(' ').toLowerCase(); // i18n-dynamic: rule texts are translated by their English
-/** The words of a search, each cut by one letter when it is long, so that "gamble" finds "gambling" and "dances" finds "dance". */
+// Text a search matches: name, title and plain text in the page language and in English, the group title and the examples.
+const ruleText = (r) => [t(r.name), r.name, t(r.title), r.title, t(r.plain), r.plain, groupTitle(groupOf(r)), ...r.examples].join(' ').toLowerCase(); // i18n-dynamic: rule texts are translated using their English text
+/** Splits a query into words and drops the last letter of words with 5 or more letters, so "gamble" matches "gambling". */
 const searchTerms = (q) => q.toLowerCase().split(/\s+/).filter(Boolean).map((w) => (w.length >= 5 ? w.slice(0, -1) : w));
 const ruleMatches = (r, q) => !q || searchTerms(q).every((w) => ruleText(r).includes(w));
 
-/** Put a <mark> around the searched words. */
+/** Wraps the searched words in <mark> elements. */
 function hl(text) {
   const words = searchTerms(searchQuery).filter((w) => w.length > 1);
   if (!words.length) return text;
@@ -202,7 +203,7 @@ function renderRules() {
 
 function updateStatus() {
   const total = pack.parsed.rules.length;
-  // a picture rule only does something while the experimental check is on
+  // a picture rule is active only while Images is on
   const on = pack.parsed.rules.filter((r) => isEnabled(r) && (!isMediaRule(r) || settings.media.enabled)).length;
   const waiting = pack.parsed.rules.filter((r) => isEnabled(r) && isMediaRule(r) && !settings.media.enabled).length;
   const count = document.querySelector('#nav [data-pane="rules"] .count');
@@ -219,7 +220,7 @@ function actionControls(rule) {
   const picks = [];
   for (const surface of rule.where) {
     if (!ACTIONS[surface]) continue;
-    const fallback = rule.action[surface];     // what the rule text says; a popup that says nothing else shows it
+    const fallback = rule.action[surface];     // the action in the rule text; shown when the user has not chosen another
     const choices = ACTIONS[surface].includes(fallback) ? ACTIONS[surface] : [fallback, ...ACTIONS[surface]];
     const sel = h('select', { 'aria-label': t('Action: {surface}', { surface: surfaceName(surface) }) }, choices.map((a) => h('option', { value: a }, actionName(a))));
     sel.value = own()[surface] || fallback;
@@ -227,7 +228,7 @@ function actionControls(rule) {
       await update((s) => {
         s.actions = s.actions || {};
         const mine = { ...(s.actions[rule.id] || {}) };
-        if (sel.value === fallback) delete mine[surface]; else mine[surface] = sel.value;   // the rule's own action is not a choice of the user's
+        if (sel.value === fallback) delete mine[surface]; else mine[surface] = sel.value;   // the rule's own action is not stored as a user setting
         if (Object.keys(mine).length) s.actions[rule.id] = mine; else delete s.actions[rule.id];
       });
       refresh();
@@ -255,7 +256,7 @@ function sensitivityControl(rule, card, onReset) {
   const blocked = h('span', { class: 'pill no', hidden: true }, t('Never flags'));
   const showReach = (candidate) => {
     let text = '';
-    if (isMediaRule(rule)) {      // a picture model gives a probability for every picture: any level can be reached
+    if (isMediaRule(rule)) {      // a picture model returns a probability for every picture, so any level is reachable
       reachNote.textContent = t('Needs Images to be on.');
       blocked.hidden = true;
       return;
@@ -313,7 +314,7 @@ function sensitivityControl(rule, card, onReset) {
   showReach(saved());
 }
 
-/** One rule on a page of its own: what it does, examples, sensitivity, actions. */
+/** Renders the detail page of one rule: description, examples, sensitivity, actions. */
 function renderRuleDetail(id) {
   const box = $('rule-detail');
   box.textContent = '';
@@ -332,7 +333,7 @@ function renderRuleDetail(id) {
   box.append(back, h('div', { class: 'detail-head' }, tile(g.icon, g.color, 'big'),
     h('div', {}, h('h2', {}, t(rule.name), modePill(mode), help(about, t('About this rule'))), h('div', { class: 'sub' }, t(rule.plain))), sw)); // i18n-dynamic
 
-  // examples: for text rules they are run through the real rules, so the tag says what would flag them at this sensitivity
+  // Examples of text rules go through the engine's lexicon stage, so each tag shows the outcome at the current sensitivity.
   box.append(h('div', { class: 'group-title' }, t('Examples'), help(isMediaRule(rule)
     ? t('These describe an image.')
     : t('Titles marked ✓ are flagged. The others look similar but are not.'))));
@@ -413,17 +414,19 @@ function bindEditor() {
 }
 
 // ------------------------------------------------------------------ reset to defaults
-// Per section, at the end of its pane, and for everything, at the foot of the sidebar. Where a reset would lose something the user typed, a first click asks
-// (in the page: a dialog would not do, the page is also driven by tests) and a second one does it. The page is loaded again afterwards, so that every
-// control shows what is stored; the note on the toolbar says that it happened.
+// Reset buttons: one at the end of each pane and one for all settings at the foot of the sidebar.
+// When a reset would discard user input, the first click asks for confirmation inline (a native dialog would block the
+// automated tests) and the second click resets. The page reloads afterwards so every control shows the stored value;
+// a note on the toolbar confirms the reset.
 const NOTE_KEY = 'vianney-settings-note';
 
-// `label`, `note` and `warn` are marked with N_() where they are written (PANE_RESETS, buildResets) and shown with t() here.
+// `label`, `note` and `warn` are marked with N_() where they are defined (PANE_RESETS, buildResets)
+// and translated with t() here.
 function resetControl({ keys, warn = '', label = N_('Reset to defaults'), note = N_('Reset to defaults.'), small = false }) {
   const box = h('div', { class: 'reset-row' });
   const run = async () => {
     await update((s) => { Object.assign(s, resetKeys(s, keys)); });
-    try { sessionStorage.setItem(NOTE_KEY, note); } catch (e) { /* the note is a nicety */ }
+    try { sessionStorage.setItem(NOTE_KEY, note); } catch (e) { /* the note is optional */ }
     location.reload();
   };
   const button = (text, onclick, cls = '') => h('button', { type: 'button', class: [small ? 'small' : '', cls].filter(Boolean).join(' '), onclick }, text);
@@ -433,7 +436,8 @@ function resetControl({ keys, warn = '', label = N_('Reset to defaults'), note =
   return box;
 }
 
-// what each section says it puts back, and whether it asks first
+// Per pane: the settings keys to reset, the toolbar note shown afterwards, and the `warn` text
+// when the reset asks for confirmation.
 const PANE_RESETS = {
   rules: { keys: SECTION_KEYS.rules, note: N_('The rules are back to their defaults.'), warn: N_('Every rule goes back to what it was at installation: which are on, how sure each must be, what each does, and the rule text.') },
   break: { keys: SECTION_KEYS.break, note: N_('The break reminder is back to its defaults.') },
@@ -455,7 +459,7 @@ function buildResets() {
     if (note) {
       sessionStorage.removeItem(NOTE_KEY);
       const el = $('toolbar-note');
-      el.textContent = t(note); // i18n-dynamic: the English wording of the note was stored, see resetControl
+      el.textContent = t(note); // i18n-dynamic: the stored note is the English text, see resetControl
       setTimeout(() => { el.textContent = ''; }, 6000);
     }
   } catch (e) { /* no session storage: no note */ }
@@ -537,7 +541,7 @@ function bindSubtitles() {
 function bindCleanup() {
   for (const key of ['shorts', 'shortsAsVideos', 'games', 'movies', 'explore', 'more', 'banners', 'music']) {
     const el = $('cl-' + key);
-    el.checked = key === 'music' ? settings.cleanup.music === true : settings.cleanup[key] !== false;     // music is the one that is off until it is switched on
+    el.checked = key === 'music' ? settings.cleanup.music === true : settings.cleanup[key] !== false;     // music is off by default; the other options are on by default
     el.addEventListener('change', () => update((s) => { s.cleanup[key] = el.checked; }));
   }
   const ta = $('cl-titles');
@@ -549,7 +553,7 @@ function bindCleanup() {
   });
 }
 
-// ------------------------------------------------------------------ on-device AI: Kev-0.6B (the model check and the download), what this computer reports
+// ------------------------------------------------------------------ on-device AI: Kev-0.6B and machine details
 async function collectMachine() {
   const f = { gpu: null };
   try {
@@ -560,27 +564,27 @@ async function collectMachine() {
         f.gpu = { ...(info ? { vendor: info.vendor, architecture: info.architecture, description: info.description } : {}), f16: adapter.features.has('shader-f16') };
       }
     }
-  } catch (e) { /* no graphics adapter for pages */ }
+  } catch (e) { /* no graphics adapter available to pages */ }
   try { const est = await navigator.storage.estimate(); f.quotaBytes = est.quota; f.usageBytes = est.usage; } catch (e) { /* ignore */ }
   return f;
 }
 
-// ---- the row of Kev-0.6B, the local model that answers the rules' questions
+// ---- Kev-0.6B row: the local model that answers the rules' questions
 const kevUi = { gpu: null, stored: null, job: null, runtime: null, unsupported: false, confirmDelete: false, note: '', view: null, poll: null };
 
-/** What the Kev row shows now, from what is known about the model. */
+/** Returns the status shown in the Kev row, derived from the known state of the model. */
 const kevInfo = () => kevStatusInfo({ gpu: kevUi.gpu, stored: kevUi.stored, job: kevUi.job, runtime: kevUi.runtime, unsupported: kevUi.unsupported, confirmDelete: kevUi.confirmDelete, note: kevUi.note });
 
-/** Ask the service worker (and, through it, the offscreen document) what is stored and what is running. */
+/** Asks the service worker (which asks the offscreen document) what is stored and what is running. */
 async function kevFetch() {
   kevUi.gpu = await probeGpu();
   try {
     const r = await chrome.runtime.sendMessage({ type: 'kev-status', preferSet: chooseSet(kevUi.gpu).set });
     if (r && r.stored !== undefined) { kevUi.stored = r.stored; kevUi.job = r.job; kevUi.runtime = r.runtime; kevUi.unsupported = !!r.unsupported; }
-  } catch (e) { /* the worker is asleep or reloading: the next check asks again */ }
+  } catch (e) { /* the worker is not running or is reloading; the next check asks again */ }
   clearTimeout(kevUi.poll);
   const phase = kevUi.job && kevUi.job.phase;
-  if (phase === 'downloading' || phase === 'checking') kevUi.poll = setTimeout(() => kevRefresh(), 5000);   // a safety net: the progress itself arrives by message
+  if (phase === 'downloading' || phase === 'checking') kevUi.poll = setTimeout(() => kevRefresh(), 5000);   // fallback poll; progress normally arrives by message
 }
 
 async function kevRefresh() {
@@ -592,15 +596,15 @@ async function kevRefresh() {
 const kevSend = (type, extra = {}) => chrome.runtime.sendMessage({ type, ...extra }).catch((e) => ({ ok: false, error: String((e && e.message) || e) }));
 
 async function kevDownload() {
-  // Chrome grants a permission only in answer to a click: this request is the first thing that happens, before anything is awaited.
-  // (A test build with the debug switch on may download from a local server instead: it asks for that server's address, which the test copy of the manifest names.)
+  // Chrome grants a permission request only during a user gesture, so it is issued before any await.
+  // With the debug setting on, a test build may download from a local mirror; its origin is listed in the test manifest.
   const mirror = settings.debug && settings.kevMirror ? String(settings.kevMirror) : null;
   const origins = mirror ? [`${new URL(mirror).origin}/*`] : KEV.hostPermissions;
   const asked = chrome.permissions.request({ origins });
   kevUi.note = '';
   let granted = false;
   try { granted = await asked; } catch (e) {
-    // an address that the manifest already grants as a required one is not "optional": the request is refused as such, the permission is there all the same
+    // an origin the manifest already requires is not optional, so the request is rejected although the permission exists
     try { granted = await chrome.permissions.contains({ origins }); } catch (e2) { /* keep the first reason */ }
     if (!granted) kevUi.note = t('Could not ask for permission: {reason}', { reason: (e && e.message) || e });
   }
@@ -633,7 +637,10 @@ function kevButtons(info) {
   });
 }
 
-/** The row of the local model. It is drawn once per state; while a download runs only its bar and its numbers change, so that a click never lands on a button that was just replaced. */
+/**
+ * Draws the Kev row. It is rebuilt only when the state changes; during a download only the bar and its text are updated,
+ * so a click never lands on a button that was just replaced.
+ */
 function paintKev(force = false) {
   const box = $('ai-models');
   if (!box) return;
@@ -659,11 +666,11 @@ function paintKev(force = false) {
 }
 
 function onKevMessage(m) {
-  if (!m || m.type !== 'kev-progress') return;       // other messages are not for this listener, and it answers none of them
+  if (!m || m.type !== 'kev-progress') return;       // ignores other messages and sends no response
   kevUi.job = m.job;
   kevUi.runtime = m.runtime;
   const phase = m.job && m.job.phase;
-  if (m.job && (m.job.finished || phase === 'idle' || phase === 'paused' || phase === 'error')) { kevRefresh(); return; }   // the files on disk changed
+  if (m.job && (m.job.finished || phase === 'idle' || phase === 'paused' || phase === 'error')) { kevRefresh(); return; }   // the stored files changed
   paintKev();
 }
 
@@ -700,9 +707,9 @@ async function runModelCheck() {
 }
 
 // ------------------------------------------------------------------ check on the rule examples
-let examplesCtl = null; // the AbortController of a check that is running
+let examplesCtl = null; // AbortController of the running check
 
-/** The question goes the way a tab's goes: to the service worker, which asks Kev-0.6B. */
+/** Sends a question to the service worker, which asks Kev-0.6B (the same path a tab's questions take). */
 const askModels = (msg) => chrome.runtime.sendMessage({ type: 'ai-ask', kind: msg.kind, question: msg.question, levels: msg.levels, text: msg.text });
 
 function renderExamples(out, results, stopped, seconds, names) {
@@ -725,7 +732,7 @@ function renderExamples(out, results, stopped, seconds, names) {
     const s = rules[i];
     const changed = s.gained > 0 || s.added > 0 || s.cleared > 0 || s.lost > 0;   // the models changed the verdict of the word lists, in either direction
     const details = h('details', { class: 'r' + (changed ? ' f' : '') });
-    details.append(h('summary', {}, describeRule({ ...s, name: t(s.name) }))); // i18n-dynamic: the name of a rule is translated by its English
+    details.append(h('summary', {}, describeRule({ ...s, name: t(s.name) }))); // i18n-dynamic
     const ul = h('ul', { class: 'lines' });
     for (const line of r.lines) ul.append(h('li', {}, describeLine(line)));
     details.append(ul);
@@ -782,15 +789,15 @@ function bindAi() {
 
 // ------------------------------------------------------------------ experimental: images
 async function mediaAvailability() {
-  // ask the service worker, which is where the checks really run; fall back to what the settings name
+  // asks the service worker, where the checks run; falls back to the model named in the settings
   try {
     const r = await chrome.runtime.sendMessage({ type: 'media-status', force: true });
     if (r && r.image) return r;
-  } catch (e) { /* the worker is asleep or reloading */ }
+  } catch (e) { /* the worker is not running or is reloading */ }
   return { image: 'unavailable', imageModel: modelSetting(settings) };
 }
 
-// the words for the picture classifier that is chosen (the service worker says how ready it is, in one word)
+// Status words for the selected picture classifier; the service worker reports its readiness as one of these keys.
 const PIC_TEXT = { available: N_('ready'), downloading: N_('downloading'), downloadable: N_('not downloaded yet'), unavailable: N_('cannot run (see its row below)'), unsupported: N_('not available in this browser') };
 
 async function renderMediaStatus() {
@@ -834,14 +841,14 @@ function bindMedia() {
     });
   }
   $('media-recheck').addEventListener('click', renderMediaStatus);
-  $('media-clear').textContent = t('Clear media cache');     // the button's own text is set again after "Cleared", so it is set here too (not marked in the HTML)
+  $('media-clear').textContent = t('Clear media cache');     // the label is restored after "Cleared", so it is set here, not marked in the HTML
   $('media-clear').addEventListener('click', async () => {
     await chrome.runtime.sendMessage({ type: 'media-clear' });
     $('media-clear').textContent = t('Cleared');
     setTimeout(() => { $('media-clear').textContent = t('Clear media cache'); }, 2000);
   });
 
-  // lists
+  // allow and block lists
   renderLists();
   for (const key of ['allowVideos', 'allowChannels', 'denyVideos', 'denyChannels']) {
     const ta = $('list-' + key);
@@ -863,7 +870,7 @@ function bindMedia() {
     });
   }
 
-  // test a file: the chosen picture model looks at it
+  // test a file with the selected picture model
   $('media-run').addEventListener('click', async () => {
     const out = $('media-result');
     out.textContent = '';
@@ -900,7 +907,8 @@ function logActions(e) {
   if (flagged) {
     add(t('Allow this video'), 'allowVideos', e.id);
     if (e.channel) add(t('Allow this channel'), 'allowChannels', e.channel);
-    // a picture classifier flagged it: the owner says whether that was right, and the statistics of the model count it (Images, What each model did)
+    // a picture classifier flagged it: the user can mark the verdict wrong; the model statistics
+    // (Images, What each model did) count it
     const category = e.model && picModel(e.model) ? ((pack.parsed.rules.find((r) => e.flagged.includes(r.id) && r.classifier) || {}).classifier || null) : null;
     if (category) {
       const p = Math.max(0, ...e.flagged.map((id) => (e.ps || {})[id] || 0));
@@ -927,7 +935,7 @@ function renderLog() {
   list.textContent = '';
   const items = [...log].reverse().filter((e) => !only || (e.flagged && e.flagged.length)).slice(0, 150);
   if (!items.length) list.append(h('li', {}, only ? t('Nothing flagged yet.') : t('No activity yet.')));
-  const nameOf = (id) => { const r = pack.parsed.rules.find((x) => x.id === id); return r ? t(r.name) : id; }; // i18n-dynamic: the names of the rules are translated by their English
+  const nameOf = (id) => { const r = pack.parsed.rules.find((x) => x.id === id); return r ? t(r.name) : id; }; // i18n-dynamic
   for (const e of items) {
     const ps = Object.entries(e.ps || {}).map(([r, p]) => `${nameOf(r)} ${pct(p)}`).join(', ');
     const head = [clock(e.t), surfaceName(e.surface)];
@@ -991,7 +999,7 @@ function bindTest() {
       if (r.needsModel) parts.push(t('Needs the on-device AI, which is unavailable'));
       if (r.modelError) parts.push(t('Model error: {error}', { error: r.modelError }));
       out.append(h('div', { class: 'r' + (r.flagged ? ' f' : '') },
-        h('strong', {}, t(r.title)), `: ${parts.join(' · ')}`, // i18n-dynamic: the title of a rule is translated by its English
+        h('strong', {}, t(r.title)), `: ${parts.join(' · ')}`, // i18n-dynamic
         r.hits.length ? h('div', { class: 'hits' }, t('Matches: {matches}', { matches: r.hits.map((x) => t('“{text}” ({percent})', { text: censor(x.text), percent: pct(x.weight) })).join(', ') })) : null,
       ));
     }
@@ -1008,7 +1016,7 @@ function onStorage(changes, area) {
 
 // ------------------------------------------------------------------ sidebar, headers, routing, search
 function buildChrome() {
-  for (const el of document.querySelectorAll('[data-icon]:not(section)')) el.append(icon(el.dataset.icon, Number(el.dataset.size) || 16)); // sections carry data-icon for their header
+  for (const el of document.querySelectorAll('[data-icon]:not(section)')) el.append(icon(el.dataset.icon, Number(el.dataset.size) || 16)); // sections are skipped: their data-icon is used for the pane header
   for (const el of document.querySelectorAll('[data-help]:not(section)')) el.replaceWith(help(el.dataset.help));
   const nav = $('nav');
   for (const sec of document.querySelectorAll('section.pane[data-title]')) {
@@ -1031,7 +1039,7 @@ function showPane(id, arg) {
   const sec = $(target);
   const rule = target === 'rule-detail' ? pack.parsed.rules.find((r) => r.id === arg) : null;
   $('toolbar-title').textContent = rule ? t(rule.name) : (sec.dataset.title || ''); // i18n-dynamic
-  window.scrollTo(0, 0); // the window is part of the page now, and the browser has just scrolled to the section the address names
+  window.scrollTo(0, 0); // reset the scroll position that the browser set for the URL fragment
   syncHistoryButtons();
 }
 
@@ -1063,10 +1071,10 @@ function bindChrome() {
   $('search').addEventListener('input', () => {
     searchQuery = $('search').value;
     const q = searchQuery.trim().toLowerCase();
-    if (q && !location.hash.startsWith('#rules') ) location.hash = '#rules'; // rules are what there is to search
+    if (q && !location.hash.startsWith('#rules') ) location.hash = '#rules'; // the search applies to rules
     else if (q && location.hash.startsWith('#rules/')) location.hash = '#rules';
     renderRules();
-    // like System Settings: sections with nothing that matches fade out
+    // as in macOS System Settings, sections without a match are dimmed
     for (const a of document.querySelectorAll('#nav .nav-item')) {
       const sec = $(a.dataset.pane);
       const hit = !q || a.textContent.toLowerCase().includes(q) || (a.dataset.pane === 'rules' ? pack.parsed.rules.some((r) => ruleMatches(r, q)) : sec.textContent.toLowerCase().includes(q));
@@ -1076,8 +1084,9 @@ function bindChrome() {
 }
 
 /**
- * The choice of the language of the interface (a <select id="language"> in options.html): "automatic" (the language of the browser) and the languages of shared/i18n.js, each in its own name.
- * A change is saved like any other setting, and the page is loaded again so that everything is drawn in the new language.
+ * Fills the language select (`<select id="language">` in options.html): automatic (the browser language) and the
+ * languages of shared/i18n.js, each in its own name.
+ * A change is saved like any other setting and the page reloads so everything is drawn in the new language.
  */
 function bindLanguage() {
   const sel = $('language');
@@ -1094,8 +1103,8 @@ function bindLanguage() {
 
 async function init() {
   settings = await loadSettings();
-  await initLanguage(settings.language);   // before anything is drawn: every text below is looked up in this language
-  applyDocument();                          // the static HTML (data-i18n, data-i18n-attr), and <html lang dir>
+  await initLanguage(settings.language);   // before anything is drawn, so all texts use the chosen language
+  applyDocument();                          // translates the static HTML (data-i18n, data-i18n-attr) and sets <html lang dir>
   pack = await loadPack(settings);
   defaultRulesText = await loadDefaultRulesText();
   ({ log = [] } = await chrome.storage.local.get('log'));

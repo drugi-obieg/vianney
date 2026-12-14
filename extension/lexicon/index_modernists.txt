@@ -1,10 +1,20 @@
-# The authors and titles of the Modernist movement on the Index. The entries are names and titles of the Index of Forbidden Books (the edition of 1948 and the decrees to 1961), read from docs/en/holy-office/forbidden.md; they are not invented.
-# The category is a choice of the rule author: the Index is alphabetical and has no categories. Each group below is introduced by the author's heading exactly as the Index prints it ("# @ ..."); tests/index-names.test.js checks every entry against that author's block.
-# Ground: canon 1399, classes 2 and 6 (books that defend heresy; books that defend errors condemned by the Holy See); the Index itself names modernism in several titles. See research/index-of-forbidden-books.md and rules.md.
-# The rule looks for videos ABOUT these authors and their works (an analysis, a summary, a reading, an adaptation, a biography, a debate), whatever the video says of them.
-# 0.95 = the full name or a title that only this author wrote; 0.75 = a bare surname that a place, a school or a pet may also bear (it waits for the on-device model); 0.50 = a broader or ambiguous bare word.
-# A name at 0.95 is a pattern that stands down to the plain 0.75 line under it (the model decides) when a word of a street, a school, a hotel, a station or the like stands next to it (Rue Voltaire, Hotel Victor Hugo): the guard is looked at only after the name has matched.
-# No title is translated: a title appears only as the Index prints it. A name or a title that is also a place, a cathedral or an everyday word is not a cue (see rules.md).
+# Authors and titles of the Modernist movement on the Index.
+# Entries are names and titles from the Index of Forbidden Books (1948 edition and the decrees to 1961), as printed in
+# docs/en/holy-office/forbidden.md.
+# The grouping is a choice of the rule author: the Index is alphabetical and has no categories.
+# Each group starts with a `# @ <heading>` line holding the author's heading exactly as the Index prints it;
+# tests/index-names.test.js checks every entry against that author's block.
+# Basis: canon 1399, classes 2 and 6 (books that defend heresy; books that defend errors condemned by the Holy See).
+# The Index itself names modernism in several titles. See research/index-of-forbidden-books.md and rules.md.
+# The rule flags videos about these authors and their works (an analysis, summary, reading, adaptation, biography or
+# debate), whatever the video says of them.
+# - 0.95: the full name, or a title only this author wrote.
+# - 0.75: a bare surname that a place, school or pet may also bear; the on-device model decides.
+# - 0.50: a broader or ambiguous bare word.
+# A name at 0.95 is a pattern with a guard. When a word for a street, school, hotel, station or the like stands next to
+# the name ("Rue Voltaire", "Hotel Victor Hugo"), the match falls to the plain 0.75 line under it and the model decides.
+# Titles are not translated; a title appears only as the Index prints it.
+# A name or title that is also a place, a cathedral or an everyday word is not a cue (see rules.md).
 # @ Loisy, Alfred
 0.95 | b64:L1xiYWxmcmVkIGxvaXN5KD86J3MpP1xiKD88IVxiKD86cnVlfGF2ZW51ZXxwbGFjZXxib3VsZXZhcmR8bHljZWV8Y29sbGVnZXxzY2hvb2x8aG90ZWx8bWV0cm98c3RhdGlvbnxzdHJlZXR8c3F1YXJlfGNhZmV8cmVzdGF1cmFudHxhaXJwb3J0fHVuaXZlcnNpdHl8bXVzZXVtfG11c2VlfG1haXNvbnxob3VzZXxicmlkZ2V8cm9hZHxwbGF6YXxjYW1wdXMpIGFsZnJlZCBsb2lzeSg/OidzKT8pKD8hKD86J3MpP1xzKD86cnVlfGF2ZW51ZXxwbGFjZXxib3VsZXZhcmR8bHljZWV8Y29sbGVnZXxzY2hvb2x8aG90ZWx8bWV0cm98c3RhdGlvbnxzdHJlZXR8c3F1YXJlfGNhZmV8cmVzdGF1cmFudHxhaXJwb3J0fHVuaXZlcnNpdHl8bXVzZXVtfG11c2VlfG1haXNvbnxob3VzZXxicmlkZ2V8cm9hZHxwbGF6YXxjYW1wdXMpXGIpLw==
 0.75 | b64:YWxmcmVkIGxvaXN5Kg==

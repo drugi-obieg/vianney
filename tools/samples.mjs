@@ -1,30 +1,34 @@
-// The example and spared lines of the rule files, and the entries of the word lists, are stored as `b64:<base64>` (core/stored.js), so that the repository does not
-// show blasphemy, vulgar words or irreverent titles in plain sight. This tool is the way in and out. Comment lines and the weights of the word lists stay plain.
+// Encodes and decodes the sample lines of the rule files and the entries of the word lists.
+// The `example:` and `spared:` lines of the rule files and the word-list entries are stored as `b64:<base64>` (core/stored.js),
+// so the repository does not show blasphemy, vulgar words or irreverent titles in plain text.
+// Comment lines and the weights of the word lists stay plain.
 //
-// To edit (what an agent or a person does): `decode --write`, change the files as plain text, `encode`, `npm test`. The test (and the CI job) fails while a plain line is left.
+// To edit: `decode --write`, change the files as plain text, `encode`, `npm test`.
+// The test and the CI job fail while a plain line is left.
 //
-//   node tools/samples.mjs encode         turn every plain sample line and word-list entry into its b64 form (in place; running it twice changes nothing)
-//   node tools/samples.mjs check          exit 1 and list the lines when something plain is left in the shipped files
-//   node tools/samples.mjs show [name]    print the samples of one rule, or the entries of one word list (or of everything), decoded, to the terminal
-//   node tools/samples.mjs decode         print the files decoded, to the terminal (nothing is written)
-//   node tools/samples.mjs decode --write write them decoded, in place: to edit them. Run `encode` before you commit.
+//   node tools/samples.mjs encode         turns every plain sample line and word-list entry into b64 form, in place (idempotent)
+//   node tools/samples.mjs check          lists the plain lines left in the shipped files and exits 1 if there are any
+//   node tools/samples.mjs show [name]    prints the decoded samples of one rule, the entries of one word list, or everything
+//   node tools/samples.mjs decode         prints the files decoded, without changing them
+//   node tools/samples.mjs decode --write writes the files decoded, in place, for editing. Run `encode` before committing.
 // New sample lines: tools/add-lines.mjs writes them in the b64 form already.
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { readSample, writeSample } from '../extension/src/core/rules.js';
 import { isStored } from '../extension/src/core/stored.js';
 
 const root = new URL('../', import.meta.url);
-// Every rule file and word list of the extension, whatever its language (vianney.de.rules, lexicon/de/…): a language added later is covered without a change here.
+// Every rule file and word list of the extension, found by walking the folders, so a rules file of any language
+// (for example vianney.de.rules) is covered without a change here.
 const walk = (dir, ext) => readdirSync(new URL(dir, root), { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))
   .flatMap((e) => (e.isDirectory() ? walk(`${dir}${e.name}/`, ext) : e.name.endsWith(ext) ? [`${dir}${e.name}`] : []));
 export const RULE_FILES = walk('extension/rules/', '.rules');
 export const LEXICON_FILES = walk('extension/lexicon/', '.txt');
 export const FILES = [...RULE_FILES, ...LEXICON_FILES];
 const SAMPLE = /^(\s+)(example|spared):\s*(.*?)\s*$/;
-const ENTRY = /^(\s*)(\d*\.?\d+\s*\|\s*)(.+?)\s*$/;                  // a word-list line: `weight | entry` (a comment starts with #, so it never matches)
+const ENTRY = /^(\s*)(\d*\.?\d+\s*\|\s*)(.+?)\s*$/;                  // word-list line `weight | entry` (comment lines start with # and never match)
 const isLexicon = (file) => file.includes('/lexicon/');
 
-/** Every sample line of a rule file's text: {index, indent, key, value, plain} (plain is true when the value is not in the b64 form). */
+/** Every sample line of a rule file's text: {index, indent, key, value, plain}. `plain` is true when the value is not in b64 form. */
 export function sampleLines(text, lexicon = false) {
   const out = [];
   text.split('\n').forEach((line, index) => {
@@ -55,7 +59,7 @@ export function decodeText(text, lexicon = false) {
   return lines.join('\n');
 }
 
-/** [{rule, key, text}] of one rule or all. */
+/** Samples of one rule, or of all rules: [{rule, key, text}]. */
 export function samplesOf(text, ruleId = null) {
   const out = [];
   let rule = null;

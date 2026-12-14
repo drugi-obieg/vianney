@@ -1,13 +1,13 @@
-// Thumbnail check (experimental). Asks the small picture classifier that the owner chose in the settings (core/picmodels.js) about the picture of every video card.
+// Thumbnail check (experimental). Asks the picture classifier chosen in the settings (core/picmodels.js) about the
+// picture of every video card.
 //
-// How it works, and what it costs:
-//  - the picture is fetched by the service worker from YouTube's image server and shown to the classifier for the category of each picture rule
-//    (rules with `where: thumbnail` and a `classifier:`); see core/engine.js evaluateThumbnail;
-//  - cards near the screen are done first, a page has a budget, and the scores are remembered for 30 days (the service worker's cache);
-//  - while a thumbnail is unchecked it can be kept invisible ("hold"), but it is shown after a while when the
-//    model is too slow, and always when the model is unavailable or a check fails. A blocker that breaks the page
-//    would be switched off, and showing a picture unchecked is the failure we can recover from;
-//  - lists come first: an allowed video or channel is never judged, a blocked one is hidden by the feed filter.
+// - The service worker fetches the picture from YouTube's image server and shows it to the classifier for the category
+//   of each picture rule (rules with `where: thumbnail` and a `classifier:`); see evaluateThumbnail in core/engine.js.
+// - Cards near the screen are checked first, a page has a budget, and the scores are cached for 30 days by the
+//   service worker.
+// - While a thumbnail is unchecked it can be kept invisible (the "hold"). It is shown after a wait when the model is
+//   too slow, and always when the model is unavailable or a check fails, so a failure never breaks the page.
+// - Lists come first: an allowed video or channel is never judged, a blocked one is hidden by the feed filter.
 
 import { extractMeta } from './discover.js';
 import { applyThumbAction, clearThumb, markThumbsSeen, THUMB_IMG } from './actions.js';
@@ -17,7 +17,7 @@ import { t } from '../shared/i18n.js';
 
 const CONCURRENCY = 2;
 const NEAR_MARGIN = '700px 0px';
-const STRAY_MS = 2500; // a thumbnail outside any card that the feed filter found: nothing will ever judge it
+const STRAY_MS = 2500; // wait before showing a thumbnail outside any card the feed filter found, which no check covers
 
 export class ThumbnailGuard {
   /**
@@ -29,7 +29,7 @@ export class ThumbnailGuard {
     this.getSettings = getSettings;
     this.rescan = rescan || (() => {});
     this.known = new WeakMap();     // card element -> {id, state, queuedAt, meta, verdict}
-    this.cards = new Set();         // the same elements, to be able to walk them
+    this.cards = new Set();         // the same elements, for iteration (a WeakMap cannot be iterated)
     this.queue = [];
     this.running = 0;
     this.counts = { checked: 0, flagged: 0, errors: 0, skipped: 0, listed: 0 };
@@ -70,15 +70,15 @@ export class ThumbnailGuard {
     for (const el of this.cards) {
       const k = this.known.get(el);
       if (!k || k.state !== 'done') continue;
-      // verdicts are made again from the scores the engine remembers, so a moved slider takes effect at once
+      // verdicts are recomputed from the scores the engine remembers, so a changed slider applies at once
       if (k.verdict) this.reevaluate(el, k).catch(() => {});
-      else k.state = 'new'; // it was let through without a verdict (a list, the page budget): look again
+      else k.state = 'new'; // shown without a verdict (a list entry or the page budget): check again
     }
     this.pump();
     this.rescan();
   }
 
-  /** What the user's lists say about this card now. They always win over the model. */
+  /** Returns the lists' verdict for this card. The lists take precedence over the model. */
   listed(k) {
     return listVerdict(this.getSettings().lists, { id: k.id, channel: k.meta.channel, handle: k.meta.handle, channelId: k.meta.channelId });
   }
@@ -109,12 +109,12 @@ export class ThumbnailGuard {
     if (!this.active()) return;
     for (const card of cards) {
       let k = this.known.get(card.el);
-      if (k && k.id !== card.id) { clearThumb(card.el); this.cards.delete(card.el); k = null; } // YouTube re-used the element
+      if (k && k.id !== card.id) { clearThumb(card.el); this.cards.delete(card.el); k = null; } // YouTube reused the element
       if (!k) {
         k = { id: card.id, state: 'new', queuedAt: 0, meta: extractMeta(card), verdict: null };
         this.known.set(card.el, k);
         this.cards.add(card.el);
-        // while the picture is unchecked the hover preview must not show the video either (see preview.js)
+        // while the picture is unchecked, the hover preview must not show the video either (see preview.js)
         if (this.holdOn()) card.el.setAttribute('data-vianney-pending', '');
       }
       if (k.state === 'done') this.settle(card.el, k);
@@ -142,7 +142,7 @@ export class ThumbnailGuard {
     this.pump();
   }
 
-  /** A thumbnail's address changed (YouTube re-used the picture element): it has to be checked again. */
+  /** Handles a changed thumbnail address (YouTube reused the picture element): the picture is checked again. */
   onSrc(records) {
     let changed = false;
     for (const r of records) {
@@ -158,7 +158,7 @@ export class ThumbnailGuard {
   }
 
   nextCard() {
-    this.queue = this.queue.filter((el) => el.isConnected); // YouTube drops and re-creates cards while scrolling
+    this.queue = this.queue.filter((el) => el.isConnected); // YouTube removes and re-creates cards while scrolling
     // cards nearest to the top of the screen first, those already scrolled past last
     let best = -1;
     let bestScore = Infinity;
@@ -188,15 +188,15 @@ export class ThumbnailGuard {
     if (this.counts.checked >= (Number(s.media.thumbnails.maxPerPage) || 60)) { this.counts.skipped++; this.release(el, k); return; }
     this.counts.checked++;
     const verdict = await this.engine.evaluateThumbnail({ id: k.id, media: { videoId: k.id } });
-    if (this.known.get(el) !== k) return; // the element was re-used meanwhile
-    if (this.listed(k)) { this.release(el, k); return; } // the user listed it while the model was thinking
+    if (this.known.get(el) !== k) return; // the element was reused in the meantime
+    if (this.listed(k)) { this.release(el, k); return; } // the user listed it while the model was running
     k.verdict = verdict;
     k.state = 'done';
     this.settle(el, k);
     this.report(k, verdict);
   }
 
-  /** Show the thumbnail again without a verdict (list entry, budget used up, or no way to judge). */
+  /** Shows the thumbnail without a verdict (list entry, page budget used up, or no way to judge). */
   release(el, k) {
     k.state = 'done';
     k.verdict = null;
@@ -205,12 +205,12 @@ export class ThumbnailGuard {
     markThumbsSeen(el);
   }
 
-  /** Apply a finished verdict to the card. */
+  /** Applies a finished verdict to the card. */
   settle(el, k) {
     const v = k.verdict;
     el.removeAttribute('data-vianney-pending');
     if (v && v.top && v.action) {
-      const label = t('Image: {title}', { title: t(v.top.title) });   // i18n-dynamic: the inner t() is the name of a rule (rules/*.rules)
+      const label = t('Image: {title}', { title: t(v.top.title) });   // i18n-dynamic: the inner t() translates a rule name (rules/*.rules)
       applyThumbAction(el, v.action, `Image: ${v.top.title}`, { revealed: !!k.revealed, label, onToggle: (shown) => { k.revealed = shown; } });   // the reason stays English (data-vianney-thumb-reason)
     } else {
       k.revealed = false;
@@ -229,13 +229,13 @@ export class ThumbnailGuard {
       this.log({
         surface: 'thumbnail', id: k.id, title: k.meta.title, channel: k.meta.channel, ps: verdict.ps,
         flagged: verdict.flagged.map((r) => r.ruleId), uncertain, action: top ? verdict.action : null, via: top ? top.via : null,
-        model: verdict.model || undefined,           // the picture classifier that judged it: the Activity page offers "wrong" for these
+        model: verdict.model || undefined,           // the picture classifier that judged it; the Activity page offers "wrong" for these entries
         error: failed.length ? failed[0].modelError : undefined,
       });
     }
   }
 
-  /** Once a second: let go of thumbnails that will not be judged, or have waited too long. */
+  /** Runs once a second. Releases thumbnails that will not be judged or have waited too long. */
   sweep() {
     if (!document.documentElement.hasAttribute('data-vianney-hold')) return;
     const holdMs = (Number(this.getSettings().media.thumbnails.holdSeconds) || 0) * 1000;
@@ -250,12 +250,12 @@ export class ThumbnailGuard {
         if (!first) img.dataset.vianneyFirst = String(now); else release = now - first > STRAY_MS;
       } else if (k.state === 'done') release = true;
       else if (k.state === 'queued' || k.state === 'judging') release = holdMs > 0 && now - k.queuedAt > holdMs;
-      // 'waiting' (not near the screen yet) and 'new' stay hidden: nobody sees them
+      // 'waiting' (not near the screen yet) and 'new' stay hidden; they are not visible anyway
       if (release) {
         img.dataset.vianneySeen = '1';
         img.dataset.vianneySeenSrc = img.getAttribute('src') || '';
         delete img.dataset.vianneyFirst;
-        if (el && k) el.removeAttribute('data-vianney-pending'); // shown unchecked after the wait, so is the preview
+        if (el && k) el.removeAttribute('data-vianney-pending'); // shown unchecked after the wait, and so is its hover preview
       }
     }
   }

@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
-# The Safari Web Extension for iPhone and iPad: an Xcode project made from dist/safari (node tools/build.mjs safari).
+# Makes the Xcode project of the Safari Web Extension for iPhone and iPad from dist/safari
+# (made by `node tools/build.mjs safari`).
 #
-#   tools/safari.sh            makes dist/safari-xcode/. Open its Vianney.xcodeproj in Xcode, choose your Team under Signing & Capabilities for the app and for its
-#                              extension, and run it on a device. (A free Apple account runs it for 7 days; TestFlight and the App Store need the paid program.)
-#   tools/safari.sh --build    also builds it for the iOS Simulator, unsigned, to see that it compiles: what the workflow .github/workflows/safari.yml does
+#   tools/safari.sh            writes dist/safari-xcode/. Open its Vianney.xcodeproj in Xcode, choose a Team under
+#                              Signing & Capabilities for the app and for its extension, and run it on a device.
+#                              A free Apple account runs it for 7 days; TestFlight and the App Store need the paid program.
+#   tools/safari.sh --build    also builds it for the iOS Simulator, unsigned, to check that it compiles
+#                              (this is what .github/workflows/safari.yml runs)
 #
-# It needs macOS and Xcode: Apple's tool for this, safari-web-extension-packager (or -converter, as it was called), exists nowhere else. On another system, build dist/safari
-# (node tools/build.mjs safari) and make the project on a Mac, or run that workflow on GitHub's.
+# Needs macOS and Xcode: Apple's packager tool (safari-web-extension-packager, or safari-web-extension-converter in
+# older Xcode) exists nowhere else. On another system, build dist/safari (node tools/build.mjs safari) and make the
+# project on a Mac, or run that workflow on GitHub.
 #
-#   APP_NAME     the name of the app, default Vianney
-#   BUNDLE_ID    the identifier of the app (the extension gets ".Extension" after it), default cc.vianney.Vianney. Use one that is yours: Apple ties it to a Team.
+#   APP_NAME     name of the app (default Vianney)
+#   BUNDLE_ID    identifier of the app; the extension gets ".Extension" appended (default cc.vianney.Vianney).
+#                Use an identifier of your own: Apple ties it to a Team.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -25,8 +30,8 @@ OUT=dist/safari-xcode
 
 node tools/build.mjs safari
 rm -rf "$OUT"
-# Apple's tool has two names: safari-web-extension-converter (Xcode 16 on GitHub's Macs has only this one: found on 2026-12-14, the first run that got a Mac) and, in
-# newer Xcode, safari-web-extension-packager. The options are the same.
+# Apple's tool has two names: safari-web-extension-converter (Xcode 16, as on GitHub's macOS runners, has only this one)
+# and safari-web-extension-packager (newer Xcode). The options are the same.
 TOOL=safari-web-extension-packager
 xcrun --find "$TOOL" >/dev/null 2>&1 || TOOL=safari-web-extension-converter
 echo "tool: $TOOL ($(xcodebuild -version | head -n 1))"
@@ -39,7 +44,7 @@ if [ -z "$PROJECT" ]; then echo "The packager made no Xcode project in $OUT." >&
 echo "Xcode project: $PROJECT"
 
 if [ "${1:-}" = "--build" ]; then
-  # the scheme of the app: the one named like it, else the first
+  # scheme of the app: the one named like the app, else the first
   SCHEME="$(xcodebuild -list -json -project "$PROJECT" | node -e '
     let s = ""; process.stdin.on("data", (c) => { s += c; }).on("end", () => {
       const schemes = JSON.parse(s).project.schemes || [];

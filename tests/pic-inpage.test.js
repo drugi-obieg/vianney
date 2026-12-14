@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-// Firefox and Safari have no chrome.offscreen: the picture models live in the same page host as Kev-0.6B, in the background page (kev-backend.js says why).
-// Here `chrome` has no `offscreen`, and Worker is a stand-in that the test controls.
+// Firefox and Safari have no `chrome.offscreen`; the picture models run in the same page host as Kev-0.6B, in the
+// background page (see kev-backend.js). `chrome` below has no `offscreen`, and `Worker` is a stub that the test controls.
 const sent = [];
 globalThis.chrome = {
   runtime: {
@@ -52,11 +52,11 @@ test('a download makes the host in this page, starts the picture downloader, and
   assert.equal(st.job.phase, 'downloading');
   assert.equal(st.job.done, 1000);
   assert.equal((await pic.readiness('adamcodd-vit-384', true)).state, 'downloading');
-  // a second model cannot start while one downloads
+  // A second model cannot start while one downloads.
   assert.deepEqual(await pic.download('owen-xs-224', 'fp32', null), { ok: false, error: 'busy' });
   assert.equal(workers.length, 1);
   assert.deepEqual(await pic.download('adamcodd-vit-384', 'q4', null), { ok: true, already: true });
-  // a picture asked of a model that is being downloaded is an answer without a probability
+  // Asking a model that is still downloading returns no probability.
   assert.deepEqual(await pic.ask('adamcodd-vit-384', 'nsfw', new Blob([new Uint8Array(10)])), { p: null, error: 'downloading' });
 });
 

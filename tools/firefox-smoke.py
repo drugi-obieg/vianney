@@ -1,16 +1,16 @@
-"""A smoke test of the Firefox build in a real Firefox (stdlib only; the Firefox counterpart of tools/e2e.py, but much smaller).
+"""Smoke test of the Firefox build in a real Firefox (standard library only; a much smaller counterpart of tools/e2e.py).
 
     node tools/build.mjs firefox
     python3 -I tools/firefox-smoke.py [--firefox /usr/bin/firefox] [--dir dist/firefox]
 
-It starts a headless Firefox with an empty profile and Marionette, installs the build as a temporary add-on, and checks:
+Starts a headless Firefox with an empty profile and Marionette, installs the build as a temporary add-on, and checks:
   - the add-on installs (the manifest is accepted);
-  - the content script starts on a page (the page is local, so the copy of the manifest that is installed matches 127.0.0.1 instead of youtube.com);
-  - the background page answers the settings page: the local model's row is drawn, with its download button;
-  - the local model is hosted in the background page itself (Firefox has no offscreen documents): a status request is answered by it.
-With --model it also downloads the local model (about 380 MB from Hugging Face), waits until it is stored and checked, and asks it a question through
-the background page, which is the whole path that Firefox takes (module Worker, the private file system, WebAssembly on one thread). Slow: minutes.
-It does not open YouTube.
+  - the content script starts on a page (a local page, so the installed copy of the manifest matches 127.0.0.1 instead of youtube.com);
+  - the settings page is served by the background page: the row of the local model is drawn with its download button;
+  - the local model is hosted in the background page (Firefox has no offscreen documents): a status request gets an answer.
+With --model it also downloads the local model (about 380 MB from Hugging Face), waits until it is stored and verified, and asks it
+a question through the background page. That is the full path in Firefox: module Worker, private file system, single-thread
+WebAssembly. It takes minutes. The test never opens YouTube.
 """
 import argparse, json, os, shutil, socket, subprocess, sys, tempfile, threading, time
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -20,7 +20,7 @@ PAGE = b'<!doctype html><meta charset=utf-8><title>test page</title><body><h1>a 
 
 
 class Marionette:
-    """The Marionette protocol: messages are `<length>:<json>`; a command is [0, id, name, params], its answer [1, id, error, result]."""
+    """Marionette protocol client: messages are `<length>:<json>`; a command is [0, id, name, params], its reply [1, id, error, result]."""
     def __init__(self, port):
         end = time.time() + 40
         while True:
@@ -31,7 +31,7 @@ class Marionette:
                 if time.time() > end: raise
                 time.sleep(0.3)
         self.id = 0
-        self._read()                                   # the greeting
+        self._read()                                   # the server's greeting
 
     def _read(self):
         head = b''
@@ -87,12 +87,12 @@ def main():
         results.append(bool(ok)); print(('PASS  ' if ok else 'FAIL  ') + name + (f'   ({detail})' if detail else ''))
 
     tmp = tempfile.mkdtemp(prefix='vianney-ff-')
-    # the copy that is installed: the same build, but its content scripts match the local page
+    # the installed copy is the same build, with content scripts that match the local page
     ext = os.path.join(tmp, 'ext'); shutil.copytree(args.dir, ext)
     mf = json.load(open(os.path.join(ext, 'manifest.json')))
     for c in mf['content_scripts']: c['matches'] = ['http://127.0.0.1/*']
     for r in mf['web_accessible_resources']: r['matches'] = ['http://127.0.0.1/*']
-    if args.model: mf['host_permissions'] = ['https://huggingface.co/*', 'https://*.hf.co/*']      # granted at install: the doorhanger of an optional permission cannot be answered here
+    if args.model: mf['host_permissions'] = ['https://huggingface.co/*', 'https://*.hf.co/*']      # granted at install: a prompt for an optional permission cannot be answered in a headless run
     json.dump(mf, open(os.path.join(ext, 'manifest.json'), 'w'))
     srv = serve(); url = f'http://127.0.0.1:{srv.server_port}/'
     profile = os.path.join(tmp, 'profile'); os.makedirs(profile)
@@ -100,7 +100,7 @@ def main():
         f.write('user_pref("marionette.port", 2828);\nuser_pref("extensions.autoDisableScopes", 0);\nuser_pref("xpinstall.signatures.required", false);\n'
                 'user_pref("browser.shell.checkDefaultBrowser", false);\nuser_pref("datareporting.policy.dataSubmissionEnabled", false);\n')
     fx = subprocess.Popen([args.firefox, '--headless', '--marionette', '--no-remote', '--profile', profile, 'about:blank'], stdout=subprocess.DEVNULL, stderr=open(os.path.join(tmp, 'firefox.log'), 'w'),
-                          env={**os.environ, 'MOZ_REMOTE_ALLOW_SYSTEM_ACCESS': '1'})   # to read the address that Firefox gave the add-on
+                          env={**os.environ, 'MOZ_REMOTE_ALLOW_SYSTEM_ACCESS': '1'})   # lets the test read the add-on's internal address
     try:
         m = Marionette(2828)
         m.call('WebDriver:NewSession', {'capabilities': {}})
@@ -115,7 +115,7 @@ def main():
         armed = m.wait("return document.documentElement.hasAttribute('data-vianney-armed')", 20)
         check('the content script starts on a page (the feed filter arms the page)', armed)
 
-        # 2. the settings page, through the address that this Firefox gave the add-on
+        # 2. the settings page, opened at the internal address Firefox assigned to the add-on
         m.call('Marionette:SetContext', {'value': 'chrome'})
         uuids = json.loads(m.run('return Services.prefs.getStringPref("extensions.webextensions.uuids")'))
         m.call('Marionette:SetContext', {'value': 'content'})
@@ -126,7 +126,7 @@ def main():
         check('the settings page draws the row of the local model (the background page answered it)', row and 'Kev-0.6B' in row, (row or '')[:90].replace('\n', ' | '))
         check('... which offers the download', row and 'Download Kev-0.6B' in row)
         check('it is the only model row', m.run("return document.querySelectorAll('#ai-models [data-model]').length") == 1)
-        # 3. the model's host lives in the background page: ask it
+        # 3. the model host runs in the background page: send it a status request
         r = m.call('WebDriver:ExecuteAsyncScript', {'script': "const done = arguments[arguments.length - 1]; chrome.runtime.sendMessage({type: 'kev-status'}).then((r) => done(JSON.stringify(r)), (e) => done('ERR ' + e));", 'args': []})
         st = json.loads(r['value']) if r.get('value') and not r['value'].startswith('ERR') else None
         check('the background page answers a status request for the local model', st is not None and st.get('stored') is not None, (r.get('value') or '')[:120])
@@ -138,7 +138,7 @@ def main():
                 v = r.get('value') or ''
                 return None if v.startswith('ERR') else json.loads(v), v
             button = m.call('WebDriver:FindElement', {'using': 'css selector', 'value': '#ai-models [data-model=kev] [data-act=download]'})
-            m.call('WebDriver:ElementClick', {'id': list((button.get('value') or button).values())[0]})                 # a real click: Firefox wants one for the permission request
+            m.call('WebDriver:ElementClick', {'id': list((button.get('value') or button).values())[0]})                 # a real click: Firefox requires a user gesture for the permission request
             end = time.time() + args.minutes * 60; last = 0; st = None
             while time.time() < end:
                 st, raw = ask_bg({'type': 'kev-status'})
@@ -158,7 +158,7 @@ def main():
                 check('and the answers differ with the text (a greeting is likelier than an invoice)', a and b and isinstance(a.get('p'), (int, float)) and isinstance(b.get('p'), (int, float)) and a['p'] > b['p'], f"{a and a.get('p')} vs {b and b.get('p')}")
                 stt, _ = ask_bg({'type': 'kev-status'})
                 check('the runtime reports how it runs (WebAssembly: Firefox on Linux has no WebGPU)', stt and (stt.get('runtime') or {}).get('device') in ('wasm', 'webgpu'), json.dumps((stt or {}).get('runtime'))[:140])
-        # 4. the settings page has no script errors on load: look at its state
+        # 4. the settings page loaded without an error page
         errs = m.run("return document.body.firstChild && document.body.firstChild.nodeName === 'PRE' ? document.body.firstChild.textContent : null")
         check('the settings page started without an error', errs is None, errs or '')
     finally:

@@ -1,10 +1,10 @@
-// The events by which YouTube says that its page went to another place without loading again. The desktop site sends yt-navigate-start and yt-navigate-finish;
-// the mobile site (m.youtube.com) sends state-navigatestart and state-navigateend instead (measured 2026-12-14). Every script that must notice a new place listens
-// to both, through these two functions.
+// Events YouTube sends when its page moves to another place without a full load (a single-page navigation).
+// The desktop site sends yt-navigate-start and yt-navigate-finish; the mobile site (m.youtube.com) sends
+// state-navigatestart and state-navigateend. Scripts that must notice a new place listen through these two functions.
 export const NAV_START = ['yt-navigate-start', 'state-navigatestart'];
 export const NAV_END = ['yt-navigate-finish', 'state-navigateend'];
 
-/** Run fn whenever the page has gone to another place (the new one is drawn). */
+/** Runs fn each time the page has moved to another place (the new place is drawn). */
 export const onNavigated = (fn) => { for (const name of NAV_END) window.addEventListener(name, fn); };
-/** Run fn whenever the page begins to go to another place. */
+/** Runs fn each time the page begins to move to another place. */
 export const onNavigating = (fn) => { for (const name of NAV_START) window.addEventListener(name, fn); };

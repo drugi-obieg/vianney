@@ -1,6 +1,6 @@
-// The translation of the website. Usage:
-//   node tools/site-i18n.mjs check [code ...]     the catalogs against en.json (all languages when none is named)
-//   node tools/site-i18n.mjs same <code>          the texts of that language that are still the English ones
+// Translation tools for the website. Usage:
+//   node tools/site-i18n.mjs check [code ...]     compares the catalogs with en.json (all languages when none is named)
+//   node tools/site-i18n.mjs same <code>          lists the texts of that language that are identical to the English ones
 import { SITE_CODES, readSiteCatalog, validateSiteCatalog, untranslated } from './site-i18n-lib.mjs';
 
 const [command, ...rest] = process.argv.slice(2);

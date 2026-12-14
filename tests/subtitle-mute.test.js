@@ -7,9 +7,9 @@ import { Engine } from '../extension/src/core/engine.js';
 import { parseJson3, buildSpans, findActive, slackFor, SLACK } from '../extension/src/core/captions.js';
 import { DEFAULT_SETTINGS } from '../extension/src/shared/config.js';
 
-// The whole way from a caption file to the seconds that are muted, with the shipped rules and word lists and the shipped padding.
-// What people write in captions: auto-captions give "[ __ ]" and a time for every word; captions made by people give a line and its time, and
-// the words in it are placed by their letters.
+// End to end, from a caption file to the muted seconds, with the shipped rules, word lists and padding.
+// Auto-captions give "[ __ ]" and a time for every word; captions written by people give a line and its time,
+// and the words in it are placed by their letters.
 const ROOT = new URL('../extension/', import.meta.url);
 const { rules } = parseRules(['vianney.en.rules', 'vianney.media.en.rules'].map((f) => readFileSync(new URL(`rules/${f}`, ROOT), 'utf8')).join('\n\n'));
 const lexicons = {};
@@ -35,7 +35,7 @@ test('captions made by people: every way of writing the word is muted, and the m
     assert.ok(decisions.every((d) => d.action === 'mute-word'), text);
     assert.equal(spans.length, 1, text);
     const where = text.split(' ');
-    // the real word could be spoken anywhere in the line; the estimate from the letters is the middle of where it may be
+    // The word could be spoken anywhere in the line; the estimate from its letters is the middle of that range.
     const bad = decisions[0];
     assert.ok(bad.slack >= SLACK.min && bad.slack <= SLACK.max, `${text}: the time is a guess, so the mute is widened (slack ${bad.slack})`);
     assert.ok(findActive(spans, bad.start + 0.05), `${text}: the estimated word is muted`);

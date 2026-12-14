@@ -1,20 +1,25 @@
-"""Take the pictures of the Features page that show how the extension LOOKS on YouTube when a filter works.
+"""Takes the screenshots of the Features page that show how the extension looks on YouTube once a filter has acted.
 
-Needs the test browser (tools/e2e-chrome.sh, port 9333), network access to youtube.com, and ImageMagick (`magick`, with WebP).
-Run: python3 tools/make-feature-scenes.py [scene ...]        scenes: related comment break break-comment cleanup subtitles media
-To try a scene without touching the site, point the output elsewhere:  FEATURES_OUT=<folder> FEATURES_DATA=<file.json> python3 tools/make-feature-scenes.py break break-comment
-Writes assets/features/<picture>-light.webp and <picture>-dark.webp, and adds the picture to _data/shots.json (width, height; the description for screen readers is in _data/i18n/<language>.json, "shots", in every language of the site).
-The pictures: related-dim, comment-blur, break-card, break-comment, cleanup-sidebar, subtitles-mask, media-tiles (the options of the Features page are not pictures: tools/make-feature-options.py copies them as HTML).
+Needs the test browser (tools/e2e-chrome.sh, port 9333), network access to youtube.com and ImageMagick (`magick`, with WebP).
+Run: python3 tools/make-feature-scenes.py [scene ...]
+Scenes: related comment break break-comment cleanup subtitles media
 
-Only the result of a filter is ever pictured, never what it filtered (no "before"), so that nothing flagged, blasphemous or indecent is on the site:
-a flagged comment is blurred, a flagged caption is masked, a flagged picture is a black tile, the examples that are dimmed are mild.
+- Writes assets/features/<picture>-light.webp and <picture>-dark.webp and adds each picture's width and height to
+  _data/shots.json. The descriptions for screen readers are in _data/i18n/<language>.json under "shots".
+- Pictures: related-dim, comment-blur, break-card, break-comment, cleanup-sidebar, subtitles-mask, media-tiles.
+  The option blocks of the Features page are HTML, made by tools/make-feature-options.py.
+- To try a scene without touching the site, redirect the output:
+  FEATURES_OUT=<folder> FEATURES_DATA=<file.json> python3 tools/make-feature-scenes.py break break-comment
 
-What is real and what is swapped. The page is the real YouTube (English, signed out) and the extension is the real one, with its real rules: it
-judges what is on the page and draws what you see (the dimmed card and its label, the blurred comment and its button, the masked caption, the
-break reminder as a video and as a comment, the black tile). Only the CONTENT is replaced, in the page, before the extension looks at it, so that no real person, channel, video
-or comment is on a public picture: titles, channel names, comment texts and numbers are our examples; thumbnails and avatars are plain
-gradients (CSS `content`, the picture file itself is still the real one, which is what the picture check of the extension downloads).
-The words of the examples are mild on purpose: the rules flag them all the same.
+Only the result of a filter is shown, never the filtered content, so no flagged, blasphemous or indecent text is on the site:
+flagged comments are blurred, flagged captions masked and flagged pictures replaced by a black tile. Dimmed examples are mild.
+
+The page is the real YouTube (English, signed out) and the extension is the real one with its real rules. Only the content
+is replaced in the page, before the extension reads it, so that no real person, channel, video or comment is pictured:
+- titles, channel names, comment texts and numbers are invented examples
+- thumbnails and avatars are plain gradients (CSS `content`); the image file itself stays, because the extension's
+  picture check downloads it
+- the example words are mild, and the rules flag them all the same
 """
 import base64
 import json
@@ -35,7 +40,7 @@ OUT = os.environ.get('FEATURES_OUT') or os.path.join(ROOT, 'assets', 'features')
 DATA = os.environ.get('FEATURES_DATA') or os.path.join(ROOT, '_data', 'shots.json')
 SURFACES = {'feed': True, 'related': True, 'comments': True, 'watchMeta': True, 'subtitles': True}
 
-# ---------------------------------------------------------------------------------------------------- what the page is made to show
+# ---------------------------------------------------------------- content swapped into the page
 GRADIENTS_JS = r"""(() => {
   if (window.__neutral) return true;
   window.__neutral = true;
@@ -65,7 +70,8 @@ CHANNELS = ['Abbey Choir', 'Kitchen Table', 'Trail Notes', 'Organ Workshop', 'Ca
 VIEWS = ['12K views', '84K views', '3.1K views', '420K views', '9.6K views', '51K views', '1.2K views', '230K views']
 AGES = ['2w ago', '3y ago', '5d ago', '1y ago', '8mo ago', '4y ago', '2d ago', '6mo ago']
 
-# A card of a list ("ytd-video-renderer": search results; "yt-lockup-view-model": the recommendations of a video page) gets our title.
+# Sets the title, channel, views and age of card i of the first n plain cards in a list. The list selectors are
+# "ytd-video-renderer" (search results) and "yt-lockup-view-model" (recommendations next to a video).
 RETITLE_JS = r"""((sel, ids, i, n, title, channel, views, age) => {
   const idOf = (c) => ((c.querySelector('a[href*="/watch?v="]') || {}).href || '').match(/[?&]v=([\w-]{11})/);
   const top = (c) => c.getBoundingClientRect().top;
@@ -87,7 +93,7 @@ RETITLE_JS = r"""((sel, ids, i, n, title, channel, views, age) => {
   return true;
 })"""
 
-# true when every sibling between our first and our last card is ours (and they share one list)
+# Evaluates to true when every sibling between the first and the last staged card is staged too, in one list.
 CONTIGUOUS_JS = """(() => { const st = [...document.querySelectorAll('[data-scene]')].filter((c) => c.matches('yt-lockup-view-model')); if (!st.length) return false;
   const parent = st[0].parentElement; if (!st.every((c) => c.parentElement === parent)) return false;
   const kids = [...parent.children]; const ix = st.map((c) => kids.indexOf(c)); const lo = Math.min(...ix), hi = Math.max(...ix);
@@ -111,9 +117,9 @@ COMMENT_JS = r"""((i, author, text, age, likes) => {
 })"""
 
 
-# ---------------------------------------------------------------------------------------------------- the browser
+# ---------------------------------------------------------------- browser helpers
 def page(env, url, scheme, width, height, ready, wait=3.0):
-    """A page of YouTube in English, signed out, in the given size and colours, with the gradients over the pictures."""
+    """Opens a YouTube page (English, signed out) at the given size and color scheme, with gradients over the images."""
     s = Session().__enter__()
     s.call('Emulation.setDeviceMetricsOverride', {'width': width, 'height': height, 'deviceScaleFactor': 2, 'mobile': False})
     s.call('Emulation.setLocaleOverride', {'locale': 'en-US'})
@@ -130,9 +136,9 @@ def page(env, url, scheme, width, height, ready, wait=3.0):
 
 
 def clip_png(s, rect, tmp, name):
-    """A screenshot of rect {x, y, w, h} (page pixels: where it is on the page, scroll included) at twice the size. The rectangle must be in the part
-    of the page that is on the screen, and the page is not resized for it (captureBeyondViewport would make YouTube draw its lists again,
-    and the swapped content would be gone)."""
+    """Screenshot of rect {x, y, w, h} (page pixels, scroll included) at twice the size. The rectangle must be inside the
+    visible part of the page. The page is not resized: captureBeyondViewport makes YouTube redraw its lists and drop the
+    swapped content."""
     data = s.call('Page.captureScreenshot', {'format': 'png', 'captureBeyondViewport': False,
                                              'clip': {'x': rect['x'], 'y': rect['y'], 'width': rect['w'], 'height': rect['h'], 'scale': 1}})['data']
     path = os.path.join(tmp, name + '.png')
@@ -141,7 +147,7 @@ def clip_png(s, rect, tmp, name):
 
 
 def union_js(selectors, pad=0):
-    """JavaScript for the rectangle (page pixels) around the elements that these selector lists find."""
+    """JavaScript that returns the rectangle (page pixels) around the elements of the JS array expression `selectors`, grown by `pad`."""
     return f"""(() => {{
       const els = ({selectors}).filter(Boolean);
       if (!els.length) return null;
@@ -159,7 +165,7 @@ def save(png, name, scheme, shots):
     dims = {'width': round(int(size[0]) / 2), 'height': round(int(size[1]) / 2)}
     if scheme == 'light':
         shots[name] = dims
-    else:                                   # the page reserves the room of the dark picture too (it can differ: the lists are not the same twice)
+    else:                                   # the dark size is stored only when it differs (YouTube's lists vary between loads)
         shots[name].pop('dark', None)
         if dims != {'width': shots[name]['width'], 'height': shots[name]['height']}:
             shots[name]['dark'] = dims
@@ -170,9 +176,9 @@ def staged_state(s, sel='[data-scene]'):
     return s.eval(f"[...document.querySelectorAll('{sel}')].map((e) => ({{i: e.dataset.scene, state: e.dataset.vianneyState || null, reason: e.dataset.vianneyReason || null}}))")
 
 
-# ---------------------------------------------------------------------------------------------------- the scenes
+# ---------------------------------------------------------------- scenes
 def scene_comment(env, scheme, tmp, shots):
-    """Three comments under a video; the one that takes God's name in vain is blurred, with its reason and a Show button."""
+    """Three comments under a video. The one that takes God's name in vain is blurred and shows its reason and a Show button."""
     env.reset()
     env.settings(debug=True, surfaces=dict(SURFACES), subtitles={'autoCaptions': False})
     s = page(env, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', scheme, 1280, 1000, "!!document.querySelector('video') && !!document.querySelector('#related yt-lockup-view-model')")
@@ -191,20 +197,22 @@ def scene_comment(env, scheme, tmp, shots):
     rect = s.eval(union_js("[document.querySelector('[data-scene=\"0\"]'), document.querySelector('[data-scene=\"2\"]')]", 14))
     if not rect or not any(x['state'] == 'blur' for x in state):
         raise SystemExit(f'the comment scene did not come out: {state} {rect}')
-    rect['w'] = min(rect['w'], 360)      # the avatar, the blurred text and its badge: a half of the Features page holds no more
+    rect['w'] = min(rect['w'], 360)      # 360 px is the widest picture a half-width column of the Features page shows
     png = clip_png(s, rect, tmp, f'comment-{scheme}')
     s.__exit__(None, None, None)
     save(png, 'comment-blur', scheme, shots)
 
 
 def scene_related(env, scheme, tmp, shots):
-    """The recommended videos next to a video: the flagged ones are dimmed and labelled with the rule (one action is chosen for the picture)."""
+    """Recommended videos next to a video. The flagged ones are dimmed and labeled with the rule (one action is set for the picture)."""
     env.reset()
     env.settings(debug=True, surfaces=dict(SURFACES), subtitles={'autoCaptions': False}, ruleEnabled={'divination': True},
                  actions={'occult': {'related': 'dim'}, 'divination': {'related': 'dim'}})
     s = page(env, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', scheme, 1280, 1500, "!!document.querySelector('video') && !!document.querySelector('#related yt-lockup-view-model')", wait=5.0)
     titles = list(TITLES)
-    titles[1] = 'Witchcraft for beginners: love spells and a full moon ritual'      # what is dimmed is mild on purpose: topics, no blasphemy and no indecency. The word lists alone flag it, and one rule only (with two, the stronger action wins)
+    # Mild on purpose: topics only, no blasphemy or indecency. The word lists alone flag these titles, and only one rule
+    # does (with two rules the stronger action wins).
+    titles[1] = 'Witchcraft for beginners: love spells and a full moon ritual'
     titles[3] = 'Tarot reading for your week: pick a card'
     s.eval("window.scrollTo(0, 0)")
     n = 4
@@ -238,17 +246,17 @@ def scene_related(env, scheme, tmp, shots):
 
 
 def scene_break(env, scheme, tmp, shots):
-    """The break reminder as a video: the second of the recommended videos next to a video, between real ones. It is the real extension that puts it in (the place
-    and the words are chosen through the debug hook, so that the picture is the same every time); only the portrait of Vianney tells it from the others."""
+    """The break reminder as a video: the second entry of the recommended videos, between two ordinary ones.
+    The extension inserts it; the debug hook fixes its position and wording so the picture is the same on every run."""
     env.reset()
     env.settings(debug=True, surfaces=dict(SURFACES), subtitles={'autoCaptions': False}, brk={'afterMinutes': 1, 'snoozeMinutes': 15})
     s = page(env, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', scheme, 1280, 1500, "!!document.querySelector('video') && !!document.querySelector('#related yt-lockup-view-model')", wait=5.0)
     s.eval("window.scrollTo(0, 0)")
     titles = list(TITLES)
-    n = 3                                                                          # three real videos of ours: the reminder stands between the first and the second
+    n = 3                                                                          # three staged videos; the reminder goes between the first and the second
     end = time.time() + 40
     ok = False
-    while time.time() < end and not ok:                                            # 1. our three videos (the first three plain ones of the list, with our words and our gradients)
+    while time.time() < end and not ok:                                            # 1. stage three videos: the first three plain ones, with example texts and gradients
         ids = cmd(s, 'snapshot')['feed']['ids']
         for i in range(n):
             s.eval(f"({RETITLE_JS})({RECOMMENDED}, {json.dumps(ids)}, {i}, {n}, {json.dumps(titles[i])}, {json.dumps(CHANNELS[i])}, {json.dumps(VIEWS[i])}, {json.dumps(AGES[i])})")
@@ -257,8 +265,9 @@ def scene_break(env, scheme, tmp, shots):
           return cards.length >= {n} && cards.every((c) => c.querySelector('h3').textContent.trim() === titles[+c.dataset.scene] && c.querySelector('img').complete && /svg/.test(c.querySelector('img').getAttribute('style') || '')); }})()""") and s.eval(CONTIGUOUS_JS)
     if not ok:
         raise SystemExit('the break scene did not settle: our three videos are not staged')
-    # 2. the reminder. The extension counts its own list of plain videos (a live stream or a mix is not in it), so the place that is "the second" is found by trying them in turn:
-    #    the first index at which the reminder lands between our first and our second video. The first title ("You've been watching for {time}. How about a BREAK?") and the first caption ("BREAK?") are asked for.
+    # 2. insert the reminder. The extension counts its own list of plain videos (live streams and mixes are not in it),
+    #    so the position between the first and the second staged video is found by trying indexes in turn.
+    #    It requests title 0 ("You've been watching for {time}. How about a BREAK?") and caption 0 ("BREAK?").
     env.storage_set(breakState={'periodKey': 'session', 'accumSeconds': 4000, 'lastPlayMs': int(time.time() * 1000), 'nextDueSeconds': 60})
     wait_for(s, "document.documentElement.hasAttribute('data-vianney-armed')", 5)
     between = """(() => { const b = document.querySelector('[data-vianney-ui="break-video"]'); const at = (i) => document.querySelector('[data-scene="' + i + '"]');
@@ -271,12 +280,12 @@ def scene_break(env, scheme, tmp, shots):
             break
     if not placed:
         raise SystemExit('the break scene did not settle (the reminder cannot be put between our first and second video)')
-    # the reminder has read the sizes of its neighbours; let it do so again now that they carry our words, and let the picture settle
+    # the reminder copies the size of its neighbors; wait until it has measured them with the example texts in place
     time.sleep(3.4)
     shown = s.eval("""(() => { const b = document.querySelector('[data-vianney-ui="break-video"]'); const r = b.shadowRoot; return {title: r.querySelector('.title').textContent, stats: r.querySelector('.stats').textContent, imgs: [...r.querySelectorAll('img')].every((i) => i.complete && i.naturalWidth > 0)}; })()""")
     if not shown['imgs'] or shown['title'] != "You've been watching for 1 hour 7 minutes. How about a BREAK?" or not s.eval(between):
         raise SystemExit(f'the break video is not as expected: {shown}')
-    s.call('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': 3, 'y': 3})       # no hover over anything
+    s.call('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': 3, 'y': 3})       # move the pointer away so no element shows a hover state
     time.sleep(0.5)
     rect = s.eval(union_js("[document.querySelector('[data-scene=\"0\"]'), document.querySelector('[data-scene=\"2\"]')]", 3))
     png = clip_png(s, rect, tmp, f'break-{scheme}')
@@ -285,25 +294,26 @@ def scene_break(env, scheme, tmp, shots):
 
 
 def scene_break_comment(env, scheme, tmp, shots):
-    """The break reminder as a comment: between two real comments under a video. The portrait is the only tell. Both real comments are our own examples (clean ones).
-    The window is narrow (520 pixels), so that the comments are as wide as the picture of the Features page can show them and the whole sentence of the reminder fits."""
+    """The break reminder as a comment, between two comments under a video. Both neighbors are clean example comments.
+    The window is 520 px wide so that the comments are as wide as the Features page picture can show and the whole reminder sentence fits."""
     env.reset()
     env.settings(debug=True, surfaces=dict(SURFACES), subtitles={'autoCaptions': False}, brk={'afterMinutes': 1, 'snoozeMinutes': 15})
-    s = page(env, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', scheme, 520, 1000, "!!document.querySelector('video') && !!document.querySelector('ytd-comments')")   # 520: YouTube keeps its desktop layout down to about 500 pixels, and the comments are then 488 pixels wide
+    s = page(env, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', scheme, 520, 1000, "!!document.querySelector('video') && !!document.querySelector('ytd-comments')")   # 520 px: YouTube keeps its desktop layout down to about 500 px, where comments are 488 px wide
     end = time.time() + 30
-    while time.time() < end and s.eval("document.querySelectorAll('ytd-comment-thread-renderer').length") < 5:      # the comments load when they come near the screen
+    while time.time() < end and s.eval("document.querySelectorAll('ytd-comment-thread-renderer').length") < 5:      # comments load when they come near the viewport
         s.eval("(document.querySelector('ytd-comments') || document.body).scrollIntoView()")
         time.sleep(2.0)
         s.eval("window.scrollBy(0, 400)")
         time.sleep(1.5)
     if s.eval("document.querySelectorAll('ytd-comment-thread-renderer').length") < 5:
         raise SystemExit('the comments did not load')
-    # the comments are as wide as a half of the Features page can show them without shrinking (360 px): the text wraps there, as it does in a narrow column
+    # 332 px wide (plus 14 px padding on each side = the 360 px slot of the Features page), so the text wraps as in a
+    # narrow column.
     s.eval("""(() => { const css = document.createElement('style'); css.textContent = 'ytd-comments#comments, ytd-comments { display: block !important; width: 332px !important; max-width: 332px !important; }'; document.head.append(css); })()""")
     time.sleep(1.0)
     env.storage_set(breakState={'periodKey': 'session', 'accumSeconds': 4000, 'lastPlayMs': int(time.time() * 1000), 'nextDueSeconds': 60})
     wait_for(s, "document.documentElement.hasAttribute('data-vianney-armed')", 5)
-    cmd(s, 'break', {'kind': 'comment', 'index': 1})                              # before the second comment
+    cmd(s, 'break', {'kind': 'comment', 'index': 1})                              # insert before the second comment
     if not wait_for(s, "!!document.querySelector('[data-vianney-ui=\"break-comment\"]')", 15):
         raise SystemExit('no break comment')
     texts = [('@abbeyfan', 'Beautiful singing, thank you for sharing this with us.', '2 years ago', '48'),
@@ -316,7 +326,7 @@ def scene_break_comment(env, scheme, tmp, shots):
     if not joined:
         raise SystemExit('the break comment is not between our two comments')
     s.eval("document.querySelector('[data-scene=\"0\"]').scrollIntoView({block: 'start'}); window.scrollBy(0, -70)")
-    time.sleep(2.2)                                                                 # the comment has read the sizes of its neighbours again
+    time.sleep(2.2)                                                                 # the reminder measures its neighbors again
     shown = s.eval("""(() => { const r = document.querySelector('[data-vianney-ui="break-comment"]').shadowRoot; return {text: r.querySelector('.text').textContent, imgs: [...r.querySelectorAll('img')].every((i) => i.complete && i.naturalWidth > 0)}; })()""")
     if not shown['imgs'] or not shown['text'].startswith("You've been watching for 1 hour 7 minutes."):
         raise SystemExit(f'the break comment is not as expected: {shown}')
@@ -329,7 +339,7 @@ def scene_break_comment(env, scheme, tmp, shots):
 
 
 def scene_subtitles(env, scheme, tmp, shots):
-    """The caption on the video: the flagged words are masked. A caption is put into the player the way YouTube draws it, and the extension masks it."""
+    """Caption on the video with the flagged words masked. The caption is built in the player with YouTube's markup and classes, and the extension masks it."""
     env.reset()
     env.settings(debug=True, surfaces=dict(SURFACES), subtitles={'autoCaptions': False, 'maskVisible': True})
     s = page(env, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', scheme, 1000, 800, "!!document.querySelector('video') && !!document.querySelector('#movie_player')", wait=4.0)
@@ -350,12 +360,12 @@ def scene_subtitles(env, scheme, tmp, shots):
         raise SystemExit('the caption was not masked: ' + str([injected, s.eval("(() => { const e = document.querySelector('#staged-captions .ytp-caption-segment'); return e ? e.textContent : 'no caption node'; })()")]))
     print('   caption now:', done)
     box = s.eval(union_js("[document.querySelector('#movie_player')]", 0))
-    s.call('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': box['x'] + box['w'] / 2, 'y': box['y'] + box['h'] / 2})   # the controls show while the pointer is over the player
+    s.call('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': box['x'] + box['w'] / 2, 'y': box['y'] + box['h'] / 2})   # the player controls appear while the pointer is over it
     time.sleep(0.6)
     s.call('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': box['x'] + box['w'] / 2 + 5, 'y': box['y'] + box['h'] / 2 + 5})
     time.sleep(0.4)
     rect = s.eval(union_js("[document.querySelector('#movie_player')]", 0))
-    rect['x'] = rect['x'] + (rect['w'] - 360) / 2      # the middle 360 px of the player: the caption and the controls under it
+    rect['x'] = rect['x'] + (rect['w'] - 360) / 2      # crop to the middle 360 px of the player: the caption and the controls below it
     rect['w'] = 360
     rect['y'] = rect['y'] + rect['h'] - 190
     rect['h'] = 190
@@ -365,9 +375,10 @@ def scene_subtitles(env, scheme, tmp, shots):
 
 
 def scene_media(env, scheme, tmp, shots):
-    """Pictures (experimental): the model judges a thumbnail and the card keeps its title. A black tile (the rule for indecent pictures), and a blurred picture (the
-    rule for gore), each with its rule and a Show button. The picture model is replaced by the stand-in of the tests (tools/e2e.py, FAKE_CLASSIFIER_JS), which gives
-    two chosen pictures a high score (what a real model would answer is not shown). The model of Owen is the one that has both categories."""
+    """Picture filtering (experimental): thumbnails are judged and the card keeps its title.
+    One thumbnail becomes a black tile (rule for indecent pictures), another is blurred (rule for gore); each shows its rule
+    and a Show button. The picture model is replaced by the test stand-in (tools/e2e.py, FAKE_CLASSIFIER_JS), which gives two
+    chosen pictures a high score. The model `owen-xs-224` is used because it has both categories."""
     env.reset()
     env.install_fake()
     env.fake("__fake.model = 'owen-xs-224'")
@@ -382,7 +393,7 @@ def scene_media(env, scheme, tmp, shots):
         for i in range(n):
             s.eval(f"({RETITLE_JS})({RECOMMENDED}, {json.dumps(ids)}, {i}, {n}, {json.dumps(titles[i])}, {json.dumps(CHANNELS[i])}, {json.dumps(VIEWS[i])}, {json.dumps(AGES[i])})")
 
-    # 1. our four cards, in a row; their video ids are what the stand-in model gives a high score (the second and the fourth)
+    # 1. stage four cards in a row; the stand-in model gives a high score to the video ids of the second and the fourth
     staged = []
     end = time.time() + 40
     while time.time() < end and len(staged) < n:
@@ -397,7 +408,7 @@ def scene_media(env, scheme, tmp, shots):
     env.fake(f"__fake.p = {{{json.dumps(black)}: {{nsfw: 0.9}}, {json.dumps(blur)}: {{gore: 0.9}}}}")
     env.settings(debug=True, ruleEnabled={'gore_pictures': True}, media={'enabled': True, 'thumbnails': {'enabled': True, 'hold': True, 'holdSeconds': 40, 'maxPerPage': 60, 'nearViewOnly': False, 'model': 'owen-xs-224'}})
 
-    # 2. the extension judges the pictures; the cards are kept as they are
+    # 2. wait until the extension has judged the thumbnails; the staged cards are re-applied on every pass
     end = time.time() + 70
     ok = False
     while time.time() < end and not ok:
@@ -418,7 +429,7 @@ def scene_media(env, scheme, tmp, shots):
 
 
 def scene_cleanup(env, scheme, tmp, shots):
-    """The sidebar of YouTube with Clean up on: no Shorts, no Explore, no More from YouTube. Only this result is pictured, never the sidebar as it was."""
+    """YouTube's sidebar with Clean up on: no Shorts, Explore or More from YouTube entries."""
     env.reset()
     env.settings(debug=True)
     s = page(env, 'https://www.youtube.com/?hl=en&gl=US', scheme, 1440, 1100, "!!document.querySelector('ytd-guide-renderer') && document.querySelectorAll('ytd-guide-entry-renderer').length > 3", wait=5.0)
@@ -449,7 +460,7 @@ def main():
         with tempfile.TemporaryDirectory() as tmp:
             for name in wanted:
                 for scheme in ('light', 'dark'):
-                    for attempt in (1, 2, 3):          # YouTube draws another list now and then: a scene that does not settle is tried again on a fresh page
+                    for attempt in (1, 2, 3):          # YouTube sometimes draws a different list: a scene that does not settle is retried on a fresh page
                         try:
                             SCENES[name](env, scheme, tmp, shots)
                             break

@@ -1,7 +1,11 @@
-// What a page of the extension can ask of the graphics adapter. Used by the offscreen document (to pick the way the model runs) and by the
-// settings page (to show the size of the files that this computer needs before anything is downloaded).
+// Probes the WebGPU adapter. The offscreen document uses it to choose how the model runs, and the settings page uses
+// it to show the download size this computer needs before anything is downloaded.
 
-/** @returns {Promise<{webgpu: boolean, f16: boolean}>} `webgpu`: an adapter was found; `f16`: it offers `shader-f16`, which the half-precision files need */
+/**
+ * Reports what the graphics adapter offers.
+ * @returns {Promise<{webgpu: boolean, f16: boolean}>} `webgpu`: an adapter was found; `f16`: it offers `shader-f16`,
+ *   which the half-precision files need
+ */
 export async function probeGpu() {
   try {
     if (!self.navigator || !navigator.gpu) return { webgpu: false, f16: false };

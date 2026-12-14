@@ -5,28 +5,34 @@ import { parseLexicon } from '../extension/src/core/lexicon.js';
 import { tokenize, normalizeWord } from '../extension/src/core/text.js';
 import { readSample } from '../extension/src/core/stored.js';
 
-// The word lists named index_*.txt hold names and titles of the Index of Forbidden Books. The rule author's condition (2026-11-26): every name and
-// every title in them must be in the file docs/en/holy-office/forbidden.md ("Index of Forbidden Books", the 1948 edition and the decrees to 1961).
-// This test checks that, and says plainly what "is in the file" means:
+// The word lists named index_*.txt hold names and titles from the Index of Forbidden Books. Every name and title in
+// them must appear in docs/en/holy-office/forbidden.md ("Index of Forbidden Books", the 1948 edition and the
+// decrees to 1961). This test checks that. "Appears" means:
 //
-//  - Each group of entries in a list is introduced by a comment line "# @ <heading>", where <heading> is an author heading of the file exactly as printed
-//    (the text between the ** of a line such as "**Voltaire, François-Marie Arouet**"), or "(without the author’s name)" for the works that the Index prints
-//    without an author. The group's block is that heading and the title lines under it; a pseudonym in a title line ("as “Sand, George”") counts as a name
-//    of the author. The entries of the group are checked against that block and no other: a name cannot be justified by another author's block.
-//  - Words are compared as the extension compares them: lower case, accents removed, hyphens and punctuation are word breaks, an apostrophe inside a word is
-//    kept. A trailing * (the lexicon's prefix mark, which also catches a possessive: "voltaire*" matches "Voltaire's") matches any word that begins so.
-//  - Particles and glue words are ignored on both sides (de, du, des, di, da, del, della, dei, van, von, der, den, la, le, les, il, el, al, y, e, et, dos, das,
-//    and by, the, a, an, of, and): "Honoré de Balzac" and "The history of the decline and fall" need not be spelled as the Index spells them.
-//  - An entry passes if (1) its words that are in the heading (or in a pseudonym) include the author's surname (the part before the comma), or include at least
-//    two words of the heading (the Index prints "Stendhal, Henri Beyle de": "henri beyle" is the author's name, "stendhal" is the surname); and (2) its remaining
-//    words, if any, form one unbroken run of words of one title line of the same block. A pure title ("madame bovary") is the second part alone.
-//  - A name at 0.95 is written as a guarded pattern, /\bvictor hugo(?:'s)?\b(?<!...)(?!...)/, so that "Hotel Victor Hugo" falls to the plain 0.75 line that
-//    follows it. The test reads the name between \b and (?:'s)?\b and checks it as above; the guard itself is not checked. Any other kind of regex in an Index
-//    list is refused, so that nothing escapes the check.
-//  - What the test does not prove: that the author is "recognisable" or that the category is right. Both are choices of the rule author, said in rules.md.
+//  - Each group of entries in a list starts with a comment line "# @ <heading>". The heading is an author heading
+//    of the file exactly as printed (the text between the ** of a line such as "**Voltaire, François-Marie
+//    Arouet**"), or "(without the author’s name)" for works that the Index prints without an author. The group's
+//    block is that heading and the title lines under it; a pseudonym in a title line ("as “Sand, George”") counts
+//    as a name of the author. The entries of a group are checked against that block only.
+//  - Words are compared as the extension compares them: lower case, accents removed, hyphens and punctuation are
+//    word breaks, an apostrophe inside a word is kept. A trailing * (the lexicon's prefix mark, which also matches
+//    a possessive: "voltaire*" matches "Voltaire's") matches any word that begins so.
+//  - Particles and glue words (see PARTICLES) are ignored on both sides: "Honoré de Balzac" and "The history of the
+//    decline and fall" need not be spelled as the Index spells them.
+//  - An entry passes if (1) its words that are in the heading (or in a pseudonym) include the author's surname (the
+//    part before the comma) or at least two words of the heading (the Index prints "Stendhal, Henri Beyle de":
+//    "henri beyle" is the author's name, "stendhal" is the surname), and (2) its remaining words, if any, form one
+//    unbroken run of words of one title line of the same block. A pure title ("madame bovary") is the second part
+//    alone.
+//  - A name at 0.95 is written as a guarded pattern, /\bvictor hugo(?:'s)?\b(?<!...)(?!...)/, so that "Hotel Victor
+//    Hugo" falls to the plain 0.75 line that follows it. The test reads the name between \b and (?:'s)?\b and
+//    checks it as above; the guard itself is not checked. Any other regex in an Index list is rejected.
+//  - The test does not prove that the author is "recognizable" or that the category is right; both are documented
+//    in rules.md.
 //  - Titles are not translated: an English title that the Index does not print is not a cue.
 //
-// If the file is not on this machine the checks that need it are skipped, with the reason; the checks of the lists themselves still run.
+// If the file is not on this machine, the checks that need it are skipped with the reason; the checks of the lists
+// still run.
 
 const SRC = new URL(process.env.INDEX_SOURCE ? `file://${process.env.INDEX_SOURCE}` : '../../docs/en/holy-office/forbidden.md', import.meta.url);
 const HAVE = existsSync(SRC);
@@ -34,12 +40,13 @@ const LEX = new URL('../extension/lexicon/', import.meta.url);
 const WITHOUT_AUTHOR = '(without the author’s name)';
 const PARTICLES = new Set(['de', 'du', 'des', 'di', 'da', 'del', 'della', 'dei', 'van', 'von', 'der', 'den', 'la', 'le', 'les', 'il', 'el', 'al', 'y', 'e', 'et', 'dos', 'das', 'by', 'the', 'a', 'an', 'of', 'and']);
 const TIERS = [0.95, 0.75, 0.5, 0.15];
-// the lists of the rules on Communism and Spiritism: names of a doctrine, judged by the model (the rule spares warnings); the other lists are book categories (the rule flags any video about the author)
+// Lists of the Communism and Spiritism rules: names of a doctrine, judged by the model (the rule spares warnings).
+// The other lists are book categories: the rule flags any video about the author.
 const IDEOLOGY_LISTS = ['index_socialists', 'index_spiritists'];
 
 const words = (s) => tokenize(s).map((t) => t.t);
 
-// ---------------------------------------------------------------- the Index, as blocks
+// ---------------------------------------------------------------- The Index as author blocks
 function readIndex() {
   const blocks = new Map();
   const anon = { heading: WITHOUT_AUTHOR, lines: [] };
@@ -78,7 +85,7 @@ function identity(block) {
 const stem = (w) => w.replace(/\*$/, '').replace(/'s$/, '');
 const same = (entryWord, token) => (entryWord.endsWith('*') ? token.startsWith(stem(entryWord)) : token === stem(entryWord));
 
-/** @returns {string|null} null when the entry is in the block, otherwise the reason */
+/** @returns {string|null} null when the entry is in the block, otherwise the reason it is not */
 function inBlock(entryWords, block) {
   const ws = entryWords.filter((w) => !PARTICLES.has(stem(w)));
   const { ids, surnames } = identity(block);
@@ -96,7 +103,7 @@ function inBlock(entryWords, block) {
   return null;
 }
 
-// ---------------------------------------------------------------- the lists
+// ---------------------------------------------------------------- Word lists
 function readList(name) {
   const text = readFileSync(new URL(`${name}.txt`, LEX), 'utf8');
   const header = [];
@@ -111,7 +118,7 @@ function readList(name) {
     const m = l.match(/^(\d*\.?\d+)\s*\|\s*(.+)$/);
     assert.ok(m, `${name}.txt line ${i + 1}: cannot read it`);
     assert.ok(cur, `${name}.txt line ${i + 1}: an entry before the first "# @ heading" line`);
-    cur.entries.push({ weight: Number(m[1]), raw: readSample(m[2].trim()), line: i + 1 });   // the entries are stored as b64: (core/stored.js)
+    cur.entries.push({ weight: Number(m[1]), raw: readSample(m[2].trim()), line: i + 1 });   // entries may be b64: strings (core/stored.js)
   });
   return { name, header: header.join('\n'), groups, parsed: parseLexicon(text, name) };
 }
@@ -127,7 +134,7 @@ function entryWords(raw) {
   return m[1].split(' ');
 }
 
-// ---------------------------------------------------------------- tests
+// ---------------------------------------------------------------- Tests
 test('the Index lists exist, say where they come from, and keep to the four tiers and a sensible size', () => {
   assert.deepEqual(INDEX_LISTS, ['index_freethinkers', 'index_historians', 'index_jesus_critics', 'index_modernists', 'index_novelists', 'index_philosophers', 'index_socialists', 'index_spiritists']);
   for (const l of lists) {
@@ -157,8 +164,8 @@ test('no entry of an Index list is a bare first name, a bare common word or a ti
       for (const e of g.entries) {
         if (e.raw.startsWith('/')) continue;
         const phrase = e.raw.replace(/\*/g, '');
-        // these are the bare words that the rule author's brief and the false-alarm notes in rules.md name as namesakes (a cathedral, a country, a month-old pet...):
-        // only a fuller form (a full name, a title, a name next to a title) may be a cue
+        // bare words that are also namesakes (a cathedral, a country, a pet) or common words (see "Known false alarms" in
+        // rules.md); only a fuller form (a full name, a title, a name next to a title) may be a cue
         if (FORBIDDEN_BARE.includes(phrase)) assert.ok(false, `${l.name}: "${e.raw}" is a bare ambiguous word`);
       }
     }
@@ -196,7 +203,7 @@ test('the check is not vacuous: it refuses a name that the Index does not print 
   assert.ok(inBlock(['voltaire*', 'madame', 'bovary'], v), 'a title of another author is not Voltaire\'s');
   assert.ok(inBlock(['arouet'], v), 'a bare first name or a bare part of the full name is not a surname');
   assert.ok(inBlock(['voltaire*', 'zadig'], v), 'a title that the Index does not print under Voltaire');
-  // the introduction says that Marx, Darwin and Nietzsche are not named in the Index: there is no heading for them
+  // the Index introduction says Marx, Darwin and Nietzsche are not named in it, so there is no heading for them
   for (const name of ['Marx', 'Darwin, Charles', 'Nietzsche', 'Engels', 'Lenin']) {
     assert.ok(![...blocks.keys()].some((h) => h.startsWith(name + ',') || h === name), `the Index has a heading for ${name}`);
   }
@@ -211,7 +218,7 @@ test('the introduction of the Index names the twelve classes of canon 1399, and 
   const classes = section.split('\n').filter((l) => l.startsWith('- '));
   assert.equal(classes.length, 12, 'twelve classes of canon 1399');
   const flat = (x) => x.replace(/\s+/g, ' ').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").trim();
-  // a quotation is written:  Quote (forbidden.md): “...”   or   Quote (catechism.md): “...”   (each quotation is marked, also when several stand in one line)
+  // a quotation is marked  Quote (forbidden.md): “...”  or  Quote (catechism.md): “...”; each one is marked, also when several share a line
   const DOCS = { 'forbidden.md': SRC, 'catechism.md': new URL('../../docs/en/st-pius-x/catechism.md', import.meta.url) };
   const texts = {};
   let checked = 0;

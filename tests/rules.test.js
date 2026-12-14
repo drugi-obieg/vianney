@@ -41,7 +41,7 @@ test('parses packs, rules, defaults and per-surface actions', () => {
   assert.equal(b.gate, 'always'); // default: no lexicon
   assert.equal(b.flagAt, 1); // level "heavy" is the top of three levels
   assert.deepEqual(b.levels, ['none', 'mild', 'heavy']);
-  // a bare action applies where valid and falls back to the surface default elsewhere
+  // A bare action applies where valid and falls back to the surface default elsewhere.
   assert.deepEqual(b.action, { 'feed-card': 'hide', subtitles: 'mute-word' });
 });
 
@@ -104,14 +104,14 @@ test('the shipped files join into one pack: no errors, unique ids, and the pictu
   const media = rules.filter((r) => r.where.some((w) => w === 'thumbnail'));
   assert.deepEqual(media.map((r) => r.id), ['nsfw_pictures', 'gore_pictures']);
   assert.ok(media.every((r) => !r.lexicon.length && !r.asks.length), 'a picture model answers no questions, and word lists are for text');
-  // a picture rule names the category of the classifier that answers it
+  // Each picture rule names the classifier category that answers it.
   assert.deepEqual(media.map((r) => [r.id, r.classifier]), [['nsfw_pictures', 'nsfw'], ['gore_pictures', 'gore']]);
-  // every picture rule must say where its authority is
+  // Every picture rule names its source.
   assert.ok(media.every((r) => r.source));
   assert.equal(rules.some((r) => r.where.includes('audio')), false, 'there is no sound check any more');
 });
 
-// ---------------------------------------------------------------- pictures (experimental surface)
+// Picture rules (the `thumbnail` surface).
 test('"blackout" is a thumbnail action, and only a thumbnail action', () => {
   const ok = parseRules('rule a\n  where: thumbnail\n  classifier: nsfw\n  action: thumbnail=blackout\n');
   assert.deepEqual(ok.errors, []);

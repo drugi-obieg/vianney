@@ -11,14 +11,14 @@ test('the 17 languages of dubia.cc, with their codes', () => {
 test('the language is the setting, or else the first language of the browser that has a catalog, or else English', () => {
   assert.equal(pickLanguage('de', ['fr']), 'de');
   assert.equal(pickLanguage('auto', ['fr-CA', 'en']), 'fr');
-  assert.equal(pickLanguage('auto', ['nb-NO', 'it']), 'it');          // not translated: the next one
+  assert.equal(pickLanguage('auto', ['nb-NO', 'it']), 'it');          // no catalog for nb: the next language
   assert.equal(pickLanguage('auto', ['sv', 'fi']), 'en');
   assert.equal(pickLanguage('auto', []), 'en');
   assert.equal(pickLanguage('nonsense', ['ja-JP']), 'ja');
   assert.equal(pickLanguage(undefined, undefined), 'en');
 });
 
-test('Portuguese, Filipino and Chinese are told apart as the owner meant: pt-BR and bare pt are Brazil, pt-PT is Portugal, fil is Tagalog, every zh is Simplified', () => {
+test('Portuguese, Filipino and Chinese are told apart: pt-BR and bare pt are Brazil, pt-PT is Portugal, fil is Tagalog, every zh is Simplified', () => {
   assert.equal(pickLanguage('auto', ['pt-BR']), 'br');
   assert.equal(pickLanguage('auto', ['pt']), 'br');
   assert.equal(pickLanguage('auto', ['pt-PT']), 'pt');
@@ -111,7 +111,7 @@ test('a time of watching is written the way the language writes it (English stay
   await setLanguage('en');
 });
 
-// A very small stand-in for a page, enough for applyDocument.
+// Minimal stand-in for a page; enough for applyDocument.
 function fakeDoc(elements) {
   const doc = { documentElement: { lang: '', dir: '' } };
   const make = (e) => {
@@ -120,7 +120,8 @@ function fakeDoc(elements) {
       innerHTML: e.html ?? '', textContent: e.html ?? '',
       getAttribute: (n) => (n in attrs ? attrs[n] : null), setAttribute: (n, v) => { attrs[n] = String(v); }, hasAttribute: (n) => n in attrs, attrs,
     };
-    // the stand-in is not a parser: a text set as text is escaped, as in a browser, so that a test can tell the two ways apart
+    // the stand-in is not an HTML parser; text assigned to textContent is escaped as in a browser,
+    // so tests can tell it from innerHTML
     Object.defineProperty(el, 'textContent', { get() { return this.innerHTML.replace(/&amp;/g, '&'); }, set(v) { this.innerHTML = String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;'); } });
     return el;
   };

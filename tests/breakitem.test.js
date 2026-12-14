@@ -15,7 +15,7 @@ function seeded(seed) {
   };
 }
 
-// ---------------------------------------------------------------- where the reminder goes
+// ---------------------------------------------------------------- Placement of the reminder
 test('with fewer than three items on the page the reminder waits', () => {
   for (const n of [0, 1, 2, -1, NaN, undefined, null]) assert.equal(pickIndex(n, () => 0.5), null, String(n));
   assert.equal(MIN_ITEMS, 3);
@@ -49,7 +49,7 @@ test('the edges of the draw give the lowest and the highest index; a draw outsid
   assert.equal(pickIndex(20, () => 0), 1);
   assert.equal(pickIndex(20, () => 0.9999999999), MAX_CARD_INDEX);
   assert.equal(pickIndex(4, () => 0.9999999999), 3);
-  assert.equal(pickIndex(20, () => 1), 1);          // outside the contract of rand: still a legal index
+  assert.equal(pickIndex(20, () => 1), 1);          // rand returns a value outside [0, 1); the index stays valid
   assert.equal(pickIndex(20, () => -3), 1);
   assert.equal(pickIndex(20, () => NaN), 1);
 });
@@ -82,10 +82,10 @@ test('a new place on the site is a new pick; a time in the address of a video is
   assert.equal(locationKey('/watch', ''), '/watch');
 });
 
-// ---------------------------------------------------------------- the small texts
+// ---------------------------------------------------------------- Text helpers
 test('the length of the "video" is the watched time as YouTube writes a length', () => {
   assert.equal(clockText(4020), '1:07:00');
-  assert.equal(clockText(4000), '1:07:00');   // rounded to whole minutes, like "1 hour 7 minutes" next to it
+  assert.equal(clockText(4000), '1:07:00');   // rounded to whole minutes, matching the "1 hour 7 minutes" text
   assert.equal(clockText(420), '7:00');
   assert.equal(clockText(0), '0:00');
   assert.equal(clockText(7200), '2:00:00');
@@ -109,7 +109,7 @@ test('the line under the title, the sentence of the comment and its age', () => 
   assert.equal(agoText(185), '3 hours ago');
 });
 
-// ---------------------------------------------------------------- the settings
+// ---------------------------------------------------------------- Settings
 test('the break defaults: no banner any more, a comment as well as a video', () => {
   assert.ok(!('showBanner' in DEFAULTS));
   assert.equal(DEFAULTS.showCard, true);
@@ -129,7 +129,7 @@ test('merging settings: the defaults fill in, the user\'s choices stay, the old 
   const old = mergeSettings({ brk: { afterMinutes: 90, showBanner: true, showCard: false, message: 'Go for a walk.' } });
   assert.equal(old.brk.afterMinutes, 90);
   assert.equal(old.brk.showCard, false);
-  assert.equal(old.brk.showComment, true);          // new switch: on until the user turns it off
+  assert.equal(old.brk.showComment, true);          // showComment is true when the stored settings lack it
   assert.equal(old.brk.message, 'Go for a walk.');
   assert.ok(!('showBanner' in old.brk));
   assert.equal(old.brk.snoozeMinutes, 15);
@@ -138,6 +138,6 @@ test('merging settings: the defaults fill in, the user\'s choices stay, the old 
   assert.equal(off.brk.showComment, false);
   assert.equal(off.brk.showCard, true);
 
-  assert.equal(DEFAULT_SETTINGS.brk.showComment, true);   // merging must not change the defaults themselves
+  assert.equal(DEFAULT_SETTINGS.brk.showComment, true);   // mergeSettings does not mutate DEFAULT_SETTINGS
   assert.ok(!('showBanner' in mergeSettings({ brk: { showBanner: false } }).brk));
 });

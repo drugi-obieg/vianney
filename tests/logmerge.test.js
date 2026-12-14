@@ -40,7 +40,7 @@ test('subtitles log once for each passage: their findings are added up, not repl
   const sub = (word, at, over = {}) => ({ surface: 'subtitles', id: 'vvvvvvvvvvv', title: 'V', channel: 'C', ps: { coarse: 0.9 }, flagged: ['coarse'], uncertain: [], action: 'mute-word', via: 'lexicon', hits: [{ rule: 'subtitles', hits: [`${word} @${at}s`] }], t: at, ...over });
   let log = addToLog([], sub('damn', 1));
   log = addToLog(log, sub('crap', 9, { ps: { coarse: 0.95, lords: 0.8 }, flagged: ['coarse', 'lords'], action: 'skip-segment' }));
-  log = addToLog(log, sub('damn', 1));     // the same passage again adds nothing
+  log = addToLog(log, sub('damn', 1));     // repeating a passage adds no new hit
   assert.equal(log.length, 1);
   assert.equal(log[0].n, 3);
   assert.deepEqual(log[0].hits, [{ rule: 'subtitles', hits: ['damn @1s', 'crap @9s'] }]);

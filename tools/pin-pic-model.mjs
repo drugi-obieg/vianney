@@ -1,7 +1,8 @@
-// Pin a picture model: node tools/pin-pic-model.mjs <repo> [<commit>] [--files a,b,c]
-// Reads Hugging Face (nothing is written) and prints, for the repository at one commit, every file of a browser build (config, preprocessing and the ONNX files) with its
-// size and SHA-256, as the entries that extension/src/core/picmodels.js needs. Large files are Git LFS files: the API gives their SHA-256. Small files are downloaded and hashed here.
-// Without --files it lists every file of the commit, so that you can choose.
+// Pins a picture model. Usage: node tools/pin-pic-model.mjs <repo> [<commit>] [--files=a,b,c]
+// Reads Hugging Face without writing any file and prints, for the repository at one commit, every file of a browser build
+// (config, preprocessing and the ONNX files) with its size and SHA-256, as the entries extension/src/core/picmodels.js needs.
+// Large files are Git LFS files, so the API supplies their SHA-256; small files are downloaded and hashed here.
+// Without --files it lists every file of the commit, so the files to pin can be chosen.
 import { createHash } from 'node:crypto';
 
 const [repo, maybeCommit] = process.argv.slice(2).filter((a) => !a.startsWith('--'));

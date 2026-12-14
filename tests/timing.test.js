@@ -5,7 +5,7 @@ import { DEFAULTS, freshState, addPlayback, isDue, snooze, dismiss, dayKey, form
 import { parseJson3, buildSpans, findActive } from '../extension/src/core/captions.js';
 import { parseRules } from '../extension/src/core/rules.js';
 
-// ---------------------------------------------------------------- sensitivity
+// Sensitivity.
 const { rules } = parseRules(`
 rule a
   where: feed-card
@@ -48,7 +48,7 @@ test('wouldChange previews a slider move on logged probabilities', () => {
   assert.deepEqual(wouldChange(log, 'a', 0.7, 0.99), { more: 0, fewer: 1, considered: 3 });
 });
 
-// ---------------------------------------------------------------- break reminder
+// Break reminder.
 const T0 = new Date(2026, 10, 25, 20, 0, 0).getTime();
 const MIN = 60 * 1000;
 const cfg = { ...DEFAULTS, afterMinutes: 120, snoozeMinutes: 15, sessionGapMinutes: 30, period: 'session' };
@@ -78,7 +78,7 @@ test('a long pause starts a new session', () => {
   let s = addPlayback(freshState(T0, cfg), T0 + 100 * MIN, 100 * 60, cfg);
   s = addPlayback(s, T0 + 100 * MIN + 31 * MIN + 10, 10, cfg);
   assert.equal(s.accumSeconds, 10);
-  // a short pause does not
+  // A short pause does not.
   let t = addPlayback(freshState(T0, cfg), T0 + 100 * MIN, 100 * 60, cfg);
   t = addPlayback(t, T0 + 100 * MIN + 20 * MIN + 10, 10, cfg);
   assert.equal(t.accumSeconds, 6010);
@@ -101,7 +101,7 @@ test('disabled reminders are never due; durations read naturally', () => {
   assert.equal(formatDuration(60), '1 minute');
 });
 
-// ---------------------------------------------------------------- captions
+// Captions.
 const ASR = {
   events: [
     { tStartMs: 1000, dDurationMs: 3000, segs: [{ utf8: 'this' }, { utf8: ' is', tOffsetMs: 400 }, { utf8: ' [ __ ]', tOffsetMs: 800 }, { utf8: ' great', tOffsetMs: 1500 }] },

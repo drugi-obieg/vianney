@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { Engine } from '../extension/src/core/engine.js';
 import { parseRules } from '../extension/src/core/rules.js';
 
-// The picture rules are answered by the picture classifier that the settings name (rules with `classifier:`).
+// Picture rules (those with `classifier:`) are answered by the picture classifier that the settings select.
 const ROOT = new URL('../extension/', import.meta.url);
 const SHIPPED = ['vianney.en.rules', 'vianney.media.en.rules'].map((f) => readFileSync(new URL(`rules/${f}`, ROOT), 'utf8')).join('\n\n');
 
@@ -27,7 +27,8 @@ test('only the rules with a category that the chosen classifier offers run; an o
   assert.deepEqual(ids(engine(be, { model: 'owen-xs-224' })), ['nsfw_pictures', 'gore_pictures'], 'Owen has both categories');
   assert.deepEqual(ids(engine(be, { model: 'prompt' })), ['nsfw_pictures'], 'the value of the removed Chrome model is the default model now');
   assert.deepEqual(ids(engine(be, { model: 'a-model-that-was-removed' })), ['nsfw_pictures']);
-  // gore: a model without a gore class leaves it silent, whether the rule is on or off; the one with a gore class answers it when it is on
+  // gore: a model without a gore class does not run the rule, whether it is on or off;
+  // a model with a gore class runs it when it is on
   assert.deepEqual(ids(engine(be, { model: 'adamcodd-vit-384' }, { ruleEnabled: { gore_pictures: true } })), ['nsfw_pictures']);
   assert.deepEqual(ids(engine(be, { model: 'owen-xs-224' }, { ruleEnabled: { gore_pictures: false } })), ['nsfw_pictures']);
   assert.deepEqual(engine(be, { model: 'owen-xs-224' }).rulesFor('audio'), [], 'there is no sound check any more');
@@ -47,7 +48,7 @@ test('a classifier is asked once for each rule, for the category of the rule, an
 });
 
 test('what a classifier says about every clean picture is not logged: only flagged scores and scores of at least half the level of the rule are', async () => {
-  for (const [p, expected] of [[0.0003, {}], [0.05, {}], [0.1, { nsfw_pictures: 0.1 }], [0.2, { nsfw_pictures: 0.2 }], [0.4, { nsfw_pictures: 0.4 }], [1, { nsfw_pictures: 1 }]]) {   // the rule flags at 0.20: half of it is the lowest that is kept
+  for (const [p, expected] of [[0.0003, {}], [0.05, {}], [0.1, { nsfw_pictures: 0.1 }], [0.2, { nsfw_pictures: 0.2 }], [0.4, { nsfw_pictures: 0.4 }], [1, { nsfw_pictures: 1 }]]) {   // the rule flags at 0.20; half of that is the lowest score that is kept
     const v = await engine(new Backend(() => ({ p })), { model: 'adamcodd-vit-384' }).evaluateThumbnail({ id: 'v' + p, media: {} });
     assert.deepEqual(v.ps, expected, `p ${p}`);
   }

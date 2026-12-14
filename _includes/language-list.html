@@ -1,7 +1,8 @@
 {%- comment -%}
-  The list of languages of the site: the page you are on, in each of them. It names every language in its own words (a visitor who cannot read the page must still find
-  their language), is a plain <details> (it works without a script) and remembers the choice (data-set-lang: _includes/lang-script.html). Used in the sidebar and,
-  with foot=true, at the foot of a page, which is where a phone has it (site.css shows each where it belongs).
+  Language list of the site, linking to the current page in every language.
+  - Each language is named in its own words, so a visitor who cannot read the page can still find theirs.
+  - It is a plain <details> element and works without a script. data-set-lang stores the choice (_includes/lang-script.html).
+  - Included in the sidebar and, with foot=true, at the foot of the page, where a phone shows it. site.css shows each one where it belongs.
 {%- endcomment -%}
 <details class="langs{% if include.foot %} foot-langs{% endif %}">
   <summary><span class="name">{{ t.layout.language }}</span><span class="cur">{{ cur.name }}</span><span class="go">{% include icon.html name="chevron-right" size=16 %}</span></summary>

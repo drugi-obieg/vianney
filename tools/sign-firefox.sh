@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
-# Have Mozilla sign the Firefox build, so that a normal Firefox will install it. Unlisted: the file is signed, it is not published in the add-ons store, and can be
-# installed from any page (serve it as application/x-xpinstall). Needs an account at addons.mozilla.org and its API keys
-# (https://addons.mozilla.org/developers/addon/api/key/), in the environment, never in a file of this repository:
+# Has Mozilla sign the Firefox build so that a normal Firefox installs it.
+# The add-on is unlisted: it is signed but not published in the add-ons store, and can be installed from any page
+# (serve the file as application/x-xpinstall).
+#
+# Needs an account at addons.mozilla.org and its API keys (https://addons.mozilla.org/developers/addon/api/key/),
+# set in the environment and never stored in a file of this repository:
 #
 #   WEB_EXT_API_KEY      the JWT issuer
 #   WEB_EXT_API_SECRET   the JWT secret
 #
-# The signed file is written to dist/signed/ and then put on the site: downloads/vianney-content-blocker-<version>-firefox.xpi, the list of versions that Firefox
-# reads to update the add-on (downloads/firefox-updates.json, named by update_url in the manifest), and a "firefox" entry in _data/release.json and downloads/latest.json,
-# which makes the install page offer it. Commit those and push; the deploy puts them on the site. Mozilla keeps the ID and the version: a version can be signed
-# once, so raise "version" in extension/manifest.json for the next.
+# The signed file is written to dist/signed/ and then put on the site:
+# - downloads/vianney-content-blocker-<version>-firefox.xpi
+# - downloads/firefox-updates.json, the list of versions Firefox reads to update the add-on (named by update_url in the manifest)
+# - a "firefox" entry in _data/release.json and downloads/latest.json, which makes the install page offer the file
+# Commit those and push; the deploy publishes them. A version can be signed only once, so raise "version" in
+# extension/manifest.json before signing the next build.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

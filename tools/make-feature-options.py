@@ -1,12 +1,16 @@
-"""Take the option blocks of the Features page of the website from the real settings page of the extension, as HTML.
+"""Copies the option blocks of the website's Features page from the extension's real settings page, as HTML.
 
-Needs the test browser (tools/e2e-chrome.sh, port 9333). Run: python3 tools/make-feature-options.py [--lang de|all] [name ...]
-Writes _data/options/<language>.json (English without --lang; `--lang all` makes every language of the site, one after the other): for each block a description (the page
-gives it to screen readers) and its HTML, with the page in that language (the setting "language" of the extension is set, so the texts are the ones its catalog gives). The HTML is the markup of the groups of the settings
-page as the page itself has built it, with the state the page shows (switches on or off, the numbers, the entry a popup shows), and cleaned of what only works inside
-the extension: ids, popovers, "?" buttons, handlers. It is real text, not a picture, so it stays the size of the text of the page at any width, can be searched,
-and follows light and dark by itself. Its CSS comes from the settings page too: tools/make-options-css.mjs writes assets/options-view.css from options.css.
-Nothing is made up: the rows, their names and their switches are what the extension shows with its shipped settings.
+Needs the test browser (tools/e2e-chrome.sh, port 9333).
+Run: python3 tools/make-feature-options.py [--lang de|all] [name ...]
+
+- Writes _data/options/<language>.json (English without --lang; `--lang all` runs every language of the site in turn).
+  Each block has a description for screen readers and its HTML.
+- The page is rendered in that language: the extension's "language" setting is set, so the texts come from its catalog.
+- The HTML is the markup of the settings page's groups, with the state the page shows (switches, numbers, the entry a
+  popup shows). Ids, popovers, "?" buttons and handlers are removed because they only work inside the extension.
+- The output is text, so it scales with the page, can be searched and follows light and dark mode.
+  Its CSS comes from the settings page: tools/make-options-css.mjs writes assets/options-view.css from options.css.
+- Rows, names and switches are what the extension shows with its shipped settings.
 """
 import json
 import os
@@ -25,12 +29,12 @@ DATA_DIR = os.path.join(ROOT, '_data', 'options')
 
 
 def group(group_id):
-    """JavaScript for the group of rules in the list of rules (by its id, not its heading: the heading is in the language of the page, and the order of the groups can change)."""
+    """JavaScript that selects a rule group by its id. Headings are translated and the group order can change, so they are not used."""
     return f"document.querySelector('#rule-list .rule-group[data-group={json.dumps(group_id)[1:-1]}]')"
 
 
-# name, route in the settings page, JavaScript that returns the elements to take (their markup, one after the other, is the block), and, if there is one,
-# JavaScript that prepares the page first (the Test rules page is filled in and run)
+# Each target: name, route in the settings page, JavaScript that returns the elements to copy (their markup, in order,
+# is the block) and, optionally, JavaScript that prepares the page first (the Test rules page is filled in and run).
 TARGETS = [
     ('scope', '#subtitles', "[document.querySelector('#subtitles .group')]"),
     ('belief', '#rules', f"[{group('belief')}]"),
@@ -44,18 +48,20 @@ TARGETS = [
     ('cleanup', '#cleanup', "[...document.querySelectorAll('#cleanup .group, #cleanup .group-title')]"),
     ('break', '#break', "[...document.querySelectorAll('#break .group')]"),
     ('media', '#rules', f"[{group('pictures')}]"),
-    # the first row of the pane only ("Use on-device AI"): the rows under it (which models, availability) are for the settings page, and the model row is the next block
+    # Only the first row of the pane ("Use on-device AI"). The rows below it (models, availability) stay on the settings
+    # page; the model row is the next block.
     ('private', '#ai', "[(() => { const g = document.querySelector('#ai .group').cloneNode(true); [...g.children].slice(1).forEach((r) => r.remove()); return g; })()]"),
-    # the model row of the On-device AI pane, as a computer shows it that has not downloaded the model yet ("Not downloaded", by itself in a fresh profile).
-    # The size on its button depends on the graphics chip of the computer that makes the block: 346 MB with WebGPU and half precision, 383 MB otherwise.
+    # The model row of the On-device AI pane before the model is downloaded ("Not downloaded", the state of a fresh profile).
+    # The size on its button depends on the graphics chip of the machine that makes the block: 346 MB with WebGPU and
+    # half precision, 383 MB otherwise.
     ('models', '#ai', "[...document.querySelectorAll('#ai-models article.model')].filter((a) => a.dataset.model === 'kev')"),
     ('test-result', '#test', "[document.querySelector('#test .row-bar'), document.getElementById('test-text'), document.getElementById('test-result')]",
      """(() => { document.getElementById('test-surface').value = 'feed-card'; const t = document.getElementById('test-text'); t.rows = 2; t.value = 'Witchcraft for beginners: love spells and a full moon ritual'; document.getElementById('test-run').click(); })()"""),
 ]
 
-# Runs in the settings page. The markup of each element as a clone, with the state of the controls written into it (a clone carries attributes, not the
-# state a control is in), the parts that only work inside the extension taken out, and every control made unreachable (it is a picture of the settings made
-# of text, not the settings): no tab stop here, no clicks in the CSS.
+# Runs in the settings page. Clones each element and writes the state of its controls into the clone (a clone keeps
+# attributes, not control state). Removes the parts that only work inside the extension and makes every control
+# unreachable (no tab stop, no clicks in the CSS), because the result is a static copy, not working settings.
 TAKE_JS = """((finder) => {
   const els = finder.filter(Boolean).sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));   // the order of the page, whatever the order of the finder
   if (!els.length) return null;
@@ -85,18 +91,18 @@ TAKE_JS = """((finder) => {
 
 
 def languages():
-    """The codes of the languages of the site, from _data/languages.yml."""
+    """Codes of the site's languages, read from _data/languages.yml."""
     return re.findall(r'^- \{ code: ([a-z]+),', open(os.path.join(ROOT, '_data', 'languages.yml'), encoding='utf-8').read(), re.M)
 
 
 def make(env, code, only):
     path = os.path.join(DATA_DIR, f'{code}.json')
-    env.reset(shipped=True)      # the blocks show what a new install has
+    env.reset(shipped=True)      # the blocks show the settings of a new install
     env.settings(debug=False, language=code)
     out = json.load(open(path, encoding='utf-8')) if os.path.exists(path) else {}
     o = Session().__enter__()
     o.call('Emulation.setDeviceMetricsOverride', {'width': 1100, 'height': 1400, 'deviceScaleFactor': 1, 'mobile': False})
-    o.call('Emulation.setLocaleOverride', {'locale': 'en-US'})      # numbers as 0.12, not as 0,12 (the page writes them in the language of the setting, not of the browser)
+    o.call('Emulation.setLocaleOverride', {'locale': 'en-US'})      # fixes the browser locale so numbers read 0.12, not 0,12
     o.goto(f'chrome-extension://{env.ext}/src/options/options.html', wait=2.0)
     for name, route, finder, *rest in TARGETS:
         if only and name not in only:

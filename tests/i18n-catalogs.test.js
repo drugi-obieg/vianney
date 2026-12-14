@@ -6,8 +6,9 @@ import { TITLES, CAPTIONS } from '../extension/src/core/breaktitles.js';
 import { formatDuration, setLanguage, fill } from '../extension/src/shared/i18n.js';
 import { STORE_DESCRIPTION } from '../extension/src/shared/store-text.js';
 
-// The gate of a release: every one of the 16 catalogs has every text of the extension (the settings page, the pop-up, the words put into YouTube, the rules), none that no
-// longer exists, the same {names} and tags, and the break reminder still fits the card in every language. The unit tests of the tools (i18n-lib.test.js) are lenient on purpose.
+// Release gate: every catalog has every text of the extension (settings page, pop-up, words inserted into YouTube,
+// rules), no stale text, the same {names} and tags, and a break reminder that fits the card in every language.
+// i18n-lib.test.js tests the tools and accepts incomplete catalogs.
 const root = fileURLToPath(new URL('../', import.meta.url));
 const { keys } = extractKeys(root);
 

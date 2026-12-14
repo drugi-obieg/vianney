@@ -1,6 +1,10 @@
 # Indifferentism: the claim that all religions are equally true, or that it does not matter which religion one follows.
-# A choice of the rule author (2026-11-26), see rules.md. The 0.95 entries match only the flat statement, so the question form ("Are all religions the same?")
-# and the denial ("not all religions are the same") are spared. 0.75 = a topic word that a Catholic reply also uses; 0.50 = broader; 0.15 = ambiguous.
+# The scope is a choice of the rule author, see rules.md.
+# - 0.95: the flat statement only. The question form ("Are all religions the same?") and the denial
+#   ("not all religions are the same") do not match.
+# - 0.75: a topic word that a Catholic reply also uses.
+# - 0.50: a broader word.
+# - 0.15: an ambiguous word.
 0.95 | b64:Lyg/PCFcYm5vdCApXGJhbGwgKD86dGhlICk/KD86cmVsaWdpb25zfGZhaXRocykgKD86YXJlfHdlcmUpICg/OnRoZSBzYW1lfGVxdWFsfGVxdWFsbHkgKD86dHJ1ZXx2YWxpZHxnb29kfHJpZ2h0KXxvbmV8dHJ1ZXx2YWxpZClcYi8=
 0.95 | b64:L1xiZXZlcnkgcmVsaWdpb24gaXMgKD86dHJ1ZXx2YWxpZHxlcXVhbHx0aGUgc2FtZXxyaWdodHxnb29kKVxiLw==
 0.95 | b64:L1xibm8gcmVsaWdpb24gaXMgKD86YmV0dGVyfHRydWVyfHN1cGVyaW9yfG1vcmUgdHJ1ZSlcYi8=

@@ -1,4 +1,9 @@
-{%- comment -%}The language of the page comes from its front matter (lang, default en: _config.yml); its texts from _data/i18n/<language>.json (t); the pages of the site from _data/nav.yml.{%- endcomment -%}
+{%- comment -%}
+  Layout of every page.
+  - Language: the front matter key lang (default en, set in _config.yml).
+  - Texts (variable t): _data/i18n/<language>.json.
+  - Pages of the site: _data/nav.yml.
+{%- endcomment -%}
 {%- assign lang = page.lang | default: 'en' -%}
 {%- assign t = site.data.i18n[lang] -%}
 {%- assign cur = site.data.languages | where: "code", lang | first -%}
@@ -20,7 +25,8 @@
 <meta property="og:description" content="{{ about | strip_html | escape }}">
 <meta property="og:locale" content="{{ cur.tag | replace: '-', '_' }}">
 <meta property="og:image" content="{{ '/assets/icon-512.png' | absolute_url }}">
-{%- comment %}The same page in every language, for the search engines (hreflang, absolute addresses) and for _includes/lang-script.html, which reads its targets from here.{% endcomment %}
+{%- comment %}Links to this page in every language: hreflang alternates with absolute URLs for search engines.
+  _includes/lang-script.html also reads its redirect targets from them.{% endcomment %}
 {%- for l in site.data.languages %}
 {%- capture alt_url %}{% include page-url.html page=page.page_id lang=l.code %}{% endcapture %}
 <link rel="alternate" hreflang="{{ l.tag }}" href="{{ alt_url | absolute_url }}">
@@ -104,7 +110,8 @@
       {%- endif %}
 {{ content }}
     </article>
-    {%- comment %}On a phone the list of pages is one step back ("< Vianney"), which nobody is told to press: the same pages again at the foot of the page. Shown by site.css on a phone only.{% endcomment %}
+    {%- comment %}The list of pages again at the foot of the page. On a phone the main list is one step back ("< Vianney"),
+      which is easy to miss. site.css shows this block on a phone only.{% endcomment %}
     <nav class="foot-nav" aria-label="{{ t.layout.pages | escape }}">
       {%- for item in site.data.nav %}
       {%- if item.page %}{% capture item_url %}{% include page-url.html page=item.page %}{% endcapture %}{% else %}{% assign item_url = item.url %}{% endif %}

@@ -1,6 +1,6 @@
-// Service worker: the one place that writes shared state (log, watch time, break state) and the
-// door to the local models (Kev-0.6B and the picture classifiers). It keeps nothing in memory that matters: it can be stopped
-// and restarted by the browser at any time, so all state lives in chrome.storage.local.
+// Service worker: the only writer of shared state (log, watch time, break state) and the entry point
+// to the local models (Kev-0.6B and the picture classifiers).
+// The browser may stop and restart it at any time, so all state is kept in chrome.storage.local.
 
 import { addPlayback, snooze, dismiss, freshState } from '../core/breaktimer.js';
 import { loadSettings } from '../shared/config.js';
@@ -12,7 +12,7 @@ import { askLayered } from '../core/layered.js';
 import { addToLog, compactLog } from '../core/logmerge.js';
 import { buildLayers, statusFor, answerFor, fromExtensionPage } from '../ai/ai-router.js';
 
-// Serialise every read-modify-write on storage so that parallel tabs cannot overwrite each other.
+// Runs read-modify-write sequences on storage one after another, so parallel tabs cannot overwrite each other.
 let chain = Promise.resolve();
 function exclusive(fn) {
   const run = chain.then(fn, fn);
@@ -29,14 +29,14 @@ async function appendLog(entry) {
   const settings = await loadSettings();
   if (!settings.log.enabled) return { ok: true, skipped: true };
   const { log: before = [] } = await chrome.storage.local.get('log');
-  // one row for each thing that was checked, however often it was looked at (core/logmerge.js)
+  // One row per checked item, however often it is checked (core/logmerge.js).
   const log = addToLog(before, { ...entry, t: entry.t || Date.now() }, settings.log.max);
   await chrome.storage.local.set({ log });
   return { ok: true, size: log.length };
 }
 
-let kevAnnounced = false;   // the end of a download is announced to the tabs once
-let picAnnounced = false;   // the same for a picture model
+let kevAnnounced = false;   // set once the end of a Kev-0.6B download has been announced to the tabs
+let picAnnounced = false;   // the same for a picture model download
 
 // ------------------------------------------------------------------ pictures (experimental)
 const MEDIA_CACHE_MAX = 1500;
@@ -46,7 +46,7 @@ const thumbBlobs = new Map(); // small in-memory LRU of thumbnail blobs
 
 let mediaAvailCache = { at: 0, value: null, model: null };
 
-/** How a picture classifier looks to the tabs, in one word: available, downloading, downloadable, unavailable, unsupported. */
+/** State of a picture classifier for the tabs: available, downloading, downloadable, unavailable or unsupported. */
 async function picAvailability(model, force) {
   const r = await pic.readiness(model, force);
   if (r.state === 'unsupported') return 'unsupported';
@@ -55,16 +55,16 @@ async function picAvailability(model, force) {
   return r.ready ? 'available' : 'unavailable';
 }
 
-/** What can judge pictures now: the picture classifier that the settings name (`imageModel` says which) and how ready it is (`image`). */
+/** Returns the picture classifier chosen in the settings (`imageModel`) and its state (`image`). */
 async function mediaAvailability(force = false) {
   const model = modelSetting(await loadSettings());
-  const ttl = 3000;                                    // a classifier is downloaded while the page is open: look again soon
+  const ttl = 3000;                                    // short, because a classifier can finish downloading while the page is open
   if (!force && mediaAvailCache.value && mediaAvailCache.model === model && Date.now() - mediaAvailCache.at < ttl) return mediaAvailCache.value;
   mediaAvailCache = { at: Date.now(), value: { image: await picAvailability(model, force), imageModel: model }, model };
   return mediaAvailCache.value;
 }
 
-/** The thumbnail of a video, from YouTube's image server (which allows cross-origin reads). */
+/** Fetches the thumbnail of a video from YouTube's image server, which allows cross-origin reads. */
 async function fetchThumbnail(id) {
   if (!/^[\w-]{11}$/.test(id)) throw new Error('bad video id');
   if (thumbBlobs.has(id)) { const b = thumbBlobs.get(id); thumbBlobs.delete(id); thumbBlobs.set(id, b); return b; }
@@ -73,7 +73,7 @@ async function fetchThumbnail(id) {
     const res = await fetch(`https://i.ytimg.com/vi/${id}/${name}.jpg`, { credentials: 'omit' });
     if (!res.ok) continue;
     blob = await res.blob();
-    if (blob.size > 1500) break; // a missing size comes back as a tiny placeholder
+    if (blob.size > 1500) break; // a size that does not exist is answered with a tiny placeholder image
   }
   if (!blob) throw new Error('no thumbnail');
   thumbBlobs.set(id, blob);
@@ -106,7 +106,7 @@ function mediaCachePut(key, p) {
   });
 }
 
-/** Count one fresh picture in what the model did (the numbers the Activity page shows). */
+/** Adds one freshly classified picture to the per-model statistics shown on the Activity page. */
 function recordPicture(model, category, p, ms) {
   return exclusive(async () => {
     const { pictureStats = {} } = await chrome.storage.local.get('pictureStats');
@@ -116,10 +116,11 @@ function recordPicture(model, category, p, ms) {
   });
 }
 
-/** A thumbnail judged by a picture classifier (core/picmodels.js): one number for the category of the rule. */
+/** Classifies a thumbnail with a picture classifier (core/picmodels.js).
+ * Returns one probability for the category of the rule. */
 async function handleClassifierAsk(settings, msg, model) {
   const c = msg.classifier;
-  if (!c || c.model !== model || !CATEGORIES.includes(c.category)) return { p: null, error: 'model-changed' };     // the tab has not seen a change of the setting yet
+  if (!c || c.model !== model || !CATEGORIES.includes(c.category)) return { p: null, error: 'model-changed' };     // the tab has not received the changed setting yet
   if (!offers(model, c.category)) return { p: null, error: 'not-offered' };
   if (!/^[\w-]{11}$/.test(String(msg.media && msg.media.videoId))) return { p: null, error: 'fetch-failed' };
   const key = `image|${msg.media.videoId}|${model}|${c.category}`;
@@ -142,7 +143,7 @@ async function handleClassifierAsk(settings, msg, model) {
 async function handleMediaAsk(msg) {
   const settings = await loadSettings();
   if (!settings.enabled || !settings.media.enabled || !settings.media.thumbnails.enabled) return { p: null, error: 'disabled' };
-  // the setting decides which model answers, whatever the tab says: a tab that has not yet seen a changed setting gets an error and asks again
+  // The model named in the settings answers. A tab that asks for another model gets an error and asks again.
   return handleClassifierAsk(settings, msg, modelSetting(settings));
 }
 
@@ -169,7 +170,7 @@ async function handle(msg, sender) {
         return { ok: true };
       });
 
-    case 'break-test': // make the reminder due right now (settings page button)
+    case 'break-test': // makes the reminder due immediately (button on the settings page)
       return exclusive(async () => {
         const { brk } = await loadSettings();
         const s = await readBreakState(brk);
@@ -185,7 +186,7 @@ async function handle(msg, sender) {
       });
 
     case 'ai-status':
-      // can the local model (Kev-0.6B) answer; see ai/ai-router.js
+      // Whether the local model (Kev-0.6B) can answer; see ai/ai-router.js.
       return statusFor({ kev: await kev.readiness(!!msg.force) });
 
     case 'ai-ask': {
@@ -199,7 +200,8 @@ async function handle(msg, sender) {
       return answerFor(await askLayered(layers));
     }
 
-    // ---- the local model: only pages of this extension may look at it, start, stop or delete a download (never a content script on a web page)
+    // ---- Kev-0.6B management: only pages of this extension may query it or start, stop or delete a download.
+    // Content scripts on web pages are rejected.
     case 'kev-status':
     case 'kev-download':
     case 'kev-pause':
@@ -210,7 +212,8 @@ async function handle(msg, sender) {
       if (!fromExtensionPage(sender, chrome.runtime.getURL(''), chrome.runtime.id)) return { ok: false, error: 'not allowed' };
       if (msg.type === 'kev-status') return kev.status(msg.preferSet === 'q4f16' ? 'q4f16' : 'q4');
       if (msg.type === 'kev-download') {
-        // the test build (debug on) may name a local server instead of Hugging Face; the files are checked against pinned hashes either way
+        // With debug on, the download may come from a local test server instead of Hugging Face.
+        // The files are checked against pinned hashes in both cases.
         const settings = await loadSettings();
         const base = settings.debug && /^http:\/\/(127\.0\.0\.1|localhost):\d+\//.test(String(msg.base || '')) ? String(msg.base) : null;
         return kev.download(msg.set, base);
@@ -220,16 +223,17 @@ async function handle(msg, sender) {
       if (msg.type === 'kev-delete') { const r = await kev.remove(); await chrome.storage.local.set({ kevEpoch: Date.now() }); return r; }
       if (msg.type === 'kev-progress') {
         kev.forget();
-        if (msg.job && msg.job.finished && !kevAnnounced) { kevAnnounced = true; await chrome.storage.local.set({ kevEpoch: Date.now() }); }   // tabs look at the models again at once
+        if (msg.job && msg.job.finished && !kevAnnounced) { kevAnnounced = true; await chrome.storage.local.set({ kevEpoch: Date.now() }); }   // makes the tabs query the models again
         if (msg.job && msg.job.phase === 'downloading') kevAnnounced = false;
         return { ok: true };
       }
-      // 'kev-idle': neither model has been used for a while; close the page, unless a download or a loaded model still needs it
+      // 'kev-idle': no model has been used for a while.
+      // Closes the model page unless a download or a loaded model needs it.
       await kev.closeIfIdle();
       return { ok: true };
     }
 
-    // ---- the picture models: the same rule, only pages of this extension may start, stop or delete a download
+    // ---- Picture model management: the same restriction to pages of this extension applies.
     case 'pic-status':
     case 'pic-download':
     case 'pic-pause':
@@ -255,7 +259,7 @@ async function handle(msg, sender) {
       if (msg.type === 'pic-progress') {
         pic.forget();
         mediaAvailCache = { at: 0, value: null, model: null };
-        if (msg.job && msg.job.finished && !picAnnounced) { picAnnounced = true; await chrome.storage.local.set({ picEpoch: Date.now() }); }   // tabs look at the models again at once
+        if (msg.job && msg.job.finished && !picAnnounced) { picAnnounced = true; await chrome.storage.local.set({ picEpoch: Date.now() }); }   // makes the tabs query the models again
         if (msg.job && msg.job.phase === 'downloading') picAnnounced = false;
         return { ok: true };
       }
@@ -263,7 +267,7 @@ async function handle(msg, sender) {
         const { pictureStats = {} } = await chrome.storage.local.get('pictureStats');
         return { ok: true, stats: pictureStats };
       }
-      if (msg.type === 'pic-test') {          // "Test a file": every category of the model for one picture, counted nowhere and remembered nowhere
+      if (msg.type === 'pic-test') {          // "Test a file": scores one picture in every category of the model; not counted in the statistics or cached
         const model = picModel(msg.model);
         if (!model || typeof msg.image !== 'string' || msg.image.length > 8e6) return { ok: false, error: 'bad request' };
         if (!(await pic.readiness(model.id)).ready) return { ok: false, error: 'unavailable' };
@@ -284,7 +288,7 @@ async function handle(msg, sender) {
           return { ok: true };
         });
       }
-      // 'pic-mark': a thumbnail that was blacked out (or blurred) although it should not have been, or the mark taken back
+      // 'pic-mark': marks a thumbnail as wrongly hidden (blacked out or blurred), or removes that mark.
       const category = String(msg.category || '');
       if (!picModel(msg.model) || !CATEGORIES.includes(category) || !/^[\w-]{11}$/.test(String(msg.id || ''))) return { ok: false, error: 'bad mark' };
       return exclusive(async () => {
@@ -299,7 +303,7 @@ async function handle(msg, sender) {
       });
     }
 
-    case 'debug-reset-ai': { // for the browser tests, when the debug switch is on: forget the model sessions
+    case 'debug-reset-ai': { // browser tests only (debug on): drops the model sessions
       const settings = await loadSettings();
       if (!settings.debug) return { error: 'debug only' };
       await kev.resetSession();
@@ -326,8 +330,8 @@ async function handle(msg, sender) {
   }
 }
 
-// Where the model lives in this very page (Firefox, Safari: no offscreen document), its announcements do not come back as messages: they are handled here,
-// as the ones of the offscreen document are, with the sender that they would have had.
+// Firefox and Safari have no offscreen document, so the model runs in this page and its progress reports are not
+// delivered as messages. They are passed to handle() directly, with the sender an offscreen document would have.
 kev.onLocalMessage((msg) => handle(msg, { id: chrome.runtime.id, origin: chrome.runtime.getURL('').replace(/\/+$/, ''), url: chrome.runtime.getURL('src/ai/kev-offscreen.html') }));
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
@@ -335,8 +339,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   return true; // asynchronous response
 });
 
-// The website (vianney.cc) can ask this extension one thing: "hello", which the site uses to find out whether the extension is installed (and its version). The manifest
-// lets only that site send messages (externally_connectable); this checks the origin again, and answers nothing else.
+// The website (vianney.cc) may send one message, "hello", to detect whether the extension is installed and its version.
+// The manifest restricts external messages to that site (externally_connectable); the origin is checked again here.
 const SITE_ORIGINS = ['https://vianney.cc', 'https://www.vianney.cc'];
 
 async function handleSite(msg, sender) {
@@ -347,8 +351,8 @@ async function handleSite(msg, sender) {
   }
 }
 
-// (Chrome only: the other browsers either lack the event or never fire it, as the manifest of their builds has no externally_connectable. A missing event must not
-// stop the whole script, so it is looked for first.)
+// Chrome only: the other browsers lack this event or never fire it, because their manifests have no
+// externally_connectable. The check keeps a missing event from stopping the script.
 if (chrome.runtime.onMessageExternal) {
   chrome.runtime.onMessageExternal.addListener((msg, sender, sendResponse) => {
     handleSite(msg, sender).then(sendResponse).catch((e) => sendResponse({ ok: false, error: String((e && e.message) || e) }));
@@ -361,14 +365,14 @@ chrome.runtime.onInstalled.addListener(async (details) => {
   if (!settings) await chrome.storage.local.set({ settings: {} });
   if (details.reason === 'install') chrome.runtime.openOptionsPage();
   if (details.reason === 'update') {
-    // An earlier version put a count of hidden cards on the toolbar icon, tab by tab; it is gone, and a tab that is already open still shows it.
+    // Migration: clears leftover toolbar badge text on open tabs.
     try { for (const t of await chrome.tabs.query({})) chrome.action.setBadgeText({ tabId: t.id, text: '' }).catch(() => {}); } catch (e) { /* no tabs to clear */ }
-    // ... and it wrote a row of the log each time it looked at the same video: join them
+    // Migration: merges duplicate log rows for the same video.
     await exclusive(async () => {
       const { log } = await chrome.storage.local.get('log');
       if (Array.isArray(log) && log.length) await chrome.storage.local.set({ log: compactLog(log, (await loadSettings()).log.max) });
     });
-    // The sound check is gone (2026-12-14, with Chrome's own model): the videos that it remembered as flagged are of no use any more
-    try { await chrome.storage.local.remove('flaggedVideos'); } catch (e) { /* nothing to remove */ }
+    // Migration: deletes the stored list of flagged videos, which no code reads.
+    try { await chrome.storage.local.remove('flaggedVideos'); } catch (e) { /* ignore */ }
   }
 });

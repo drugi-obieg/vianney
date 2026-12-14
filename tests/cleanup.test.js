@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CLEANUP_DEFAULTS, CLEANUP_CSS, TOKENS, cleanupTokens, normalizeTitles, titleMatches, shortsWatchPath } from '../extension/src/core/cleanup.js';
 
-// Clean up hides the extras around videos. The selectors were measured on the real page (docs: plan.md 3.13); these tests keep their shape.
+// Clean up hides extra page elements around videos. The selectors were measured on the live YouTube pages
+// (plan.md 3.13); these tests pin their shape.
 
 test('every switch has a rule in the stylesheet, and every rule only hides', () => {
   for (const t of TOKENS) assert.ok(CLEANUP_CSS.includes(`html[data-vianney-clean~="${t}"]`), t);
@@ -19,7 +20,7 @@ test('the selectors name what was measured: element names, what a shelf holds, w
   assert.match(rule('shorts'), /grid-shelf-view-model:has\(ytm-shorts-lockup-view-model\)/);
   assert.match(rule('shorts'), /a\[href\^="\/shorts\/"\]/);
   assert.match(rule('shorts'), /a\[title="Shorts"\]/);
-  // the mobile site (m.youtube.com), measured 2026-12-14: its cards, its Shorts tab (found by a class, not by the word of the language) and its banner
+  // mobile site (m.youtube.com): video cards, the Shorts tab (matched by class, not by its translated label), the banner
   assert.match(rule('shorts'), /ytm-video-with-context-renderer:has\(a\[href\^="\/shorts\/"\]\)/);
   assert.match(rule('shorts'), /ytm-media-item:has\(a\[href\^="\/shorts\/"\]\)/);
   assert.match(rule('shorts'), /ytm-pivot-bar-item-renderer:has\(\.pivot-shorts\)/);
@@ -34,7 +35,7 @@ test('the selectors name what was measured: element names, what a shelf holds, w
   assert.match(rule('more'), /a\[href="\/premium"\]/);
   assert.match(rule('banners'), /ytd-feed-nudge-renderer/);
   assert.match(CLEANUP_CSS, /\[data-vianney-shelf="hidden"\] \{ display: none !important; \}/);
-  // no German or English word of the interface is needed, except the brand name of the Shorts entry
+  // the selectors do not depend on translated interface labels, except the brand name "Shorts"
   assert.doesNotMatch(CLEANUP_CSS, /empfohlen|recommended|Spiele|Filme|Entdecken|Primetime/i);
 });
 

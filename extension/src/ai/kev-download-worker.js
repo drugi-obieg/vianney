@@ -1,9 +1,11 @@
-// The downloader, as a dedicated worker of the offscreen document. It exists because only a worker may open an OPFS file for in-place
-// writing (`createSyncAccessHandle`), which is what makes a resumed download cheap: the bytes already on disk stay where they are.
-// The logic is in kev-download.js (tested in Node); this file only connects it to OPFS and to the messages of the offscreen document.
+// Dedicated worker of the offscreen document that downloads the model files into OPFS. It must be a worker because
+// only a worker can open an OPFS file for in-place writing (`createSyncAccessHandle`), which lets a resumed download
+// keep the bytes already on disk. The logic is in kev-download.js (tested in Node); this file connects it to OPFS and
+// to the offscreen document's messages.
 //
 // In:  {op: 'start', set, base?}   {op: 'pause'}   {op: 'cancel'}
-// Out: {type: 'progress', ...}   {type: 'done', set, bytes}   {type: 'error', code, message, file}   {type: 'stopped', why: 'pause'|'cancel'}
+// Out: {type: 'progress', ...}   {type: 'done', set, downloaded, skipped}   {type: 'error', code, message, file}
+//      {type: 'stopped', why: 'pause'|'cancel'}
 import { filesFor, downloadUrl } from './kev-manifest.js';
 import { downloadSet, DownloadError } from './kev-download.js';
 import { flatName, storeDir, readState, writeState } from './kev-store.js';
@@ -53,7 +55,7 @@ async function run(setId, base) {
     if (e instanceof DownloadError && e.code === 'aborted') postMessage({ type: 'stopped', why: stopReason || 'pause' });
     else postMessage({ type: 'error', code: (e && e.code) || 'unknown', message: String((e && e.message) || e), file: (e && e.file) || null });
   } finally {
-    for (const ah of handles.values()) { try { ah.close(); } catch (e) { /* ignore */ } }
+    for (const ah of handles.values()) { try { ah.close(); } catch (e) { /* already closed */ } }
     controller = null;
   }
 }

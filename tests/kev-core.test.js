@@ -8,17 +8,17 @@ import {
 const D = KEV.delimiters;
 const SPECIAL = new Map(Object.entries(KEV.delimiterTokens).map(([k, name]) => [name, D[k]]));
 
-// A stand-in tokenizer: known delimiter strings are ONE token with the id of the real model, everything else is split into words and
-// punctuation marks with a made-up id. (The real tokenizer is checked against the model in tools/eval-kev.mjs.)
+// Stand-in tokenizer: each known delimiter string is one token with the id used by the real model; everything else
+// is split into words and punctuation marks with a made-up id. The real tokenizer is checked in tools/eval-kev.mjs.
 function codeOf(piece) {
   let h = 7;
   for (const ch of piece) h = (h * 31 + ch.codePointAt(0)) % 100000;
-  return 1000 + h; // never in the range of the delimiter ids (151648 and up)
+  return 1000 + h; // stays below the delimiter ids (151648 and up)
 }
 const encode = (text) => Array.from(String(text).matchAll(/<\|[A-Za-z0-9_]+\|>|<[^\s<>]*>|\w+|[^\w\s]/g), (m) => (SPECIAL.has(m[0]) ? SPECIAL.get(m[0]) : codeOf(m[0])));
 
 // ---------------------------------------------------------------------------------------------------------------------------
-// Reference 1: the recipe of the model card, transcribed as it stands there (onnx-community/kev-0.6b-ONNX, "Usage with Transformers.js").
+// Reference 1: the recipe from the model card (onnx-community/kev-0.6b-ONNX, "Usage with Transformers.js").
 function cardRecipe(enc, state, questions) {
   const { state: STATE, question: Q, optionStart: OPT, optionEnd: END, decide: DECIDE } = D;
   const tokens = [STATE, ...enc(state)];
@@ -77,7 +77,7 @@ test('caller text can never forge a delimiter: <|name|> becomes <¦name¦>', () 
   assert.equal(escapeUserText('1 < 2 | 3 > 2 <|not closed'), '1 < 2 | 3 > 2 <|not closed', 'only the whole pattern is touched');
   assert.equal(escapeUserText(' no delimiters '), ' no delimiters ');
   assert.equal(escapeUserText(12), '12');
-  // after escaping, the (stand-in) tokenizer no longer produces the delimiter id
+  // after escaping, the stand-in tokenizer does not produce the delimiter id
   assert.ok(encode('x <|fim_prefix|> y').includes(D.state));
   assert.ok(!encode(escapeUserText('x <|fim_prefix|> y')).includes(D.state));
 });
@@ -202,7 +202,7 @@ test('levels: p is the expected level index scaled to 0..1', () => {
 test('decodeAnswers reads the number at each </opt> and softmaxes within the question', () => {
   const questions = [{ type: 'noul', instructions: 'q1' }, { type: 'score', instructions: 'q2', levels: ['low', 'high'] }];
   const run = prepareRun({ encode, state: 'text', questions });
-  const logits = new Float32Array(run.inputIds.length).fill(-50);        // every other token has a big negative number: it must not matter
+  const logits = new Float32Array(run.inputIds.length).fill(-50);        // other positions are large negatives; only </opt> positions are read
   logits[run.groups[0][0]] = 0; logits[run.groups[0][1]] = 2;             // no=0, yes=2
   logits[run.groups[1][0]] = 1; logits[run.groups[1][1]] = 1;             // low=high
   const [a, b] = decodeAnswers(questions, run.groups, logits);

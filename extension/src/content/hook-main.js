@@ -1,9 +1,8 @@
-// Runs in the page's own JavaScript world (manifest "world": "MAIN") so that it can see what the
-// YouTube player itself requests. It captures two things and hands them to the extension's isolated
-// content script through window.postMessage:
-//   - the timed-text (caption) responses that the player fetches with its own valid token
+// Runs in the page's own JavaScript world (manifest "world": "MAIN") to see what the YouTube player requests.
+// It captures two things and passes them to the isolated content script through window.postMessage:
+//   - the timed-text (caption) responses that the player fetches with its own token
 //   - the details of the video being watched (title, channel, description, keywords)
-// It changes nothing on the page and sends nothing anywhere else.
+// It makes no requests of its own and posts messages only to its own window.
 (() => {
   if (window.__vianneyHook) return;
   window.__vianneyHook = true;
@@ -77,8 +76,8 @@
     });
   }
 
-  let latest = null; // the newest player response we have seen
-  let reported = null; // the video id that was last handed on
+  let latest = null; // the newest player response seen
+  let reported = null; // the video id last passed to the content script
   const urlVideoId = () => new URL(location.href).searchParams.get('v');
   const remember = (pr) => { if (pr && pr.videoDetails) { latest = pr; reported = pr.videoDetails.videoId; } emitVideo(pr); };
 
@@ -92,9 +91,10 @@
     try { remember(window.ytInitialPlayerResponse); } catch (err) { /* ignore */ }
   });
 
-  // The mobile site (m.youtube.com) does not send yt-navigate-finish when it goes to another video without loading the page again (measured 2026-12-14: it sends
-  // state-navigateend and video-data-change), so the extension kept judging the first video. The way that works on every page: the address says which video it is,
-  // and the player (#movie_player) can say what it is playing, so whenever the page might have moved, and once a second, the two are compared.
+  // The mobile site (m.youtube.com) does not send yt-navigate-finish when it moves to another video without
+  // reloading the page; it sends state-navigateend and video-data-change instead. To work on every page, the address
+  // gives the current video and the player (#movie_player) gives the video it is playing. The two are compared
+  // whenever the page might have moved, and once a second.
   const fromPlayer = () => {
     try {
       const p = document.querySelector('#movie_player');
@@ -113,7 +113,8 @@
   for (const name of ['state-navigateend', 'video-data-change', 'yt-page-data-updated']) document.addEventListener(name, () => setTimeout(compare, 0), true);
   setInterval(compare, 1000);
 
-  // The isolated content script may start after the messages above were sent: it says hello and we repeat.
+  // The isolated content script may start after the messages above were sent.
+  // It posts "hello", and the details are sent again.
   window.addEventListener('message', (e) => {
     if (e.source !== window || !e.data || e.data.source !== 'vianney-iso' || e.data.type !== 'hello') return;
     try {

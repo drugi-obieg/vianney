@@ -6,8 +6,9 @@ import { sampleLines, encodeText, decodeText, samplesOf, FILES, RULE_FILES, LEXI
 import { parseLexicon } from '../extension/src/core/lexicon.js';
 import { addLines } from '../tools/add-lines.mjs';
 
-// The example and spared lines of the shipped rule files and the entries of the shipped word lists are stored as b64:<base64>, so that the repository does not show
-// blasphemy, vulgar words or irreverent titles in plain sight. Plain lines still work (people write their own rule files), and the tools read and write the stored form.
+// The example and spared lines of the shipped rule files and the entries of the shipped word lists are stored as
+// `b64:<base64>`, so the repository does not show blasphemy, vulgar words or irreverent titles in plain text.
+// Plain lines still parse (custom rule files may use them), and the tools read and write the stored form.
 const ROOT = new URL('../', import.meta.url);
 const shipped = RULE_FILES.map((f) => ({ f, text: readFileSync(new URL(f, ROOT), 'utf8') }));
 const lists = LEXICON_FILES.map((f) => ({ f, text: readFileSync(new URL(f, ROOT), 'utf8') }));
@@ -16,7 +17,7 @@ test('the shipped rule files hold no sample in plain text', () => {
   let n = 0;
   for (const { f, text } of shipped) {
     for (const s of sampleLines(text)) { n++; assert.ok(!s.plain, `${f}:${s.index + 1}: a plain ${s.key} line`); }
-    // and the sentences are nowhere else in the file (a comment, a question) in plain sight
+    // The sentences do not appear in plain text elsewhere in the file (a comment, a question) either.
     for (const s of samplesOf(text)) if (s.text.length >= 12) assert.ok(!text.includes(s.text), `${f}: "${s.text}" stands in plain text`);
   }
   assert.ok(n >= 200, `${n} sample lines`);
@@ -102,7 +103,7 @@ test('add-lines writes the stored form when asked, and skips a title that is alr
   assert.deepEqual(plain.added, [], 'a plain title that is stored in the other form is the same title');
 });
 
-// ---------------------------------------------------------------- every language
+// Coverage of every language.
 test('every rule file and word list of the extension is checked, whatever its language or folder (a pack for another language is covered without a change)', async () => {
   const { readdirSync } = await import('node:fs');
   const all = (dir, ext) => readdirSync(new URL(dir, ROOT), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? all(`${dir}${e.name}/`, ext) : e.name.endsWith(ext) ? [`${dir}${e.name}`] : []));
@@ -110,7 +111,7 @@ test('every rule file and word list of the extension is checked, whatever its la
   assert.deepEqual([...LEXICON_FILES].sort(), all('extension/lexicon/', '.txt').sort());
 });
 
-// ---------------------------------------------------------------- the word lists
+// Word lists.
 test('the shipped word lists hold no entry in plain text, and the files are all there', () => {
   assert.ok(LEXICON_FILES.length >= 50, `${LEXICON_FILES.length} word lists`);
   assert.equal(FILES.length, RULE_FILES.length + LEXICON_FILES.length);
@@ -133,7 +134,7 @@ test('every stored entry is in the one canonical form, and the lists parse witho
     assert.equal(entries.length, sampleLines(text, true).length, f);
     assert.ok(entries.every((e) => !e.raw.startsWith('b64:')), `${f}: an entry was not decoded`);
   }
-  // an entry in plain text, in a file of someone's own, works the same; so do the three kinds of entry inside the stored form
+  // A plain entry in a custom file works the same; regex, wildcard and `<censored>` entries also work in stored form.
   const mixed = parseLexicon(`0.9 | plain words\n0.8 | ${writeSample('stored words')}\n0.7 | ${writeSample('/regex\\b/')}\n0.6 | ${writeSample('pre*')}\n0.5 | ${writeSample('<censored>')}\n`, 'x');
   assert.deepEqual(mixed.errors, []);
   assert.deepEqual(mixed.entries.map((e) => [e.kind, e.raw]), [['phrase', 'plain words'], ['phrase', 'stored words'], ['regex', '/regex\\b/'], ['phrase', 'pre*'], ['phrase', '<censored>']]);

@@ -1,11 +1,11 @@
-"""Write one Markdown file with the UI code of the project: what to paste into another model for a critique of the wording and the design.
+"""Writes one Markdown file with the UI code of the project, for pasting into a model to review the wording and the design.
 
 Run: python3 tools/dump-ui.py [ui|site] [output]
-  ui    (default)  dist/ui-dump.md    the extension's own UI: settings page, popup, what is drawn into YouTube, and the rule texts
-  site             dist/site-dump.md  the website: layout, navigation, pages (also the long ones), stylesheet and script
+  ui    (default)  dist/ui-dump.md    the extension's UI: settings page, popup, what is drawn into YouTube, and the rule texts
+  site             dist/site-dump.md  the website: layout, navigation, pages (including long ones), stylesheet and script
 dist/ is ignored by git.
 
-Only code that draws something a person reads or clicks. The engine, the tests and the word lists are left out on purpose.
+Includes only code that draws something a person reads or clicks; the engine, the tests and the word lists are excluded.
 """
 import os
 import re
@@ -105,7 +105,7 @@ LANG = {'.html': 'html', '.js': 'js', '.css': 'css', '.yml': 'yaml', '.json': 'j
 
 def fence_for(text):
     longest = max([len(m) for m in re.findall(r'`+', text)] or [0])
-    return '`' * max(4, longest + 1)      # markdown files hold ``` fences of their own
+    return '`' * max(4, longest + 1)      # longer than any fence inside the text (Markdown files hold ``` fences)
 
 
 def read(rel):
@@ -122,7 +122,7 @@ def block(rel, body, note=''):
 
 
 def sample(value):
-    """An example or spared line as the rule files store it: plain text, or `b64:` and the base64 of the UTF-8 text."""
+    """Decodes an `example:` or `spared:` value: plain text, or `b64:` followed by base64 of the UTF-8 text."""
     if value.startswith('b64:'):
         import base64
         return base64.b64decode(value[4:]).decode('utf-8').strip()
@@ -130,7 +130,7 @@ def sample(value):
 
 
 def rule_texts():
-    """name, plain sentence, group, examples and spared titles of every rule, as the settings page lists them (examples as stored, i.e. before masking)."""
+    """Name, plain sentence, group, examples and spared titles of every rule, as the settings page lists them (examples unmasked)."""
     out = []
     for fn in ('vianney.en.rules', 'vianney.media.en.rules'):
         text = read(f'extension/rules/{fn}')

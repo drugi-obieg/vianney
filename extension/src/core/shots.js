@@ -1,20 +1,23 @@
 // Examples inside the question: a small model answers better when it is shown what counts and what does not.
 //
-// The rule author's own lines are the examples: every `example:` line of a rule is a title it must flag, every `spared:` line a title that looks similar
-// and is left alone. The model is shown a few of each beside the question, the ones nearest to the text it is asked about (so that a Catholic warning meets
-// the other Catholic warnings, and an invitation to join meets the other invitations). Nothing here learns: the same rule, text and settings give the same
-// question. The settings page lets the owner add lines (real titles of channels he knows) to a rule's `spared:` or `example:` lines, and they are used from then on.
+// The examples are the rule's own lines. Every `example:` line is a title the rule must flag; every `spared:` line is
+// a similar title it leaves alone. The model sees a few of each beside the question, the ones nearest to the text it
+// is asked about, so a Catholic warning meets other Catholic warnings and an invitation to join meets other
+// invitations. The selection is deterministic: the same rule, text and settings give the same question.
+// The settings page lets the user add lines to a rule's `spared:` or `example:` lines; they are used from then on.
 //
-// "Leave out" is for tests and for the check on the rule examples: an example that is the text itself must not be shown to the model as its own answer.
+// `leaveOut` serves tests and the check of the rule examples: an example equal to the text itself must not be shown
+// to the model as its own answer.
 
 import { splitLine } from './rules.js';
 
-// [choice] The most examples per side that are ever shown, whatever the settings say. A title is short, and the small model reads at most 1,024 tokens in all.
+// Most examples per side ever shown, whatever the settings say. Chosen, not measured; the model's context is small
+// (research/kev-0.6b-browser.md).
 export const MAX_SHOTS = 5;
 
 const words = (t) => new Set(String(t).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').split(/[^a-z0-9]+/).filter((w) => w.length > 2));
 
-/** The `n` lines that share most words with `text` (by overlap of word sets); on a tie the line that comes first in the rule. */
+/** Returns the `n` lines sharing the most words with `text` (overlap of word sets). Ties keep the rule's order. */
 export function nearest(lines, text, n) {
   if (!text) return lines.slice(0, n);
   const w = words(text);
@@ -28,20 +31,22 @@ export function nearest(lines, text, n) {
   return scored.slice(0, n).map((x) => x.line);
 }
 
-// a line that names its channel ("title @ channel") is shown as the model sees a card: the title, and the channel after it
+// Formats a line like a card: the title, then the channel in parentheses when the line is "title @ channel".
 const quote = (line) => {
   const { title, channel } = splitLine(line);
   return `“${title.replace(/\s+/g, ' ').trim().slice(0, 140)}”${channel ? ` (${channel.replace(/\s+/g, ' ').slice(0, 60)})` : ''}`;
 };
 
 /**
- * The question with examples BEFORE it: what counts, what does not, then the question. Without enough examples (none of one side) or with `shots` 0 it is
- * the question itself. [choice, measured] Examples first and the question last separated the rule author's own lines clearly better for Kev-0.6B than the
- * examples after the question did (research/kev-accuracy-smoke.md: the engine got 25 of the 228 lines wrong against 56, the model alone separated them with
- * an AUC of 0.82 against 0.75), and two examples of each side were better than three or five.
+ * Returns the question preceded by examples: what counts, what does not, then the question. With `shots` 0, or when
+ * one side has no example, it returns the question unchanged. Examples first separated the rule examples clearly
+ * better for Kev-0.6B than examples after the question: the engine got 25 of the 228 lines wrong against 56, and the
+ * model alone reached an AUC of 0.82 against 0.75. Two examples per side beat three or five
+ * (research/kev-accuracy-smoke.md).
  * @param {string} question
  * @param {{examples?: string[], spared?: string[]}} rule
- * @param {{shots?: number, text?: string, leaveOut?: string|null}} [opts] shots: how many of each side (0 = none); text: what is being asked about
+ * @param {{shots?: number, text?: string, leaveOut?: string|null}} [opts]
+ *   shots: examples per side (0 = none); text: the text the question is about; leaveOut: an example line to skip
  */
 export function withExamples(question, rule, { shots = 0, text = '', leaveOut = null } = {}) {
   const n = Math.min(MAX_SHOTS, Math.max(0, Math.floor(Number(shots)) || 0));

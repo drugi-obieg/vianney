@@ -1,22 +1,25 @@
-// Captions: parse YouTube's json3 timed text into word tokens with times, and plan mute/skip spans.
+// Captions: parses YouTube's json3 timed text into word tokens with times, and plans mute/skip spans.
 //
 // json3 shape (auto-generated captions): {events:[{tStartMs, dDurationMs, segs:[{utf8, tOffsetMs}]}]}
 // Auto-generated captions carry a start offset per word; manual captions usually do not, so their
-// words are spread over the event's duration by character count. The real word can sit anywhere in its line, so such a word carries
-// a `slack`: the seconds that a mute or a skip is widened by on each side (see SLACK).
+// words are spread over the event's duration by character count. The real position of such a word within its line
+// is unknown, so it carries a `slack`: seconds by which a mute or skip is widened on each side (see SLACK).
 
 import { tokenize } from './text.js';
 
 /**
- * How much a word with an estimated time is widened by, on each side: a share of the line it is in, between a floor and a ceiling.
- * [choice, not measured: a word placed by its letters can be off by as much as the speaker's pace and pauses; a share of the line with a floor and a ceiling
- * keeps a long line from being muted whole. To be tuned on real manual captions where the time of a word is known; a signed-out test browser does not get any,
- * YouTube answers its caption request with an empty body there.]
+ * Seconds by which a word with an estimated time is widened on each side: a share of its line, between a floor and a ceiling.
+ * - Chosen, not measured. A word placed by its letters can be off by the speaker's pace and pauses;
+ *   the ceiling keeps a long line from being muted whole.
+ * - To be tuned on real manual captions with known word times. A signed-out test browser gets none:
+ *   YouTube answers the caption request with an empty body.
  */
 export const SLACK = { fraction: 0.15, min: 0.25, max: 0.6 };
 export const slackFor = (lineSeconds) => Math.min(SLACK.max, Math.max(SLACK.min, SLACK.fraction * lineSeconds));
 
 /**
+ * Parses json3 (string or object) into word tokens with start and end times in seconds.
+ * `approx` is true when at least one word time was estimated; `events` counts the caption events that held words.
  * @returns {{tokens: {raw:string,t:string,start:number,end:number}[], approx: boolean, events: number}}
  */
 export function parseJson3(input) {
@@ -60,7 +63,8 @@ export function parseJson3(input) {
     const slack = slackFor(evEnd - evStart);
     words.forEach((w, k) => {
       const next = k + 1 < words.length ? words[k + 1].start : Math.max(evEnd, w.start + 0.3);
-      const guessed = w.estimated || (k + 1 < words.length && words[k + 1].estimated); // a word ends where the next one starts
+      // a word ends where the next one starts, so its end is an estimate when the next word's start is
+      const guessed = w.estimated || (k + 1 < words.length && words[k + 1].estimated);
       tokens.push({ raw: w.raw, t: w.t, start: w.start, end: Math.max(next, w.start + 0.05), slack: guessed ? slack : 0 });
     });
   }
@@ -68,7 +72,7 @@ export function parseJson3(input) {
 }
 
 /**
- * Turn decisions (see Engine.evaluateSubtitles) into sorted, merged spans in seconds.
+ * Turns decisions (see Engine.evaluateSubtitles) into sorted, merged spans in seconds.
  * @param {{action:string,start?:number,end?:number,slack?:number,ruleId?:string,p?:number,text?:string}[]} decisions
  */
 export function buildSpans(decisions, { pre = 0.12, post = 0.18 } = {}) {
@@ -99,7 +103,7 @@ export function findActive(spans, t) {
     else if (t > s.end) lo = mid + 1;
     else return s;
   }
-  // spans of different actions may overlap: check the neighbours before giving up
+  // spans of different actions may overlap: check the neighbors before giving up
   for (let k = Math.max(0, lo - 2); k <= Math.min(spans.length - 1, lo + 1); k++) {
     if (t >= spans[k].start && t <= spans[k].end) return spans[k];
   }

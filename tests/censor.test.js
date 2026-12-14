@@ -5,8 +5,8 @@ import { censor, hasVulgar, STEMS } from '../extension/src/core/censor.js';
 import { parseRules } from '../extension/src/core/rules.js';
 import { parseLexicon } from '../extension/src/core/lexicon.js';
 
-// The settings page shows the examples of the rules, and the activity log shows titles. Both come from real sentences, so a vulgar
-// word must never be shown in full. These tests keep the mask and the word lists in step.
+// The settings page shows rule examples and the activity log shows video titles. Both can contain vulgar words,
+// which are masked. These tests keep the mask and the word lists consistent.
 const ROOT = new URL('../extension/', import.meta.url);
 const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');
 const { rules } = parseRules(['vianney.en.rules', 'vianney.media.en.rules'].map((f) => read(`rules/${f}`)).join('\n\n'));
@@ -29,7 +29,8 @@ test('text without a vulgar word, and words that are already masked, come back a
 });
 
 test('every vulgar entry of the word lists is covered by the mask', () => {
-  // literal entries of coarse_words at 0.75 and above, plus the 0.50 ones that are vulgar and not just rude; "crap", "arse", "dick", "prick", "damn" and "hell" are mild and shown
+  // every literal phrase entry of coarse_words with weight 0.5 or more must be masked;
+  // the mild words listed below are shown in full
   const lex = parseLexicon(read('lexicon/coarse_words.txt'), 'coarse_words');
   const mild = new Set(['crap', 'crappy', 'arse', 'dick', 'prick', 'what the hell', 'damn', 'damned', 'ass', 'hell', 'cock']);
   let checked = 0;

@@ -1,19 +1,33 @@
 #!/usr/bin/env node
-// The word lists of the "Swearing and cursing" rules for the languages other than English, and the sample sentences that test them.
+// Word lists of the "Swearing and cursing" rules for the languages other than English, and the sample sentences that test them.
 //
-//   node tools/speech-languages.mjs check <code> <file.json>   check one language's work (nothing is written): the entries parse, the weights are the tiers of the English lists, every sample
-//                                                              sentence behaves (flagged samples reach the rule, spared ones do not), nothing in the other languages' samples or in the
-//                                                              English spared titles is flagged by the new entries
-//   node tools/speech-languages.mjs merge <code> <file.json>   the same check, then write: the entries as `b64:` lines in a block `# --- language: <code> ---` at the end of each word list
-//                                                              (an earlier block of the same language is replaced), the samples as `b64:` strings in tests/fixtures/speech-samples.json
-//   node tools/speech-languages.mjs show <code>                print one language's block and samples, decoded, to the terminal
+// Usage:
+//   node tools/speech-languages.mjs check <code> <file.json>
+//       Checks one language's work and writes no file:
+//       - the entries parse and their weights are tiers of the English lists
+//       - every sample sentence behaves as labeled (flagged samples reach the rule, spared ones do not)
+//       - the new entries flag none of the other languages' samples or the English spared titles
+//   node tools/speech-languages.mjs merge <code> <file.json>
+//       Runs the same check, then writes the entries as `b64:` lines in a block `# --- language: <code> ---` at the end of
+//       each word list (replacing an existing block of that language) and the samples as `b64:` strings in
+//       tests/fixtures/speech-samples.json.
+//   node tools/speech-languages.mjs show <code>
+//       Prints one language's block and samples, decoded.
 //
-// The file is JSON, in plain text, and it stays outside the repository (the scratch folder): the repository never holds these words in plain sight (tools/samples.mjs).
+// The input file is plain-text JSON kept outside the repository, which never holds these words in plain text
+// (see tools/samples.mjs):
 //   { "code": "de",
-//     "lexicons": { "lords_name_strong": [[0.95, "herrgott nochmal"], ...], "lords_name_bare": [...], "oath_cues": [...], "blasphemy_terms": [...], "renunciation_cues": [...], "curses_imprecations": [...] },
-//     "samples":  { "lords_name": { "flag": ["..."], "spare": ["..."] }, "oaths": {...}, "blasphemy": {...}, "renunciation": {...}, "curses_imprecations": {...} } }
-// An entry is written the way the English lists write it (core/lexicon.js): words matched on tokens (accents are ignored, case too), a trailing * is a prefix, several words are consecutive
-// tokens, /regex/ is tested on the normalised text (the way to match inside a run of Chinese or Japanese characters, which has no spaces).
+//     "lexicons": { "lords_name_strong": [[0.95, "herrgott nochmal"], ...], "lords_name_bare": [...],
+//                   "oath_cues": [...], "blasphemy_terms": [...], "renunciation_cues": [...],
+//                   "curses_imprecations": [...] },
+//     "samples":  { "lords_name": { "flag": ["..."], "spare": ["..."] }, "oaths": {...}, "blasphemy": {...},
+//                   "renunciation": {...}, "curses_imprecations": {...} } }
+// Entry syntax is the one of the English lists (core/lexicon.js):
+// - words are matched on tokens, ignoring accents and case
+// - a trailing * makes a prefix
+// - several words must be consecutive tokens
+// - /regex/ is tested on the normalized text; use it to match inside a run of Chinese or Japanese characters,
+//   which have no spaces
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -27,7 +41,10 @@ import { CODES } from './i18n-lib.mjs';
 const root = new URL('../', import.meta.url);
 const FIXTURE = 'tests/fixtures/speech-samples.json';
 export const RULES = ['lords_name', 'oaths', 'blasphemy', 'renunciation', 'curses_imprecations'];
-/** The word lists, and the weights each may use (the tiers of the English lists; 0.95 is "flag on the words alone", the lists of the other languages use it for what is never innocent). */
+/**
+ * The word lists and the weights each may use (the tiers of the English lists).
+ * 0.95 means "flag on the words alone"; the other languages use it for words that are never innocent.
+ */
 export const LISTS = {
   lords_name_strong: [0.95, 0.75, 0.5],
   lords_name_bare: [0.15],
@@ -42,7 +59,7 @@ const MARKER = /^# --- language: ([a-z]+) ---$/;
 
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
 
-/** The text of a word list without the block of one language (and the text of that block). */
+/** Text of a word list without the block of one language. */
 export function withoutBlock(text, code) {
   const lines = text.replace(/\s+$/, '').split('\n');
   const out = [];
@@ -55,7 +72,7 @@ export function withoutBlock(text, code) {
   return out.join('\n');
 }
 
-/** The entries of one language's block of a word list: the lines after its marker up to the next marker. */
+/** Entries of one language's block in a word list: the lines after its marker up to the next marker. */
 export function blockOf(text, code) {
   const out = [];
   let inside = false;
@@ -70,7 +87,7 @@ export function blockOf(text, code) {
 const fixture = () => (existsSync(new URL(FIXTURE, root)) ? JSON.parse(read(FIXTURE)) : {});
 const decodeAll = (list) => (list || []).map((s) => readSample(s));
 
-/** What the engine makes of one sentence for one rule: 'flagged' (the words alone reach the rule), 'band' (a word list cue, the model decides), 'none'. */
+/** Result of one rule on one sentence: 'flagged' (the words alone reach the rule), 'band' (a word-list cue, the model decides) or 'none'. */
 export function verdict(engine, rule, sentence) {
   const item = splitLine(sentence);
   const stage = engine.lexiconStage(rule, engine.textFor(item, 'feed-card'), item.channel);
@@ -79,7 +96,7 @@ export function verdict(engine, rule, sentence) {
   return 'none';
 }
 
-/** The rules and the word lists as they are now, with the entries of `code` replaced by `entries` ({list: [[weight, text]]}). */
+/** Loads the rules and word lists, with the entries of `code` replaced by `entries` ({list: [[weight, text]]}). */
 export function load(code, entries) {
   const { rules } = parseRules(['vianney.en.rules', 'vianney.media.en.rules'].map((f) => read(`extension/rules/${f}`)).join('\n\n'));
   const texts = {};
@@ -102,7 +119,7 @@ export function load(code, entries) {
   return { rules, byId, engines, texts, problems, lexicons };
 }
 
-/** All the checks on one language's work. Returns {problems, warnings, report}. */
+/** Runs all checks on one language's work. Returns {problems, warnings, report}. */
 export function checkWork(work) {
   const code = work.code;
   const problems = [];
@@ -155,7 +172,7 @@ export function checkWork(work) {
     }
     report.push(`${id}: ${words} of ${S[id].flag.length} samples flagged by the words alone, ${band} handed to the model, ${S[id].spare.length} spared`);
   }
-  // nothing the other languages spare, and nothing the English rules spare, may be flagged by the new entries
+  // the new entries must not flag a sentence that another language spares or a title that the English rules spare
   const fx = fixture();
   for (const other of Object.keys(fx)) {
     if (other === code) continue;

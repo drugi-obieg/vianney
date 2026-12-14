@@ -1,10 +1,15 @@
 #!/usr/bin/env node
-// The translation of the extension, from the command line (the rules of it are in extension/src/shared/i18n.js, the checks in tools/i18n-lib.mjs).
-//   node tools/i18n.mjs summary                 how many texts there are, and how complete each catalog is
-//   node tools/i18n.mjs check [code ...]        what is wrong with the catalogs (exit 1 when anything is)
-//   node tools/i18n.mjs todo <code> <file> [part ...]   write the texts that <code> still lacks, with where they are used, for a translator (JSON); with parts (words of a file path, like `breaktitles` or `rules/`) only the texts used there
-//   node tools/i18n.mjs prune [code ...]        remove the entries of texts that no longer exist in the sources
-//   node tools/i18n.mjs merge <code> <file>     take a JSON object {English: translation} (a plural: an object of forms), check it and add it to the catalog of <code>
+// Command-line tool for the translation of the extension (rules in extension/src/shared/i18n.js, checks in
+// tools/i18n-lib.mjs).
+//   node tools/i18n.mjs summary                 number of texts and completeness of each catalog
+//   node tools/i18n.mjs check [code ...]        report the problems of the catalogs (exit 1 if there are any)
+//   node tools/i18n.mjs todo <code> <file> [part ...]
+//                                               write the texts <code> still lacks, with where they are used, as
+//                                               JSON for a translator; each `part` is a word of a file path
+//                                               (`breaktitles`, `rules/`) that limits the output to texts used there
+//   node tools/i18n.mjs prune [code ...]        remove the entries whose texts no longer exist in the sources
+//   node tools/i18n.mjs merge <code> <file>     read a JSON object {English: translation} (a plural is an object of
+//                                               forms), check it and add it to the catalog of <code>
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -72,7 +77,7 @@ if (cmd === 'summary') {
   for (const [k, v] of Object.entries(incoming)) { if (!keys.has(k)) { console.error(`ignored (no such text): ${JSON.stringify(k)}`); continue; } cat[k] = v; added++; }
   const ordered = {};
   for (const k of order) if (k in cat) ordered[k] = cat[k];
-  const problems = validateCatalog(code, ordered, new Map([...keys].filter(([k]) => k in ordered)));       // only what is there: the rest is still to do
+  const problems = validateCatalog(code, ordered, new Map([...keys].filter(([k]) => k in ordered)));       // validates only the entries present; the rest is still to be translated
   for (const p of problems.slice(0, 60)) console.error(`   ${p}`);
   if (problems.length) { console.error(`${problems.length} problems: nothing written`); process.exit(1); }
   fs.mkdirSync(path.dirname(catalogPath(root, code)), { recursive: true });

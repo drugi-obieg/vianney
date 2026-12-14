@@ -6,13 +6,12 @@ import { parseLexicon } from '../extension/src/core/lexicon.js';
 import { Engine } from '../extension/src/core/engine.js';
 import { uncertainFloor } from '../extension/src/core/sensitivity.js';
 
-// The settings page shows, for every rule, titles it catches ("example") and titles that look similar but are left alone
-// ("spared"). People read them as promises, so they are tested against the real rules and word lists:
-//  - a rule whose word lists can reach its "flag at" level on their own must flag every example from the words alone, and
-//    must not flag a spared title;
-//  - a rule that needs the on-device model (its word lists only reach below "flag at") must not flag an example from the
-//    words alone, must hand it to the model (the example holds a cue word), and must flag it when the model says yes;
-//    a spared title must not be flagged when the model says no.
+// The settings page lists, for every rule, titles it flags ("example") and look-alike titles it leaves alone ("spared").
+// These tests hold those lists to the real rules and word lists:
+//  - a rule whose word lists reach its "flag at" level alone flags every example from the words alone and no spared title;
+//  - a rule that needs the on-device model (its word lists only reach below "flag at") does not flag an example from the
+//    words alone, hands it to the model (the example holds a cue word), and flags it when the model says yes;
+//    a spared title is not flagged when the model says no.
 const ROOT = new URL('../extension/', import.meta.url);
 const text = ['vianney.en.rules', 'vianney.media.en.rules'].map((f) => readFileSync(new URL(`rules/${f}`, ROOT), 'utf8')).join('\n\n');
 const { rules } = parseRules(text);

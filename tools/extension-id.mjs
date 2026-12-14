@@ -1,5 +1,6 @@
-// The ID of the extension, derived from the public "key" in manifest.json (the first 128 bits of the SHA-256 of the key, with the hex digits 0-f
-// written as the letters a-p). It is what the website links to: _data/extension.yml. Run: node tools/extension-id.mjs
+// Prints the extension ID derived from the public "key" in manifest.json: the first 128 bits of the SHA-256 of the
+// key, with the hex digits 0-f written as the letters a-p. The website links to it (_data/extension.yml).
+// Run: node tools/extension-id.mjs
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 

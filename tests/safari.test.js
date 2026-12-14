@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 
-// The Safari extension is made on a Mac (Apple's tool exists nowhere else), so what can be checked here is the text of the script and of the workflow that runs it:
-// that the script says what the tool needs, and that the workflow follows the rules of this repository for workflows (it is public).
+// The Safari project is built on a Mac (Apple's packager runs nowhere else), so these tests check the text of the script
+// and of the workflow that runs it: the script passes the packager what it needs, and the workflow follows the
+// repository's rules for workflows (the repository is public).
 const root = new URL('../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
 const script = read('tools/safari.sh');

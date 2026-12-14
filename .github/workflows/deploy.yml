@@ -1,17 +1,19 @@
 name: Deploy to Cloudflare Pages
 
-# The website (Jekyll) is built the way GitHub Pages builds a Jekyll site and is served from Cloudflare Pages at https://vianney.cc.
+# Builds the Jekyll website the way GitHub Pages does and serves it from Cloudflare Pages at https://vianney.cc.
 #
-# This repository is public, so the workflow runs for a push to main and by hand, and for nothing else (never for a pull request); the two secrets reach only the steps that
-# use them (the job that runs the repository's tests has none); and every action is pinned to a commit (the comment names the release).
+# The repository is public, so the workflow runs only for a push to main and by hand, never for a pull request.
+# The two secrets reach only the steps that use them (the test job has none), and every action is pinned to a commit.
 #
-# Secrets, under Settings > Secrets and variables > Actions (or in the environment "production", which can be limited to the branch main):
-#   CLOUDFLARE_API_TOKEN    a custom token with Account > Cloudflare Pages > Edit, and Zone > DNS > Edit and Zone > Zone > Read for the zone vianney.cc only
-#   CLOUDFLARE_ACCOUNT_ID   the id of the Cloudflare account (the sidebar of Workers & Pages shows it)
-# Optional variable: CLOUDFLARE_ZONE_ID, if the token may not read zones.
+# Secrets, under Settings > Secrets and variables > Actions (or in the environment "production", limited to main):
+#   CLOUDFLARE_API_TOKEN    custom token with Account > Cloudflare Pages > Edit, plus Zone > DNS > Edit
+#                           and Zone > Zone > Read for vianney.cc only
+#   CLOUDFLARE_ACCOUNT_ID   id of the Cloudflare account (shown in the sidebar of Workers & Pages)
+# Optional variable: CLOUDFLARE_ZONE_ID, for a token that may not read zones.
 #
-# wrangler uploads the site. What wrangler does not do is in tools/cloudflare-pages.sh (tested in tests/cloudflare-pages.test.js): the Pages project, the custom domains,
-# the DNS records that point them at the project, and the check that the live site is the build that was just made.
+# wrangler uploads the site. tools/cloudflare-pages.sh does the rest (tested in tests/cloudflare-pages.test.js): the
+# Pages project, the custom domains, the DNS records that point them at the project, and the check that the live site
+# is the build just made.
 on:
   push:
     branches: [main]
@@ -20,7 +22,7 @@ on:
 permissions:
   contents: read
 
-# One deployment at a time; one that has begun is not cancelled.
+# One deployment at a time; a running deployment is not canceled.
 concurrency:
   group: cloudflare-pages
   cancel-in-progress: false
@@ -46,7 +48,8 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24"
-      # The example lines of the rules and the entries of the word lists are stored as b64: text (tools/samples.mjs). A plain line left in a file fails here, with the way to fix it.
+      # Example lines of the rules and entries of the word lists are stored as b64: text (tools/samples.mjs).
+      # A plain line fails this step.
       - name: Sample lines and word lists are stored encoded
         run: node tools/samples.mjs check
       - name: Unit tests
@@ -66,7 +69,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # What GitHub Pages ran for this site until now: the github-pages gem (Jekyll 3.10) in GitHub's own container.
+      # Same build as GitHub Pages: the github-pages gem (Jekyll 3.10) in GitHub's container.
       - name: Build the site
         uses: actions/jekyll-build-pages@44a6e6beabd48582f863aeeb6cb2151cc1716697 # v1.0.13
         with:
@@ -76,7 +79,7 @@ jobs:
       - name: Check the build
         run: tools/cloudflare-pages.sh build
 
-      # A token with the wrong permissions is the likeliest mistake: this says so before anything is uploaded.
+      # Reports a token with missing permissions before anything is uploaded.
       - name: Check what the token can reach
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

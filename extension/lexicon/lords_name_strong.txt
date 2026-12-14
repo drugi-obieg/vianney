@@ -1,6 +1,6 @@
 # lords_name_strong: forms in which the name of God, Jesus or Christ is used as an exclamation or an oath.
-# Source category: Sur le deuxieme Commandement ("profaner son saint nom"; "jurer: prendre le bon Dieu a temoin").
-# DRAFT. Tiers are placeholders until calibrated: 0.95 / 0.75 / 0.50 / 0.15.
+# Source: the sermon Sur le deuxieme Commandement ("profaner son saint nom", "jurer: prendre le bon Dieu a temoin").
+# Draft. The tiers 0.95 / 0.75 / 0.50 / 0.15 are placeholders until calibrated on a labelled set.
 
 0.95 | b64:b21n
 0.95 | b64:b2ggbXkgZ29k

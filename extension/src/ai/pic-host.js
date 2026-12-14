@@ -1,13 +1,13 @@
-// The picture models and their downloader, as one object that does not care where it lives (see kev-host.js, which holds it beside Kev-0.6B: there is one
-// offscreen document per extension). `send` takes what it announces: {type: 'pic-progress', job, runtime} and {type: 'pic-idle'}.
-// The operations (handle): pic-ask, pic-download, pic-pause, pic-cancel, pic-delete, pic-unload, pic-status. Who may call them is the business of whoever holds the host.
-// Only one download runs at a time (the files are small, and the bandwidth is the owner's); a second one is refused with `busy`.
+// Owns the picture models and their downloader. It does not depend on where it runs (kev-host.js creates it in the
+// offscreen document). `send` receives {type: 'pic-progress', job, runtime} and {type: 'pic-idle'}.
+// Operations of `handle`: pic-ask, pic-download, pic-pause, pic-cancel, pic-delete, pic-unload, pic-status.
+// Only one download runs at a time; a second one is answered with `busy`.
 import { PicRuntime } from './pic-runtime.js';
 import { picModel } from '../core/picmodels.js';
 import { removeFiles } from './pic-store.js';
 
 export function createPicHost({ send }) {
-  const IDLE_MS = 5 * 60 * 1000;     // CHOICE: the model leaves memory after five minutes without a picture
+  const IDLE_MS = 5 * 60 * 1000;     // chosen, not measured: unload the model after 5 minutes without a picture
 
   let job = { phase: 'idle' };       // idle | checking | downloading | paused | error; with `model` once a download was started
   let worker = null;
@@ -51,7 +51,7 @@ export function createPicHost({ send }) {
     if (!model || !model.sets[set]) return { ok: false, error: 'unknown model or set' };
     if (busy()) return job.model === modelId ? { ok: true, already: true } : { ok: false, error: 'busy' };
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-    if (runtime.model === modelId) await runtime.unload();            // never keep the model in memory while its files are being written
+    if (runtime.model === modelId) await runtime.unload();            // the model is unloaded while its files are written
     stopWorker();
     stopping = null;
     setJob({ phase: 'checking', model: modelId, set, done: 0, total: 0, bytesPerSecond: 0, file: null });
@@ -101,7 +101,7 @@ export function createPicHost({ send }) {
         return stopDownload('pause');
       case 'pic-cancel':
         return stopDownload('cancel');
-      case 'pic-delete': {                 // one model's files (msg.model), or all of them
+      case 'pic-delete': {                 // the files of one model (msg.model), or of all models
         const model = msg.model ? picModel(msg.model) : null;
         if (!job.model || !model || job.model === model.id) { await stopAndWait('cancel'); stopWorker(); }
         if (!model || runtime.model === model.id) await runtime.unload();
@@ -118,7 +118,7 @@ export function createPicHost({ send }) {
     }
   }
 
-  /** True while something would be lost by closing the page: a download, or a model in memory. */
+  /** True while a download runs or a model is loaded (closing the page would lose it). */
   const active = () => busy() || runtime.state === 'loading' || runtime.state === 'ready';
 
   async function destroy() {

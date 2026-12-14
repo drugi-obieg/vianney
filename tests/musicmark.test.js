@@ -7,7 +7,7 @@ import { DEFAULT_SETTINGS } from '../extension/src/shared/config.js';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
-// signals as they were read from real search results and recommendations on 2026-11-26 (signed out, English)
+// Signals captured from real YouTube search results and recommendations (signed out, English).
 test('a note in front of the length is music; a plain length, a playlist or a Mix is not', () => {
   assert.equal(isMusic({ badges: [{ text: '3:59', hasIcon: true }] }), true, 'Taylor Swift - The Fate of Ophelia (Official Music Video)');
   assert.equal(isMusic({ badges: [{ text: '1:03:26', hasIcon: true }] }), true, 'Solemn Vespers (chant)');
@@ -30,7 +30,7 @@ test('the official artist badge makes a card music, also with no length (a live 
   assert.equal(isMusic({ labels: [''], paths: [] }), false);
 });
 
-test('the option: off until switched on (the one switch that stays off in the settings of 2026-12-14, because chant is music), a switch of its own in Clean up, hidden by the feed filter with its own reason, and logged as a mark', () => {
+test('the option: off until switched on (the one Clean-up switch that stays off by default, because chant is music), a switch of its own in Clean up, hidden by the feed filter with its own reason, and logged as a mark', () => {
   assert.equal(CLEANUP_DEFAULTS.music, false);
   assert.equal(DEFAULT_SETTINGS.cleanup.music, false);
   for (const k of ['shorts', 'games', 'movies', 'explore', 'more', 'banners', 'shortsAsVideos']) assert.equal(CLEANUP_DEFAULTS[k], true, k);

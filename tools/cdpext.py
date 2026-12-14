@@ -1,4 +1,4 @@
-"""Raw CDP connection to an arbitrary websocket URL (browser target or a service-worker target)."""
+"""Chrome DevTools Protocol (CDP) session on a websocket URL given by the caller, e.g. a browser or service-worker target."""
 import socket, os, base64, urllib.parse
 from cdpsession import Session
 

@@ -1,8 +1,8 @@
-# curses_imprecations: the Curé's "imprecations" and "maledictions" (Sur le deuxieme Commandement).
+# Imprecations and maledictions, as the Curé d'Ars names them in "Sur le deuxieme Commandement".
 # His example of an imprecation: "Si j'ai fait cela, je ne veux jamais voir la face de Dieu !"
-# DRAFT. Tiers are placeholders until calibrated: 0.95 / 0.75 / 0.50 / 0.15.
+# Draft: the weights are the placeholder tiers 0.95 / 0.75 / 0.50 / 0.15, not yet calibrated.
 
-# imprecation: calling a penalty on oneself if something is untrue
+# Imprecations: a penalty called on oneself if something is untrue
 0.75 | b64:bWF5IGkgbmV2ZXIgc2VlIGdvZA==
 0.75 | b64:bWF5IGdvZCBzdHJpa2UgbWU=
 0.75 | b64:Z29kIHN0cmlrZSBtZQ==
@@ -10,7 +10,7 @@
 0.50 | b64:aSBob3BlIGkgZGll
 0.50 | b64:Y3Jvc3MgbXkgaGVhcnQgYW5kIGhvcGUgdG8gZGll
 
-# malediction: wishing harm or damnation on someone
+# Maledictions: harm or damnation wished on someone
 0.75 | b64:ZGFtbiB5b3U=
 0.75 | b64:Z28gdG8gaGVsbA==
 0.75 | b64:YnVybiBpbiBoZWxs

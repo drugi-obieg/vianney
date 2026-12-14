@@ -1,7 +1,14 @@
-# Jewish religious teaching, study and worship: Torah and Talmud study, a rabbi's lecture or sermon, a synagogue service, observance taught as practice. A choice of the rule author (2026-11-26), see rules.md.
-# The words of the religion itself and nothing else: no word for a people, a nation, a state or politics (the bare word "Jewish" is not a cue), no names of persons, no derogatory or conspiratorial term.
-# 0.95 = content of that kind by itself. The entries that a Catholic talk could also hold are guarded: a title that says "Old Testament", "Last Supper", "Jewish roots", "Holy Week", "Catholic" or "Mass" falls to 0.75 and waits for the on-device model.
-# 0.75 = the name of the religion or a term that Catholic talks, history and news also use (it waits for the model, or for a lower slider); 0.50 = broader; 0.15 = ambiguous.
+# Jewish religious teaching, study and worship: Torah and Talmud study, a rabbi's lecture or sermon, a synagogue
+# service, observance taught as practice. The scope is a choice of the rule author, see rules.md.
+# Only words of the religion itself: no word for a people, nation, state or politics (the bare word "Jewish" is not a
+# cue), no names of persons, no derogatory or conspiratorial terms.
+# - 0.95: content of that kind by itself.
+#   A pattern a Catholic talk could also match is guarded: a title with "Old Testament", "Last Supper", "Jewish roots",
+#   "Holy Week", "Catholic" or "Mass" falls to 0.75, so the on-device model decides.
+# - 0.75: the name of the religion, or a term that Catholic talks, history and news also use.
+#   The on-device model decides, or a lower sensitivity setting flags it.
+# - 0.50: a broader word.
+# - 0.15: an ambiguous word.
 0.95 | b64:L1xiKD86dG9yYWggKD86cG9ydGlvbnxwb3J0aW9uc3xzdHVkeXxjbGFzc3xsZWN0dXJlfGxlc3NvbnxsZXNzb25zfGNvbW1lbnRhcnkpfHRhbG11ZCAoPzpzdHVkeXxjbGFzc3xsZWN0dXJlfGxlc3NvbnxsZXNzb25zfHBhZ2UpfG1pc2huYWggKD86c3R1ZHl8Y2xhc3MpfHRhbmFraCAoPzpzdHVkeXxjbGFzcykpXGIoPzwhXGIoPzpvbGQgdGVzdGFtZW50fG5ldyB0ZXN0YW1lbnR8bGFzdCBzdXBwZXJ8amV3aXNoIHJvb3RzfHJvb3RzIG9mIHRoZSBtYXNzfGplc3VzIHRoZSBqZXd8aG9seSB3ZWVrfGNhdGhvbGljfGNhdGhvbGljc3xjYXRob2xpY2lzbXxldWNoYXJpc3R8dGhlIG1hc3MpXGIuKikoPyEuKlxiKD86b2xkIHRlc3RhbWVudHxuZXcgdGVzdGFtZW50fGxhc3Qgc3VwcGVyfGpld2lzaCByb290c3xyb290cyBvZiB0aGUgbWFzc3xqZXN1cyB0aGUgamV3fGhvbHkgd2Vla3xjYXRob2xpY3xjYXRob2xpY3N8Y2F0aG9saWNpc218ZXVjaGFyaXN0fHRoZSBtYXNzKVxiKS8=
 0.95 | b64:L1xicmFiYmkgKD86ZXhwbGFpbnN8dGVhY2hlc3xhbnN3ZXJzfGxlY3R1cmV8bGVjdHVyZXN8c2VybW9ufHNoaXVyfGNsYXNzfHRhbGspXGIoPzwhXGIoPzpvbGQgdGVzdGFtZW50fG5ldyB0ZXN0YW1lbnR8bGFzdCBzdXBwZXJ8amV3aXNoIHJvb3RzfHJvb3RzIG9mIHRoZSBtYXNzfGplc3VzIHRoZSBqZXd8aG9seSB3ZWVrfGNhdGhvbGljfGNhdGhvbGljc3xjYXRob2xpY2lzbXxldWNoYXJpc3R8dGhlIG1hc3MpXGIuKikoPyEuKlxiKD86b2xkIHRlc3RhbWVudHxuZXcgdGVzdGFtZW50fGxhc3Qgc3VwcGVyfGpld2lzaCByb290c3xyb290cyBvZiB0aGUgbWFzc3xqZXN1cyB0aGUgamV3fGhvbHkgd2Vla3xjYXRob2xpY3xjYXRob2xpY3N8Y2F0aG9saWNpc218ZXVjaGFyaXN0fHRoZSBtYXNzKVxiKS8=
 0.95 | b64:L1xiKD86KD86c2hhYmJhdHxzaGFiYm9zKSAoPzpzZXJ2aWNlfHNlcnZpY2VzfHByYXllcnN8ZGF2ZW5pbmd8bGl0dXJneSl8c3luYWdvZ3VlICg/OnNlcnZpY2V8c2VydmljZXN8c2VybW9ufHByYXllcnMpfGpld2lzaCAoPzp3b3JzaGlwfHByYXllcikgc2VydmljZXM/KVxiKD88IVxiKD86b2xkIHRlc3RhbWVudHxuZXcgdGVzdGFtZW50fGxhc3Qgc3VwcGVyfGpld2lzaCByb290c3xyb290cyBvZiB0aGUgbWFzc3xqZXN1cyB0aGUgamV3fGhvbHkgd2Vla3xjYXRob2xpY3xjYXRob2xpY3N8Y2F0aG9saWNpc218ZXVjaGFyaXN0fHRoZSBtYXNzKVxiLiopKD8hLipcYig/Om9sZCB0ZXN0YW1lbnR8bmV3IHRlc3RhbWVudHxsYXN0IHN1cHBlcnxqZXdpc2ggcm9vdHN8cm9vdHMgb2YgdGhlIG1hc3N8amVzdXMgdGhlIGpld3xob2x5IHdlZWt8Y2F0aG9saWN8Y2F0aG9saWNzfGNhdGhvbGljaXNtfGV1Y2hhcmlzdHx0aGUgbWFzcylcYikv

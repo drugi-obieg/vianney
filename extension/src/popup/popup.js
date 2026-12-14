@@ -1,5 +1,5 @@
-// The toolbar popup: quick settings (switches and one stepper) and the recent activity, without opening the full settings page.
-// Every change is saved at once; open YouTube pages follow it, as they do for the settings page.
+// Toolbar popup: quick settings (switches and one stepper) and the recent activity, without the full settings page.
+// Changes are saved immediately and open YouTube pages pick them up, as with the settings page.
 
 import { loadSettings, saveSettings, mergeSettings, loadDefaultRulesText } from '../shared/config.js';
 import { parseRules } from '../core/rules.js';
@@ -23,7 +23,7 @@ function h(tag, props = {}, ...kids) {
   return el;
 }
 
-// What the Settings tab offers: [label, path in the settings]
+// Entries of the Settings tab as [label, path in the settings].
 const HIDE = [[N_('Shorts'), ['cleanup', 'shorts']], [N_('Games'), ['cleanup', 'games']], [N_('Movies & TV'), ['cleanup', 'movies']], [N_('Explore section'), ['cleanup', 'explore']], [N_('More from YouTube'), ['cleanup', 'more']], [N_('Suggestions & banners'), ['cleanup', 'banners']]];
 const CHECK = [[N_('Lists and search results'), ['surfaces', 'feed']], [N_('Recommended videos'), ['surfaces', 'related']], [N_('Video page'), ['surfaces', 'watchMeta']], [N_('Comments'), ['surfaces', 'comments']], [N_('Subtitles'), ['surfaces', 'subtitles']]];
 
@@ -65,8 +65,8 @@ function renderSettings() {
   box.classList.toggle('off', !settings.enabled);
   if (isDue(breakState, settings.brk)) box.append(h('div', { class: 'callout' }, t('Time for a break.')));
   box.append(
-    ...group(t('Hide'), HIDE.map(([l, p]) => switchRow(t(l), p))), // i18n-dynamic
-    ...group(t('Check'), CHECK.map(([l, p]) => switchRow(t(l), p))), // i18n-dynamic
+    ...group(t('Hide'), HIDE.map(([l, p]) => switchRow(t(l), p))), // i18n-dynamic: labels are marked with N_()
+    ...group(t('Check'), CHECK.map(([l, p]) => switchRow(t(l), p))), // i18n-dynamic: labels are marked with N_()
     ...group(t('Break reminder'), [switchRow(t('Reminders'), ['brk', 'enabled']), stepperRow(t('Remind after'), ['brk', 'afterMinutes'], (n) => t('{n} min', { n }), { min: 15, max: 480, step: 15 })]),
   );
 }
@@ -97,8 +97,9 @@ function renderActivity() {
     const time = new Date(e.t).toLocaleTimeString(language() === 'en' ? [] : languageTag(), { hour: '2-digit', minute: '2-digit' });
     const entry = h('div', { class: 'entry' },
       h('div', { class: 'title' }, censor(e.title || t('(no title)'))),
-      h('div', { class: 'meta' }, [time, e.n > 1 ? t('seen {n}×', { n: e.n }) : '', flagged ? e.flagged.map((id) => (names[id] ? t(names[id]) : id)).join(', ') : ''].filter(Boolean).join(' · '))); // i18n-dynamic: the name of a rule comes from its rule file
-    // "Allow" is the answer to a false alarm, and a false alarm is usually the channel's, not one video's: so the channel is offered next to the video
+      h('div', { class: 'meta' }, [time, e.n > 1 ? t('seen {n}×', { n: e.n }) : '', flagged ? e.flagged.map((id) => (names[id] ? t(names[id]) : id)).join(', ') : ''].filter(Boolean).join(' · '))); // i18n-dynamic: rule names come from the rule files
+    // Offers Allow (flagged entries) or Block (others) for the video and for its channel.
+    // A false alarm usually concerns the channel.
     const acts = h('div', { class: 'acts' });
     const offer = (label, key, value) => {
       const btn = h('button', { class: 'pill', type: 'button' }, label);
@@ -135,7 +136,7 @@ function showTab(name) {
 
 async function init() {
   settings = await loadSettings();
-  await initLanguage(settings.language);   // before anything is drawn: the page's own markup, then every text built below
+  await initLanguage(settings.language);   // must precede drawing: the page markup and every text built below use the catalog
   applyDocument();
   ({ log = [], breakState = null } = await chrome.storage.local.get(['log', 'breakState']));
   try { names = Object.fromEntries(parseRules(settings.rulesText != null ? settings.rulesText : await loadDefaultRulesText()).rules.map((r) => [r.id, r.name])); } catch (e) { names = {}; }
@@ -154,7 +155,7 @@ async function init() {
       const was = settings.language;
       settings = mergeSettings(changes.settings.newValue);
       if (settings.language === was) { renderStatus(); renderSettings(); return; }
-      // the language was changed on the settings page: say everything again in the new one
+      // the language was changed on the settings page: draw everything again in the new language
       initLanguage(settings.language).then(() => { applyDocument(); renderStatus(); renderSettings(); if (!$('activity').hidden) renderActivity(); });
     }
   });

@@ -8,8 +8,9 @@ import { firefoxEntry, release, signedFiles, updatesJson, xpiName } from '../too
 import { englishPage } from './site-english.js';
 import { GECKO_ID, UPDATE_URL, SITE, FIREFOX_MIN, transformManifest } from '../tools/build.mjs';
 
-// A Firefox add-on that is not in Mozilla's store is signed by Mozilla and then served from the site; it updates itself from a list on the site (update_url).
-// Nothing here signs anything (that needs the account's keys): these are the steps after, on a file that stands in for the signed one.
+// A Firefox add-on outside Mozilla's store is signed by Mozilla, served from the site, and updates itself from a list
+// on the site (update_url). The tests do not sign anything (that needs account keys); they cover the steps after
+// signing, using a stand-in file for the signed add-on.
 const root = new URL('../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
 const chrome = JSON.parse(read('extension/manifest.json'));

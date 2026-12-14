@@ -1,8 +1,10 @@
-// The downloader of the picture models, as a dedicated worker of the offscreen document (the same reason as kev-download-worker.js: only a worker may open an OPFS file
-// for in-place writing). The logic is kev-download.js's `downloadSet`, which is tested in Node; this file connects it to OPFS and to the messages of the host.
+// Dedicated worker of the offscreen document that downloads the picture models into OPFS. It must be a worker for the
+// same reason as kev-download-worker.js: only a worker can open an OPFS file for in-place writing. The logic is
+// `downloadSet` in kev-download.js (tested in Node); this file connects it to OPFS and to the host's messages.
 //
 // In:  {op: 'start', model, set, base?}   {op: 'pause'}   {op: 'cancel'}
-// Out: {type: 'progress', ...}   {type: 'done', model, set}   {type: 'error', code, message, file}   {type: 'stopped', why: 'pause'|'cancel'}
+// Out: {type: 'progress', ...}   {type: 'done', model, set, downloaded, skipped}   {type: 'error', code, message, file}
+//      {type: 'stopped', why: 'pause'|'cancel'}
 import { picModel, filesFor, downloadUrl } from '../core/picmodels.js';
 import { downloadSet, DownloadError } from './kev-download.js';
 import { flatName, storeDir, readState, writeState } from './pic-store.js';
@@ -52,7 +54,7 @@ async function run(model, setId, base) {
     if (e instanceof DownloadError && e.code === 'aborted') postMessage({ type: 'stopped', why: stopReason || 'pause' });
     else postMessage({ type: 'error', code: (e && e.code) || 'unknown', message: String((e && e.message) || e), file: (e && e.file) || null });
   } finally {
-    for (const ah of handles.values()) { try { ah.close(); } catch (e) { /* ignore */ } }
+    for (const ah of handles.values()) { try { ah.close(); } catch (e) { /* already closed */ } }
     controller = null;
   }
 }

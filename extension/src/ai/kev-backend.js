@@ -1,27 +1,29 @@
-// Kev-0.6B as seen from the service worker: readiness, askNoul, askScore and reset for the rules' questions, plus what the
-// settings page needs (status, download, pause, cancel, delete). The model itself lives in a host (kev-host.js), which is either
-//  - the offscreen document (kev-offscreen.js), in Chrome: this file creates that document when it is needed, forwards the messages, and keeps nothing that
-//    matters in memory, because the service worker may be stopped at any moment: everything is read again from the files (OPFS) or asked of the document;
-//  - this page itself, in Firefox and Safari, which have no offscreen documents: their background is an event page with a window and Workers. The host is then
-//    an object here, made when it is first needed and dropped when it is closed; what it announces reaches the service worker's own code through `onLocalMessage`,
-//    because a page does not hear the messages that it sends itself.
-// Which of the two is decided by whether the browser has chrome.offscreen: a test of the feature, not of the browser's name.
+// Service-worker side of Kev-0.6B: readiness, askNoul/askScore/resetSession for the rules' questions, and the status,
+// download, pause, cancel and remove operations for the settings page. The model runs in a host (kev-host.js) that
+// is placed in one of two ways:
+//  - the offscreen document (kev-offscreen.js) in Chrome. This file creates it on demand and forwards messages. It
+//    keeps no state that matters, because the service worker can be stopped at any time: state is re-read from OPFS
+//    or asked of the document.
+//  - this page itself in Firefox and Safari, which have no offscreen documents (the background is an event page with
+//    a window and Workers). The host is an object created on first use and dropped on close. A page does not receive
+//    its own messages, so the host's announcements reach the service worker's code through `onLocalMessage`.
+// The choice is made by feature detection (`chrome.offscreen`), not by browser name.
 import { completeSet, mostDownloaded, removeAll, usage } from './kev-store.js';
 import { TARGET } from '../shared/target.js';
 
 const OFFSCREEN = typeof chrome !== 'undefined' && !!chrome.offscreen && typeof chrome.offscreen.createDocument === 'function';
 const OFFSCREEN_URL = chrome.runtime.getURL('src/ai/kev-offscreen.html');
-const ASK_TIMEOUT_MS = 90000;       // a first question also loads the model (a few seconds), a slow processor needs more than a fast graphics chip
+const ASK_TIMEOUT_MS = 90000;       // the first question also loads the model; on a CPU it takes longer than on a GPU
 
 let creating = null;
 let readyCache = { at: 0, value: null };
 const READY_TTL_MS = 5000;
 
-let host = null;                    // the host, where it lives in this page
+let host = null;                    // the host object, when it runs in this page (no offscreen documents)
 let hostMaking = null;
 let localListener = null;
 
-/** Where the host's announcements go besides the other pages of the extension: the service worker's own handler (see the comment at the top). */
+/** Registers the service worker's own handler for the host's announcements (see the header). */
 export function onLocalMessage(fn) {
   localListener = fn;
 }
@@ -36,8 +38,8 @@ async function pageHost() {
     hostMaking = import('./kev-host.js').then(({ createHost }) => {
       host = createHost({
         send: (msg) => {
-          try { chrome.runtime.sendMessage(msg).catch(() => {}); } catch (e) { /* the extension was reloaded */ }     // the settings page listens
-          if (localListener) { try { localListener(msg); } catch (e) { /* the announcement is not worth a failure */ } }
+          try { chrome.runtime.sendMessage(msg).catch(() => {}); } catch (e) { /* the extension was reloaded */ }     // for the settings page
+          if (localListener) { try { localListener(msg); } catch (e) { /* a failing listener must not break the host */ } }
         },
       });
       return host;
@@ -70,7 +72,7 @@ export async function closeDocument() {
     if (!host) return false;
     const gone = host;
     host = null;
-    try { await gone.destroy(); } catch (e) { /* it is dropped all the same */ }
+    try { await gone.destroy(); } catch (e) { /* the host is dropped regardless */ }
     forget();
     return true;
   }
@@ -80,7 +82,8 @@ export async function closeDocument() {
   return true;
 }
 
-/** Send to the offscreen document; right after it was created its listener may not be there yet, so try again for a few seconds. */
+/** Sends a message to the offscreen document. Retries for a few seconds, because a new document may not have its
+ *  listener registered yet. */
 async function sendToDocument(msg, { timeoutMs = 15000 } = {}) {
   const end = Date.now() + timeoutMs;
   let lastError = null;
@@ -105,7 +108,7 @@ export async function callDocument(op, extra = {}, { create = true, timeoutMs } 
   return sendToDocument({ op, ...extra }, { timeoutMs });
 }
 
-/** Is the picture side of the document busy: a download, or a model in memory? (`pic` is what the document's status says about it.) */
+/** True when a picture model is downloading, checking, loading or loaded. `pic` is the `pic` field of the status. */
 export function picActive(pic) {
   if (!pic) return false;
   const phase = pic.job && pic.job.phase;
@@ -113,7 +116,7 @@ export function picActive(pic) {
   return phase === 'downloading' || phase === 'checking' || state === 'loading' || state === 'ready';
 }
 
-/** Close the document if neither model is in use. A download or a loaded model keeps it. */
+/** Closes the document unless a download is running, Kev is loading, or a picture model is busy. */
 export async function closeIfIdle() {
   const doc = await documentStatus();
   if (doc) {
@@ -124,7 +127,7 @@ export async function closeIfIdle() {
   return closeDocument();
 }
 
-/** What the offscreen document says about the job and the runtime, or null when there is no such document. */
+/** Status of the offscreen document (`job` and `runtime`), or null when there is no such document. */
 export async function documentStatus() {
   try {
     return await callDocument('status', {}, { create: false, timeoutMs: 1500 });
@@ -134,7 +137,8 @@ export async function documentStatus() {
 }
 
 /**
- * Is the model there and able to answer? Cheap: the files are looked at (cached for a few seconds), and the document is asked only if it exists.
+ * Reports whether the model is downloaded and able to answer. The result is cached for a few seconds, and the
+ * document is asked only when it exists.
  * @returns {Promise<{ready: boolean, state: 'not-downloaded'|'downloading'|'loading'|'ready'|'error', set: string|null, device: string|null, error: object|null}>}
  */
 export async function readiness(force = false) {
@@ -155,7 +159,7 @@ export async function readiness(force = false) {
   return value;
 }
 
-/** The first line of defence against a stuck question: a time limit. */
+/** Resolves to `{p: null, error: 'timeout'}` when the promise takes longer than `ms`. */
 function withTimeout(promise, ms) {
   return Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve({ p: null, error: 'timeout' }), ms))]);
 }
@@ -176,9 +180,9 @@ export async function askScore(question, levels, text) {
   }
 }
 
-/** Let go of the model (memory) without deleting its files. */
+/** Unloads the model from memory; its files stay. */
 export async function resetSession() {
-  try { await callDocument('unload', {}, { create: false, timeoutMs: 1500 }); } catch (e) { /* no document, nothing to do */ }
+  try { await callDocument('unload', {}, { create: false, timeoutMs: 1500 }); } catch (e) { /* no document, so no model is loaded */ }
   forget();
 }
 
@@ -214,11 +218,12 @@ export async function cancel() {
   return r;
 }
 
-/** Delete every file of the model: stop the download, let go of the model, close the document, remove the folder. */
+/** Deletes the model's files: stops the download, unloads the model, closes the document if idle, removes the
+ *  folder. */
 export async function remove() {
   forget();
-  try { await callDocument('prepare-delete', {}, { create: false, timeoutMs: 5000 }); } catch (e) { /* the document is gone: nothing holds a file */ }
-  await closeIfIdle();                // the picture models may still need the page
+  try { await callDocument('prepare-delete', {}, { create: false, timeoutMs: 5000 }); } catch (e) { /* no document: no file is held open */ }
+  await closeIfIdle();                // the picture models may still use the page
   const removed = await removeAll();
   forget();
   return { ok: true, removed };

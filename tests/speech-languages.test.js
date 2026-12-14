@@ -1,6 +1,8 @@
-// The "Swearing and cursing" rules in the 16 languages other than English: the word lists have a block for every language (tools/speech-languages.mjs writes them, stored as b64:),
-// and tests/fixtures/speech-samples.json holds sentences, also stored as b64:, that each rule must flag (by the words alone, or by handing them to the model) and sentences it must spare.
-// The release gate: every language is there, the samples behave against the real rules, and no language's entries flag a sentence that another language (or English) spares.
+// Checks the "Swearing and cursing" rules in the 16 languages other than English. The word lists have a block per language
+// (written by tools/speech-languages.mjs, entries stored as b64:), and tests/fixtures/speech-samples.json holds sentences,
+// also stored as b64:, that each rule must flag (by the words alone or by handing them to the model) or must spare.
+// Release gate: every language is present, the samples behave against the real rules, and no language's entries flag a
+// sentence that another language (or English) spares.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

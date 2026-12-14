@@ -3,18 +3,16 @@ version: 1
 language: en
 note: Draft starter pack from the project; the questions, word lists and lexicon weights are drafts that the rule author should correct, and the weights are placeholder tiers (0.95, 0.75, 0.50, 0.15) to be calibrated later on a labelled set.
 
-# DEFAULT SENSITIVITY POLICY. For rules whose cue words also occur in reverent or educational speech
-# (the Lord's name, oaths, blasphemy, renunciation, curses, calumny, and the rules on belief, the Church and the occult)
-# the default "flag at" is above the 0.75 tier: from word lists alone only the unambiguous 0.95-tier cues flag, and the 0.75 tier waits for the
-# on-device AI or for you to move the slider down. Wrongly hiding a sermon costs more than missing a cue.
+# Default sensitivity. For rules whose cue words also occur in reverent or educational speech (the Lord's name, oaths,
+# blasphemy, renunciation, curses, calumny, and the rules on belief, the Church and the occult), the default "flag at"
+# is above the 0.75 tier. From word lists alone only the unambiguous 0.95-tier cues flag; the 0.75 tier waits for the
+# on-device model or for the user to move the slider down. Wrongly hiding a sermon costs more than missing a cue.
 
-# Thirty-one of the forty text rules are traced to verbatim passages of the Curé d'Ars, quoted with their sources on the
-# rules page of the project site (rules.md in the repository). The other nine (naturalism, indifferentism, islam, judaism,
-# eastern_religions, sects, freemasonry, anti_catholic, occult) are the choice of the rule author, 2026-11-26: their source line
-# says so, and rules.md names the Church text each one follows.
-# Every rule is enabled by default (the owner's decision of 2026-12-14: the first version is for his own use, has to block things, and
-# he judges the false alarms from the Activity list). Twenty-two of them used to ship disabled as broad or over-flagging (see "Notes on
-# defaults" on the rules page): expect more false alarms from those, and switch one off on its page when it is too much.
+# 31 of the 49 text rules are traced to verbatim passages of the Cure d'Ars, quoted with their sources on the rules page
+# of the project site (rules.md in the repository). The other 18 are chosen by the project: their `source:` line says
+# so or names the Church texts they rest on, and rules.md gives the details.
+# Every rule is enabled by default. Some are broad and can flag harmless videos (see "Notes on defaults" in rules.md);
+# a rule can be switched off on its own page.
 
 # ---------------------------------------------------------------
 # The tongue: the six categories of the second Commandment
@@ -172,7 +170,7 @@ rule mockery_of_faith
   action: feed-card=dim, watch-meta=label, subtitles=skip-segment
   enabled: true
 
-# The rule author's choice, 2026-11-26 (no sermon is quoted for it; see rules.md). It looks at lists, recommended videos and the video page.
+# Chosen by the project; no sermon is quoted for it (see rules.md). Applies to lists, recommended videos, video page.
 rule anti_catholic
   title: Anti-Catholicism
   name: Attacks on the Catholic Church
@@ -592,7 +590,7 @@ rule divination
   action: feed-card=blank, watch-meta=label
   enabled: true
 
-# The rule author's choice, 2026-11-26 (no sermon is quoted for it; see rules.md). It looks at lists, recommended videos and the video page.
+# Chosen by the project; no sermon is quoted for it (see rules.md). Applies to lists, recommended videos, video page.
 rule occult
   title: Witchcraft, magic and the occult
   name: Occult and New Age
@@ -616,11 +614,11 @@ rule occult
   enabled: true
 
 # ---------------------------------------------------------------
-# Unbelief and other religions (group "belief", the first group of the settings page).
-# Atheism keeps its sermon (Sur la religion) and protestantism rests on one aside of the Curé (Sur la colère); the other rules
-# are the choice of the rule author, 2026-11-26, and rules.md names the Church text each one follows. Every rule here looks at
-# lists, recommended videos and the video page; atheism also at comments and subtitles. No word list names a person, and none
-# uses a derogatory name for a religion or a group.
+# Unbelief and other religions (group "belief").
+# Atheism rests on a sermon (Sur la religion) and protestantism on one aside of the Cure d'Ars (Sur la colère).
+# The other rules are chosen by the project; rules.md names the Church text each one follows.
+# Every rule here applies to lists, recommended videos and the video page; atheism also to comments and subtitles.
+# No word list names a person or uses a derogatory name for a religion or a group.
 # ---------------------------------------------------------------
 
 rule denial_of_god
@@ -822,14 +820,17 @@ rule freemasonry
   enabled: true
 
 # ---------------------------------------------------------------
-# Anti-Catholicism, part two (group "anticatholic"; 2026-11-26). Freemasonry moved here from "belief": an ideology and a society, not a religion.
-# The ideologies and errors that the Church condemned by name (Freemasonry, Communism and socialism, Modernism, Spiritism) are on by default. Each flags what
-# PRESENTS, TEACHES, PROMOTES or DEFENDS the thing and spares what warns against it from the Catholic side (a talk, an encyclical, a refutation, a history of the
-# persecution); canon 1399 forbids books that defend errors condemned by the Holy See and books that present the Masonic sects as useful and harmless, not books against them.
-# The books of the Index of Forbidden Books come "by category". The categories are the rule author's own: the Index is alphabetical and has none. A book rule flags a
-# video ABOUT those authors or their works (an analysis, a summary, a reading, an adaptation, a biography, a debate), whatever it says of them: "videos discussing
-# these kinds of banned book authors", the rule author, 2026-11-26. The categories that attack the faith directly are on; the broad literary and philosophical
-# ones (philosophers, historians, novelists) ship off. Every name and title in their word lists is in docs/en/holy-office/forbidden.md (tests/index-names.test.js).
+# Anti-Catholicism (group "anticatholic"). Freemasonry belongs here as an ideology and a society, not a religion.
+# The ideologies and errors that the Church condemned by name (Freemasonry, Communism and socialism, Modernism,
+# Spiritism) are on by default. Each flags content that presents, teaches, promotes or defends the thing, and spares
+# content that warns against it from the Catholic side (a talk, an encyclical, a refutation, a history of the
+# persecution). Canon 1399 forbids books that defend errors condemned by the Holy See and books that present the
+# Masonic sects as useful and harmless, not books against them.
+# The books of the Index of Forbidden Books are grouped by category. The categories are the project's own; the Index
+# itself is alphabetical. A book rule flags a video about those authors or their works (an analysis, a summary, a
+# reading, an adaptation, a biography, a debate), whatever it says of them.
+# Every name and title in the book word lists comes from docs/en/holy-office/forbidden.md, a file outside this
+# repository; tests/index-names.test.js checks them against it when the file is available (see INDEX_SOURCE there).
 # ---------------------------------------------------------------
 
 rule communism

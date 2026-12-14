@@ -1,8 +1,11 @@
-// What happens to the Firefox add-on once Mozilla has signed it (tools/sign-firefox.sh): the signed file goes to downloads/, Firefox is told about it in
-// downloads/firefox-updates.json (the file that update_url in the manifest names: this is how an add-on that is not in the store updates itself), and the
-// install page learns of it: _data/release.json and downloads/latest.json get a "firefox" entry, which the page shows only when it is there.
+// Publishes the Firefox add-on after Mozilla has signed it (tools/sign-firefox.sh):
+//  - copies the signed file to downloads/;
+//  - lists it in downloads/firefox-updates.json, the file the manifest's update_url names (how an add-on outside
+//    the store updates itself);
+//  - adds a "firefox" entry to _data/release.json and downloads/latest.json, which the install page shows when
+//    it is present.
 //
-//   node tools/firefox-release.mjs dist/signed/<the file that web-ext sign wrote>.xpi
+//   node tools/firefox-release.mjs dist/signed/<file written by web-ext sign>.xpi
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -15,7 +18,7 @@ export const xpiName = (version) => `vianney-content-blocker-${version}-firefox.
 const sha256 = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
 const byVersion = (a, b) => { const x = a.split('.').map(Number); const y = b.split('.').map(Number); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; };
 
-/** Every signed file in a folder, the oldest version first. */
+/** Lists the signed files in a folder, oldest version first. */
 export function signedFiles(dir) {
   if (!existsSync(dir)) return [];
   return readdirSync(dir).map((f) => ({ f, m: XPI.exec(f) })).filter((x) => x.m).map(({ f, m }) => {
@@ -24,7 +27,7 @@ export function signedFiles(dir) {
   }).sort((a, b) => byVersion(a.version, b.version));
 }
 
-/** The newest signed file, as the install page needs it; null when there is none. */
+/** Returns the newest signed file in the form the install page needs, or null when there is none. */
 export function firefoxEntry(dir) {
   const all = signedFiles(dir);
   const last = all[all.length - 1];
@@ -32,8 +35,8 @@ export function firefoxEntry(dir) {
 }
 
 /**
- * The file that Firefox reads to update the add-on: every signed version (Firefox takes the highest one above the installed version that it is compatible with).
- * The hash lets Firefox check the file it downloads; the link is https as well.
+ * Builds the update manifest Firefox reads: one entry per signed version (Firefox picks the highest compatible one
+ * above the installed version). The hash lets Firefox verify the download; the link is https.
  */
 export function updatesJson(entries) {
   return {
@@ -46,7 +49,7 @@ export function updatesJson(entries) {
 }
 
 /**
- * Put a signed file on the site (in `base`, the repository by default). Returns what was written.
+ * Puts a signed file on the site (under `base`, the repository by default) and returns what was written.
  * @param {string} signed the .xpi that Mozilla signed
  * @param {{base?: string, version?: string}} [o]
  */

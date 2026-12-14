@@ -5,8 +5,9 @@ import { parseLexicon } from '../extension/src/core/lexicon.js';
 import { Engine } from '../extension/src/core/engine.js';
 import { VETO_BELOW } from '../extension/src/core/sensitivity.js';
 
-// A rule that flags Freemasonry shown as good and must spare what warns against it: the words are the same on both sides, so a strong word-list hit is
-// shown to the model too (`confirm: model`), and a clear "no" overrules it. Without a model the word list decides alone.
+// A rule that flags Freemasonry presented as good must spare titles that warn against it. Both kinds of title use the
+// same words, so with `confirm: model` a strong word-list hit is also shown to the model, and a clear "no" overrules it.
+// Without a model the word list decides alone.
 const RULES = `
 rule masons
   name: Freemasonry

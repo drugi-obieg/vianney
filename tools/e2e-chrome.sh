@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Start a throwaway headless Chrome for tools/e2e.py (port 9333, empty profile, extension debugging on).
+# Starts a disposable headless Chrome for tools/e2e.py (port 9333, empty profile, extension debugging on).
 # Usage: tools/e2e-chrome.sh [profile-dir]
-# The sound itself stays off: --mute-audio is always passed. The browser asks for English (--accept-lang), so that the extension's "automatic" language is English on any computer.
+# --mute-audio is always passed. --accept-lang sets the browser language to English, so the extension's "automatic"
+# language is English on any computer.
 set -euo pipefail
 PORT=9333
 PROFILE="${1:-${TMPDIR:-/tmp}/vianney-e2e-profile}"

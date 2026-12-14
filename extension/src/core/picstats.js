@@ -1,14 +1,19 @@
-// What each picture model did, kept for months so that the owner can compare them (the Activity page shows it).
+// Statistics on what each picture model did, kept for months and shown on the Activity page.
 //
-// For every model and category (`<model id>|<category>`) the service worker keeps:
-//  - `checked`: how many pictures were shown to the model (a picture counts once per model: the answer is remembered for 30 days, and shown again after that);
-//  - `hist`: how many of them got a score in each of 20 equal steps from 0 to 1 (step i holds scores from i/20 up to, not including, (i+1)/20; the last one holds 1);
-//    from this, "how many would be flagged at level L" can be worked out for any L later, so moving the sensitivity does not make the history useless;
-//  - `wrong`: the pictures that the owner marked as a false alarm (video id -> the score it got), at most MARKED_MAX of them, the oldest dropped first;
-//  - `ms`: how long the pictures took (count, total, slowest), in milliseconds, so that the speed of a model on this computer is known.
-// The owner does not look at what was flagged: a marked "wrong" is a thumbnail that was blacked out although it should not have been. Pictures that a model missed
-// cannot be marked (they are shown and nothing is logged), so a miss rate is not kept: only a false-alarm count and the share of flagged pictures can be read from here.
-// Pure functions, no extension API; tested in tests/picstats.test.js.
+// For every model and category (key `<model id>|<category>`) the service worker keeps:
+// - `checked`: how many pictures the model scored. A picture counts once per model: its answer is cached for 30 days
+//   and counted again after that.
+// - `hist`: how many pictures got a score in each of 20 equal steps from 0 to 1. Step i holds scores from i/20 up to,
+//   not including, (i+1)/20; the last step also holds 1. The count flagged at any level L can be derived later, so
+//   changing the sensitivity keeps the history useful.
+// - `wrong`: pictures the user marked as a false alarm (video id -> score), at most MARKED_MAX, the oldest dropped
+//   first.
+// - `ms`: time per picture in milliseconds (count, total, slowest), which gives the speed of a model on this
+//   computer.
+// A "wrong" mark means a thumbnail was blacked out although it should not have been. Pictures a model missed are
+// shown and not logged, so no miss rate exists: only the false-alarm count and the share of flagged pictures can be
+// read from here.
+// Pure functions without extension API; tested in tests/picstats.test.js.
 
 export const STEPS = 20;
 export const MARKED_MAX = 500;
@@ -21,7 +26,7 @@ export function emptyStats(now = Date.now()) {
 
 export const stepOf = (p) => Math.min(STEPS - 1, Math.max(0, Math.floor(p * STEPS + 1e-9)));
 
-/** The stats after one more picture got the score `p` (and took `ms` milliseconds). */
+/** Returns the stats after one more picture got the score `p` and took `ms` milliseconds. */
 export function record(stats, p, ms, now = Date.now()) {
   const s = stats && Array.isArray(stats.hist) && stats.hist.length === STEPS ? stats : emptyStats(now);
   const hist = s.hist.slice();
@@ -31,7 +36,10 @@ export function record(stats, p, ms, now = Date.now()) {
   return { ...s, checked: s.checked + 1, hist, ms: took === null ? m : { n: m.n + 1, total: m.total + took, max: Math.max(m.max, took) } };
 }
 
-/** How many of the pictures got a score of at least `level`. A step counts when it lies wholly at or above the level (so the number is exact for levels at a step edge: 0.5, 0.6, ...). */
+/**
+ * Counts the pictures with a score of at least `level`. A step counts when it lies wholly at or above the level, so
+ * the result is exact for levels on a step edge (0.5, 0.6, ...).
+ */
 export function countAtLeast(stats, level) {
   if (!stats) return 0;
   let n = 0;
@@ -39,12 +47,12 @@ export function countAtLeast(stats, level) {
   return n;
 }
 
-/** Mark a picture as a false alarm (or take the mark away). Returns new stats. */
+/** Marks a picture as a false alarm, or removes the mark when `wrong` is false. Returns new stats. */
 export function mark(stats, id, p, wrong = true, now = Date.now()) {
   const s = stats || emptyStats(now);
   const marked = { ...s.wrong };
   if (wrong) {
-    delete marked[id];                                    // a repeated mark moves it to the end
+    delete marked[id];                                    // a repeated mark moves the entry to the end
     marked[id] = Math.round(p * 1000) / 1000;
     const ids = Object.keys(marked);
     for (const old of ids.slice(0, Math.max(0, ids.length - MARKED_MAX))) delete marked[old];
@@ -54,7 +62,7 @@ export function mark(stats, id, p, wrong = true, now = Date.now()) {
   return { ...s, wrong: marked };
 }
 
-/** The numbers the Activity page prints for one model and category, at the flag level `level` that the rule has now. */
+/** Numbers the Activity page prints for one model and category, at the rule's current flag level `level`. */
 export function summarize(stats, level) {
   if (!stats) return { since: null, checked: 0, flagged: 0, wrong: 0, flaggedShare: null, wrongShare: null, msAverage: null, msMax: null };
   const flagged = countAtLeast(stats, level);
@@ -66,7 +74,9 @@ export function summarize(stats, level) {
     flagged,
     wrong,
     flaggedShare: stats.checked ? flagged / stats.checked : null,
-    wrongShare: flagged ? Math.min(1, wrong / flagged) : null,    // of what was flagged, how much was marked wrong (marks on pictures flagged at an older level may exceed it: capped)
+    // Share of flagged pictures marked wrong. Capped at 1 because marks on pictures flagged at an earlier level can
+    // exceed the count.
+    wrongShare: flagged ? Math.min(1, wrong / flagged) : null,
     msAverage: ms.n ? Math.round(ms.total / ms.n) : null,
     msMax: ms.n ? ms.max : null,
   };

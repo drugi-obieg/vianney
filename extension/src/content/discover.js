@@ -1,23 +1,22 @@
 import { isMusic } from '../core/musicmark.js';
-// Find video cards on a YouTube page without depending on YouTube's element names.
+// Finds the video cards on a YouTube page without depending on YouTube's element names (plan.md section 3.6).
 //
-// Method (prototyped and measured in plan.md section 3.6):
-//   1. every link whose href holds /watch?v=<id> or /shorts/<id> yields a video id;
-//   2. the card of an id is the largest ancestor that still contains links to that id only;
-//   3. a candidate counts as a card only if it is one of several repeated siblings and has a
-//      plausible size (so links in a description or a page-level wrapper are never hidden).
-// The small exclusion list below only keeps out places that are known to hold stray links.
+// - Every link whose href holds /watch?v=<id> or /shorts/<id> yields a video id.
+// - The card of a link is the largest ancestor that contains links to that id only.
+// - A candidate is a card only if it is one of several repeated siblings and has a plausible size, so links in a
+//   description or in a page-level wrapper are never hidden.
+// - A short exclusion list keeps out places that hold stray links.
 
 const ID_RE = /(?:[?&]v=|\/shorts\/)([\w-]{11})(?![\w-])/;
 const LINKS = 'a[href*="/watch?v="], a[href*="/shorts/"]';
 const EXCLUDE = '#comments, ytd-comments, ytd-masthead, [data-vianney-ui]';
-// The player holds links to the first recommendations of the list next to it: its Next button, and the grid of stills of its end screen and of
-// full screen. Counted together with the list's own links they spread a video over the whole page, which then is no card (and the first
-// recommendations were never filtered). A button is no card at all, the stills are cards of their own (and only when they are drawn).
+// The player contains links to the first recommendations of the list next to it: the Next and Previous buttons, and the
+// grid of stills on the end screen and in full screen. Counted with the list's own links, they spread one video over
+// the whole page, so no element qualifies as its card. The buttons are skipped; the stills are cards of their own.
 const PLAYER = '#movie_player, .html5-video-player';
 const CONTROLS = '.ytp-next-button, .ytp-prev-button';
 
-/** True for what is inside the video player (its end screen holds cards of its own: nothing else of the page, such as the break card, goes there). */
+/** True when the element is inside the video player. The end screen of the player holds cards of its own. */
 export const inPlayer = (el) => !!el.closest(PLAYER);
 const CHANNEL_LINKS = 'a[href^="/@"], a[href*="/channel/"], a[href^="/c/"], a[href^="/user/"]';
 
@@ -34,9 +33,9 @@ function idsIn(el, memo) {
   return ids;
 }
 
-// The card of ONE link: the largest ancestor of it that holds links to this video only. Each link finds its own card (the thumbnail and the title of a card climb to the same
-// element), so that a video that appears in two places of the page is two cards. It used to be one group of all its links, whose common ancestor was most of the page, and
-// then neither place was a card: the first results of a search for music, which also stand in a Mix further down, were never looked at (found 2026-11-26, by the music option).
+// The card of one link: the largest ancestor of it that holds links to this video only.
+// Each link finds its own card (the thumbnail and the title of a card climb to the same element), so a video that
+// appears in two places on the page yields two cards.
 function cardElementOf(anchor, id, memo) {
   let el = anchor;
   while (el.parentElement && el.parentElement !== document.body && el.parentElement !== document.documentElement) {
@@ -83,12 +82,13 @@ export function findCards(root = document) {
   return cards;
 }
 
-// Where the recommendations of a video page are: the list next to (or, in a narrow window, under) the video, and the cards that the player
-// shows when the video ends. A playlist you play from sits in the same column but is yours, not a recommendation.
-const RELATED = '#related, ytd-watch-next-secondary-results-renderer, ytm-item-section-renderer[section-identifier="related-items"], .ytp-endscreen-content, .ytp-ce-element, .ytp-fullscreen-grid';   // the mobile site marks the list itself
+// Where the recommendations of a video page are: the list next to the video (under it in a narrow window) and the
+// cards the player shows when the video ends. A playlist that is being played is in the same column but is not a
+// recommendation.
+const RELATED = '#related, ytd-watch-next-secondary-results-renderer, ytm-item-section-renderer[section-identifier="related-items"], .ytp-endscreen-content, .ytp-ce-element, .ytp-fullscreen-grid';   // includes the mobile site's list
 const PLAYLIST = 'ytd-playlist-panel-renderer';
 
-/** "related" for a card that YouTube recommends on a video page, "feed-card" for every other card (lists, search results, channel pages). */
+/** Returns "related" for a card YouTube recommends on a video page, "feed-card" for every other card. */
 export function cardSurface(el) {
   if (location.pathname !== '/watch') return 'feed-card';
   if (el.closest(PLAYLIST)) return 'feed-card';
@@ -102,10 +102,10 @@ function cleanLabel(label) {
   return label.replace(/\s+/g, ' ').replace(TAIL_DURATION, '').trim();
 }
 
-// The first line of small print of a card on the mobile site: the channel's name, then the views and the age, each in a span of this class.
+// First line of small print of a card on the mobile site: channel name, views and age, each in a span of this class.
 const BYLINE_NAME = '.ytmBadgeAndBylineRendererItemByline > span, .ytmBadgeAndBylineRendererItemByline';
 
-/** The handle (@name) and the id (UC...) that a link to a channel holds, so that the lists can match a channel when its name is written another way. */
+/** Returns the handle (@name) and the id (UC...) of a channel link, so the lists can match a channel by either. */
 function channelIdentity(a) {
   const href = a.getAttribute('href') || '';
   const h = href.match(/^\/(@[^/?#]+)/);
@@ -116,16 +116,16 @@ function channelIdentity(a) {
 }
 
 /**
- * The title in the label of a Short's card ("Title, 471,880 views - play Short"; the words after the title are the language of the page): the part before the
- * last comma that is followed by a number and a dash. Empty when the label has no such tail, so that no other text is taken for a title.
+ * Extracts the title from the label of a Short's card ("Title, 471,880 views - play Short").
+ * Returns the part before the comma that is followed by a number and a dash, or '' when the label has no such tail.
+ * The words after the title are in the page's language, so only the shape of the tail is matched.
  */
 export function titleOfLabel(label) {
   const m = (label || '').replace(/\s+/g, ' ').trim().match(/^(.*?),\s*[\d.,\u00a0\s]+\S*[^,]*?\s[\u2013\u2014-]\s.*$/);
   return m ? m[1].trim() : '';
 }
 
-/** Title and channel of a card, from attributes and text. Empty strings when not found. */
-/** What the card shows of YouTube's own music marks (core/musicmark.js says what they are): the thumbnail badges, and the small icons beside the channel name. */
+/** Collects YouTube's own music marks from a card (see core/musicmark.js): thumbnail badges and channel-name icons. */
 export function musicSignals(el) {
   const badges = [...el.querySelectorAll('badge-shape')].map((b) => ({ text: b.textContent || '', hasIcon: !!b.querySelector('svg') }));
   const icons = [...el.querySelectorAll('badge-shape[role="img"], .ytContentMetadataViewModelIcon')];
@@ -136,6 +136,7 @@ export function musicSignals(el) {
   };
 }
 
+/** Returns the title and channel of a card, read from attributes and text. Fields are empty strings when not found. */
 export function extractMeta(card) {
   const el = card.el;
   let title = '';
@@ -144,7 +145,7 @@ export function extractMeta(card) {
     if (t.length > title.length) title = t;
   }
   if (!title) {
-    // h4: the mobile site's compact cards (m.youtube.com, a channel's page). A heading with no text but a label is a Short's: see titleOfLabel.
+    // h4: compact cards of the mobile site. A heading with a label but no text belongs to a Short (see titleOfLabel).
     const heading = el.querySelector('#video-title, h3, h4, [id*="title"]');
     if (heading) title = (heading.getAttribute('title') || heading.textContent || '').replace(/\s+/g, ' ').trim() || titleOfLabel(heading.getAttribute('aria-label'));
   }
@@ -166,8 +167,8 @@ export function extractMeta(card) {
     }
   }
   if (!channel) {
-    // The mobile site (m.youtube.com): the link of a card to its channel is the round picture, with no text. Its handle or id is read from the link all the same,
-    // and the name stands in the line of small print under the title, first of "name • 17,073 views • 4 days ago".
+    // Mobile site: the channel link of a card is a round picture without text. The handle or id is read from the link,
+    // the name from the line of small print under the title ("name • 17,073 views • 4 days ago").
     const link = el.querySelector(CHANNEL_LINKS);
     const byline = el.querySelector(BYLINE_NAME);
     const name = byline ? (byline.textContent || '').replace(/\s+/g, ' ').trim() : '';

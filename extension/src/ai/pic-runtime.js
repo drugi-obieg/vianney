@@ -1,22 +1,25 @@
-// A picture model running in the offscreen document (or the background page in Firefox): loaded once from the files in OPFS, then shown one picture at a time,
-// let go of when it is idle. The same runtime as Kev-0.6B (Transformers.js with ONNX Runtime, vendored), through the shared setup of tf-env.js.
+// Runs a picture model in the offscreen document (or the background page in Firefox). The model is loaded once from
+// the files in OPFS, scores one picture at a time and is unloaded when idle. It uses the same runtime as Kev-0.6B
+// (vendored Transformers.js with ONNX Runtime), configured by tf-env.js.
 //
-// How a picture is looked at
-//  1. the JPEG of the thumbnail is decoded (createImageBitmap) and drawn on a square canvas of the model's input size: the whole picture is squeezed to the square,
-//     as the model's own preprocessor config says (`size: {height, width}` with no crop), with the browser's smooth scaling instead of PIL's bilinear one;
-//  2. the bytes become Float32 numbers `(byte / 255 - mean) / std` in the order channel, row, column (core/picmodels.js `toTensorData`);
-//  3. the graph answers one number for each label; logits become probabilities with a softmax (a graph that ends in one gives probabilities already);
-//  4. the answer is the sum of the probabilities of the labels of the asked category (`nsfw`, `gore`).
-// Nothing is kept of the picture.
+// Scoring one picture:
+//  1. The thumbnail JPEG is decoded (createImageBitmap) and drawn on a square canvas of the model's input size. The
+//     whole picture is squeezed into the square (no crop), as the model's preprocessor config specifies.
+//  2. The bytes become Float32 values `(byte / 255 - mean) / std`, ordered channel, row, column (`toTensorData` in
+//     core/picmodels.js).
+//  3. The graph returns one number per label. Logits become probabilities with a softmax; a graph that already ends
+//     in a softmax returns probabilities.
+//  4. The result is the sum of the probabilities of the labels of the asked category (`nsfw`, `gore`).
+// The picture is not stored.
 import { picModel, filesFor, setOf, probabilities, categoryScore, toTensorData, offers } from '../core/picmodels.js';
 import { completeSet, openFile } from './pic-store.js';
 import { probeGpu } from './kev-gpu.js';
 import { configureRuntime, provideFiles } from './tf-env.js';
 import { KEV } from './kev-manifest.js';
 
-const ASK_TIMEOUT_MS = 60000;      // CHOICE: a picture that takes longer than this means the GPU or the runtime is stuck
+const ASK_TIMEOUT_MS = 60000;      // chosen, not measured: a picture that takes longer means the GPU or the runtime is stuck
 
-/** The picture as a square of RGBA bytes. Exported for the tests of the browser. */
+/** Draws the picture on a square canvas and returns its RGBA bytes. Exported for the browser tests. */
 export async function pixelsOf(blob, size) {
   const bitmap = await createImageBitmap(blob);
   try {
@@ -45,13 +48,13 @@ export class PicRuntime {
     this.onIdle = onIdle;
     this.onState = onState;
     this.state = 'idle';                 // idle | loading | ready | error
-    this.model = null;                   // the id of the model that is loaded (or being loaded)
+    this.model = null;                   // id of the loaded (or loading) model
     this.device = null;
     this.set = null;
     this.error = null;
     this.loadedMs = null;
     this.asked = 0;
-    this.lastMs = null;                  // how long the last picture took (preparing it and the graph)
+    this.lastMs = null;                  // duration of the last picture (preparation and graph)
     this._loading = null;
     this._queue = Promise.resolve();
     this._timer = null;
@@ -72,11 +75,11 @@ export class PicRuntime {
     if (this.idleMs > 0 && this.state === 'ready') this._timer = setTimeout(() => { this.unload().then(() => this.onIdle()); }, this.idleMs);
   }
 
-  /** Load a model from OPFS. A load in progress of the same model is shared, a loaded model stays, another model replaces it. */
+  /** Loads a model from OPFS. A running load of the same model is shared; loading another model replaces the loaded one. */
   async load(modelId) {
     if (this.state === 'ready' && this.model === modelId) return this.snapshot();
     if (this._loading && this._loadingModel === modelId) return this._loading;
-    if (this._loading) { try { await this._loading; } catch (e) { /* the other model's problem */ } return this.load(modelId); }
+    if (this._loading) { try { await this._loading; } catch (e) { /* the failure belongs to the other model */ } return this.load(modelId); }
     if (this.state === 'ready') await this._drop();
     this._loadingModel = modelId;
     this._loading = this._load(modelId).finally(() => { this._loading = null; this._loadingModel = null; });
@@ -111,7 +114,7 @@ export class PicRuntime {
       const gpuDevice = device === 'webgpu' && env.backends.onnx.webgpu ? env.backends.onnx.webgpu.device : null;
       if (gpuDevice && gpuDevice.lost) gpuDevice.lost.then((info) => { if (this._parts && this._parts.loaded === loaded) this._broken(`the graphics device was lost (${info && info.reason}: ${info && info.message})`); });
       this._set({ device, set: stored.set });
-      // the first picture pays for compiling the shaders: pay it now with a grey one
+      // the first picture compiles the shaders, so run a gray one now
       await this._run(model, new Uint8ClampedArray(model.input.size * model.input.size * 4).fill(128));
       this.loadedMs = Math.round(performance.now() - t0);
       this._set({ state: 'ready' });
@@ -125,7 +128,7 @@ export class PicRuntime {
     }
   }
 
-  /** The probabilities of all labels for the pixels of one picture. */
+  /** Returns the probabilities of all labels for the pixels of one picture. */
   async _run(model, rgba) {
     const { Tensor, loaded } = this._parts;
     const t0 = performance.now();
@@ -143,8 +146,8 @@ export class PicRuntime {
   }
 
   /**
-   * Look at one picture. Pictures are looked at one at a time.
-   * @param {{model: string, category: string, image: string}} msg `image`: the bytes of the JPEG (or PNG), base64
+   * Scores one picture. Pictures are processed one at a time.
+   * @param {{model: string, category: string, image: string}} msg `image`: JPEG or PNG bytes, base64
    * @returns {Promise<{p: number|null, error?: string, scores?: object, ms?: number}>}
    */
   ask(msg) {
@@ -181,10 +184,10 @@ export class PicRuntime {
     const parts = this._parts;
     this._parts = null;
     clearTimeout(this._timer);
-    if (parts && parts.loaded && parts.loaded.dispose) { try { await parts.loaded.dispose(); } catch (e) { /* the session is gone either way */ } }
+    if (parts && parts.loaded && parts.loaded.dispose) { try { await parts.loaded.dispose(); } catch (e) { /* the session is released either way */ } }
   }
 
-  /** Let go of the model and its memory. A later picture loads it again. */
+  /** Releases the model and its memory. The next picture loads it again. */
   async unload() {
     await this._drop();
     this._set({ state: 'idle', error: null, model: null });

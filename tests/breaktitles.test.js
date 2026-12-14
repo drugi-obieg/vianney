@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { TITLES, CAPTIONS, pickTitle, pickCaption } from '../extension/src/core/breaktitles.js';
 import { formatDuration } from '../extension/src/core/breaktimer.js';
 
-// a small seeded generator, so that "random" choices can be repeated
+// Seeded pseudo-random generator for repeatable draws.
 function seeded(seed) {
   let a = seed >>> 0;
   return () => {
@@ -15,10 +15,11 @@ function seeded(seed) {
   };
 }
 
-// The longest time the sentence can hold in practice: 100 hours and 59 minutes of playback.
+// Longest watched time a title can contain: 100 hours and 59 minutes of playback.
 const LONGEST = 100 * 3600 + 59 * 60;
 
-// Words that must never appear in a title: swearing, anything of the faith or of saints (the joke is clickbait itself), and insults to the viewer.
+// Words a title or caption must not contain: swearing, religious terms (the clickbait style must not be applied to the
+// faith), and insults to the viewer.
 const BLACKLIST = ['damn', 'hell', 'crap', 'shit', 'fuck', 'ass', 'bitch', 'bastard', 'piss', 'sex', 'god', 'jesus', 'christ', 'lord', 'church', 'saint', 'saints', 'pray', 'prayer', 'bible', 'pope',
   'holy', 'heaven', 'devil', 'satan', 'vianney', 'catholic', 'stupid', 'idiot', 'lazy', 'addict', 'addicted', 'loser', 'dumb', 'fat', 'ugly', 'pathetic', 'worthless'];
 
@@ -58,15 +59,15 @@ test('titles keep only the light FORM of a video title: a word in capitals in ea
   assert.ok(TITLES.filter((t) => /\(.*\)/.test(t)).length >= 2, 'too few titles with brackets');
 });
 
-// The owner (2026-12-14): "a bit less clickbaity, so that we don't produce un-truthful statements there", and then: literally true or plain invitations, "no risk of deception in itself".
-// What cannot be true of a video that is not one: authorities, results, numbers of people, things that "happened to me", shock.
+// Titles must be literally true or plain invitations. The card only imitates a video, so these claims would be false:
+// authorities, results, numbers of people, events that happened to the speaker, shock.
 const UNTRUE = [
   /\b(doctors?|scientists?|experts?|researchers?|professors?|nasa|studies|study|science|scientific|proven|proof)\b/i,
   /\b(shocking|shocked|stunned|baffled|exposed|secret|banned|believe|unbelievable|incredible|insane|crazy|mind-?blowing|hate|hates)\b/i,
-  /\bI('ve| have| had| tried| tested| asked| left| stopped| found| did)\b/,     // nobody tried or asked or found anything
-  /\b\d+ (people|friends|experts|doctors|chairs|users|viewers)\b/i,            // nobody was asked
+  /\bI('ve| have| had| tried| tested| asked| left| stopped| found| did)\b/,     // first-person claims of past actions
+  /\b\d+ (people|friends|experts|doctors|chairs|users|viewers)\b/i,            // survey-style counts
   /\b(breaking: it's|local man|internet is)\b/i,
-  // pretences: framings that are no statement at all but a make-believe (news, twists, a finale, a rating, autoplay, buffering, a film, a sequel)
+  // make-believe framings: news, twists, a finale, a rating, autoplay, buffering, a film, a sequel
   /\b(breaking news|plot twist|spoiler|finale|cliffhanger|achievement|unlocked|rated|autoplay|buffer(s|ing)?|sequel|spin-?off|season|episode|now streaming|up next|exclusive|top secret|loading)\b/i,
 ];
 
@@ -115,7 +116,7 @@ test('pickTitle reaches every title, and the edges of the draw are safe', () => 
   assert.equal(got.size, TITLES.length);
   assert.doesNotThrow(() => pickTitle(() => 0, 100));
   assert.doesNotThrow(() => pickTitle(() => 0.9999999999, 100));
-  assert.doesNotThrow(() => pickTitle(() => 1, 100));    // outside the contract of rand, but must not give "undefined"
+  assert.doesNotThrow(() => pickTitle(() => 1, 100));    // rand returns a value outside [0, 1); the result is still a string
   assert.equal(typeof pickTitle(() => 1, 100), 'string');
 });
 

@@ -1,13 +1,14 @@
-"""Write the CC0 build of Calmet UI that the site and the extension ship: the traced letters and nothing else.
+"""Writes the CC0 build of Calmet UI that the site and the extension ship: the traced letters only.
 
-Calmet UI is traced from the scans of the 1732 print of Calmet's commentary. The font's own project also makes an EXTENDED build, which grafts
-accents, symbols and spaces from Source Serif 4 (Adobe, SIL OFL 1.1) onto the traced letters; that build is under the OFL. This script takes
-the two UNEXTENDED files of that project (CalmetUI-Regular.src.ttf, CalmetUI-Italic.src.ttf: about 100 code points, no glyph of another font)
-and only rewrites their name tables: the licence lines say CC0 1.0 Universal, the version is 0.2.
+Calmet UI is traced from scans of the 1732 print of Calmet's commentary. The font's own project also makes an "extended"
+build that adds accents, symbols and spaces from Source Serif 4 (Adobe, SIL OFL 1.1) to the traced letters; that build is
+under the OFL. This script takes the two unextended files of the project (CalmetUI-Regular.src.ttf and
+CalmetUI-Italic.src.ttf: about 100 code points, no glyph of another font) and rewrites only their name tables: the license
+lines say CC0 1.0 Universal and the version is 0.2.
 
-Run:  python3 tools/make-font-cc0.py DIR_WITH_THE_SRC_FILES      (needs fontTools: pip install fonttools)
+Run: python3 tools/make-font-cc0.py DIR_WITH_THE_SRC_FILES   (needs fontTools: pip install fonttools)
 Writes assets/fonts/CalmetUI-{Regular,Italic}.ttf and the same two files into extension/src/options/fonts/.
-A character that is not in the font (for example %, +, the middle dot, é) is set by the next font of the CSS font stack.
+Characters missing from the font (for example %, +, the middle dot, é) are set by the next font in the CSS font stack.
 """
 import os
 import shutil
@@ -27,7 +28,7 @@ VERSION = 0.2
 def build(src, out, style):
     font = TTFont(src)
     name = font['name']
-    # the traced face: no glyph from any other font may be in it
+    # the CC0 build holds the traced glyphs only; a larger count means glyphs of another font are in the file
     assert len(font.getGlyphOrder()) < 140, f'{src}: more glyphs than the traced face has'
     for rec in list(name.names):
         if rec.nameID in (0, 3, 5, 13, 14):

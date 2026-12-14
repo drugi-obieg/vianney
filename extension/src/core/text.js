@@ -1,19 +1,20 @@
-// Text normalisation and tokenisation shared by every part of the extension.
-// Pure functions only: no browser APIs, so the same code runs in Node tests.
+// Text normalization and tokenization shared by every part of the extension. Pure functions only: no browser APIs, so
+// the same code runs in Node tests.
 
 const MARKS = /[\u0300-\u036f]/g;
 
-// A word that was bleeped or left out. YouTube's auto-captions show a bleeped word as "[ __ ]" (sometimes with non-breaking spaces).
-// Captions written by people name it instead: "[expletive]", "(profanity)". [choice: the descriptors that say a swear word was SPOKEN; "[bleep]" is not one, the
-// sound is bleeped there and there is nothing to mute.]
+// Marker for a word that was bleeped or left out. YouTube's auto-captions show a bleeped word as "[ __ ]" (sometimes
+// with non-breaking spaces). Captions written by people name it instead: "[expletive]", "(profanity)". The pattern
+// accepts descriptors that say a swear word was spoken. "[bleep]" is excluded because the sound is already bleeped,
+// so no word needs muting.
 export const CENSORED = '<censored>';
 const CENSOR_MARKER = /\[[\s\u00a0]*_+[\s\u00a0]*\]|[[(][\s\u00a0]*(?:expletives?|profanit(?:y|ies)|profane language|obscenit(?:y|ies)|swearing|cursing|bad words?|strong language|explicit language)[\s\u00a0]*[\])]/i;
 
-// A token is a run of letters/digits/asterisks (asterisks keep masked words such as "f***" together),
-// optionally with inner apostrophes ("don't"), or the censor marker.
+// A token is a run of letters, digits and asterisks (asterisks keep masked words such as "f***" together), optionally
+// with inner apostrophes ("don't"), or the censor marker.
 const TOKEN_RE = new RegExp(CENSOR_MARKER.source + "|[\\p{L}\\p{N}*]+(?:['\u2018\u2019\u02bc][\\p{L}\\p{N}]+)*", 'giu');
 
-/** Normalise one word for matching: strip accents, lower-case, unify apostrophes. */
+/** Normalizes a word for matching: strips accents, lower-cases, unifies apostrophes. A censor marker gives CENSORED. */
 export function normalizeWord(word) {
   if (CENSOR_MARKER.test(word)) return CENSORED;
   return String(word)
@@ -24,19 +25,23 @@ export function normalizeWord(word) {
 }
 
 // ---------------------------------------------------------------- masked words
-// People hide the middle of a swear word with symbols: "f***", "f**k", "sh*t", "bulls***", "a**hole", "f#ck", "f@#$", "sh!t", "f--k", "f___".
-// The tokenizer resolves such a word to the word it hides ("f***ing" -> "fucking"), so that the ordinary word lists catch it and no list has to
-// spell out every masking. A masked word that fits none of the words below stays as it was, so "well-known", "R&B" or "wow!" are not touched.
+// People hide the middle of a swear word with symbols: "f***", "f**k", "sh*t", "bulls***", "a**hole", "f#ck", "f@#$",
+// "sh!t", "f--k", "f___". The tokenizer resolves such a word to the word it hides ("f***ing" -> "fucking"), so the
+// ordinary word lists catch it and no list has to spell out every masking. A masked word that fits none of the words
+// below stays as written, so "well-known", "R&B" or "wow!" are not touched.
 //
-// What counts as a masking [choice, tested in tests/text-lexicon.test.js]:
-//   - the first letters are real, a run of symbols follows, and the symbols hide exactly as many letters as the run is long (the way censor.js writes them);
-//     a run at the very end may be up to 3 symbols too long (people write "f*****" for "fucking");
-//   - letters after the symbols are the end of the word or a suffix ("f***ing", "motherf***er", "a**hole");
-//   - * # @ $ % & ^ ~ and _ may stand anywhere in the word; ! . and - only inside a word, with a letter after them ("sh!t", "f--k"), so the full stop
-//     of a sentence or an exclamation mark is never taken for a letter;
-//   - when several words fit ("d***": damn, dick) the first of the list wins; the list runs from the heaviest word down, because a filter errs to the safe side,
-//     and the word list still decides with its own weight (damn and dick are 0.50, below the default threshold).
-// A word of symbols only ("@#$%", "$#!") is a bleep, like "[ __ ]", when it has 3 to 8 symbols, at least two kinds, and one of @ # $ % &.
+// What counts as a masking (chosen, not measured; tests/text-lexicon.test.js pins it):
+// - The first letters are real, a run of symbols follows, and the symbols hide exactly as many letters as the run is
+//   long (as censor.js writes them). A run at the very end may be up to 3 symbols too long (people write "f*****" for
+//   "fucking").
+// - Letters after the symbols are the end of the word or a suffix ("f***ing", "motherf***er", "a**hole").
+// - * # @ $ % & ^ ~ and _ may stand anywhere in the word. ! . and - count only inside a word, with a letter after
+//   them ("sh!t", "f--k"), so the full stop of a sentence or an exclamation mark is never taken for a letter.
+// - When several words fit ("d***": damn, dick) the first in MASKABLE wins. The list runs from the heaviest word
+//   down, so a filter errs to the safe side, and the word list still decides with its own weight (damn and dick are
+//   0.50, below the default threshold).
+// A word of symbols only ("@#$%", "$#!") is a bleep, like "[ __ ]", when it has 3 to 8 symbols, at least two kinds,
+// and one of @ # $ % &.
 const MASK_CHARS = '*#@$%&^~_!.\\-';
 const MASKED_RE = /(?<![\p{L}\p{N}])\p{L}*(?:[*#@$%&^~_]|[!.\-]+(?=\p{L}))[\p{L}*#@$%&^~_!.\-]*/gu;
 const IS_MASK = new Set([...MASK_CHARS.replace('\\-', '-')]);
@@ -49,7 +54,7 @@ function stripMarks(word) {
   return String(word).normalize('NFKD').replace(MARKS, '').toLowerCase();
 }
 
-/** "sh*t" -> [{lit:'sh'},{n:1},{lit:'t'}] */
+/** Splits a word into letter runs and counts of mask symbols: "sh*t" -> [{lit:'sh'},{n:1},{lit:'t'}] */
 function segments(word) {
   const segs = [];
   for (const ch of word) {
@@ -61,9 +66,10 @@ function segments(word) {
 }
 
 /**
- * The word `stem` hides behind these segments (stem plus a suffix), or null.
- * mode 0: every letter run lies wholly inside the stem or wholly after it; mode 1: a letter run may start inside the stem and go on as the suffix ("f*cking");
- * mode 2: as 1, and a symbol run at the very end may be up to 3 symbols too long ("f*****").
+ * Returns the word `stem` hides behind these segments (stem plus a suffix), or null.
+ * - mode 0: every letter run lies wholly inside the stem or wholly after it.
+ * - mode 1: a letter run may start inside the stem and continue as the suffix ("f*cking").
+ * - mode 2: as mode 1, and a symbol run at the very end may be up to 3 symbols too long ("f*****").
  */
 function fitWord(segs, stem, mode) {
   let i = 0;
@@ -71,12 +77,13 @@ function fitWord(segs, stem, mode) {
   for (let k = 0; k < segs.length; k++) {
     const sg = segs[k];
     if (sg.lit !== undefined) {
-      if (i >= stem.length) extra += sg.lit;                       // after the end of the stem: a suffix ("ing", "er", "s")
+      if (i >= stem.length) extra += sg.lit;                       // after the stem: a suffix ("ing", "er", "s")
       else if (stem.startsWith(sg.lit, i)) i += sg.lit.length;     // inside the stem: the letters must be its own
       else if (mode >= 1 && sg.lit.startsWith(stem.slice(i))) { extra += sg.lit.slice(stem.length - i); i = stem.length; }
       else return null;
     } else {
-      if (k === 0 || i >= stem.length) return null;               // the word starts with a real letter, and a symbol after the end hides nothing
+      // A word starts with a real letter, and a symbol after the end of the stem hides no letter.
+      if (k === 0 || i >= stem.length) return null;
       if (i + sg.n <= stem.length) i += sg.n;
       else if (mode >= 2 && k === segs.length - 1 && i + sg.n <= stem.length + 3) i = stem.length;
       else return null;
@@ -85,7 +92,7 @@ function fitWord(segs, stem, mode) {
   return i === stem.length ? stem + extra : null;
 }
 
-/** What a masked word hides: the word, CENSORED for a bleep made of symbols, or null when it hides nothing we know. */
+/** Returns the word a masked token hides, CENSORED for a bleep made of symbols, or null when it hides no known word. */
 export function unmask(candidate) {
   const letters = /\p{L}/u.test(candidate);
   const word = stripMarks(candidate).replace(letters ? /[!.\-]+$/ : /[.\-]+$/, '');
@@ -96,7 +103,7 @@ export function unmask(candidate) {
   }
   const segs = segments(word);
   if (segs.length < 2 || segs[0].lit === undefined) return null;
-  for (const mode of [0, 1, 2]) {                                  // a closer fit anywhere in the list beats a looser one
+  for (const mode of [0, 1, 2]) {                                  // a closer fit anywhere beats a looser one
     for (const stem of MASKABLE) {
       const hit = fitWord(segs, stem, mode);
       if (hit) return hit;
@@ -118,8 +125,8 @@ function findMasked(src) {
 }
 
 /**
- * Split text into tokens. Each token keeps its original character offsets (s, e) so that
- * callers can mask or highlight words in the original string. A masked swear word is one token whose `t` is the word it hides.
+ * Splits text into tokens. Each token keeps its original character offsets (s, e) so that callers can mask or
+ * highlight words in the original string. A masked swear word is one token whose `t` is the word it hides.
  * @returns {{raw:string,t:string,s:number,e:number}[]}
  */
 export function tokenize(text) {
@@ -145,12 +152,12 @@ export function tokenize(text) {
   return out;
 }
 
-/** Lower-cased, accent-stripped text with single spaces, as regex lexicon entries see it. */
+/** Returns lower-cased, accent-stripped text with single spaces, the form that regex lexicon entries match against. */
 export function normalizeText(text) {
   return tokenize(text).map((tok) => tok.t).join(' ');
 }
 
-/** Replace the given token ranges of `text` with a mask. Ranges are inclusive token indices. */
+/** Replaces the given token ranges of `text` with a mask. Ranges hold inclusive token indices. */
 export function maskTokens(text, tokens, ranges, mask = '\u25ae\u25ae\u25ae') {
   const sorted = [...ranges].sort((a, b) => a.from - b.from);
   let out = '';
@@ -165,7 +172,7 @@ export function maskTokens(text, tokens, ranges, mask = '\u25ae\u25ae\u25ae') {
   return out + text.slice(cursor);
 }
 
-/** Short stable hash (FNV-1a, 32 bit) for cache keys. */
+/** Returns a short stable hash (FNV-1a, 32 bit) for cache keys. */
 export function hashText(text) {
   let h = 0x811c9dc5;
   const s = String(text);

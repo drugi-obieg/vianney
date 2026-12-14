@@ -1,8 +1,10 @@
-// Adds `spared:` (a title the rule must leave alone) or `example:` (a title it must flag) lines to a rule of the shipped rule files, so that the owner's real titles
-// can be given in one go: they become examples for the model (core/shots.js), test cases of the rule tests and of the check on the rule examples.
+// Adds `spared:` (a title the rule must leave alone) or `example:` (a title it must flag) lines to a rule of the
+// shipped rule files. The lines become examples for the model (core/shots.js) and test cases of the rule tests and
+// of the rule-example check.
 // Usage: node tools/add-lines.mjs <rule id> spared|example <file with one title per line>   (or "-" for standard input)
-// A line that is already there is skipped (whether it is stored plain or as b64:). The lines go after the last `spared:` / `example:` line of the rule, in the order given,
-// and are written in the b64 form that the shipped rule files use (core/rules.js: readSample; tools/samples.mjs shows them decoded).
+// A line that is already there is skipped, whether stored plain or as b64:. New lines go after the last `spared:` /
+// `example:` line of the rule, in the order given, in the b64 form of the shipped rule files
+// (core/rules.js: readSample; tools/samples.mjs).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { readSample, writeSample } from '../extension/src/core/rules.js';
 

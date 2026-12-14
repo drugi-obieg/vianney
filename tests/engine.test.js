@@ -123,7 +123,7 @@ function timed(words) {
 
 test('subtitles: a strong hit becomes a timed decision', async () => {
   const toks = timed('well oh my god look at this');
-  // tokens: "oh" "my" "god" were split into words above; rebuild as one run
+  // timed() gives one token per word; the phrase "oh my god" matches across consecutive tokens
   const d = await engine().evaluateSubtitles(toks);
   assert.equal(d.length, 1);
   assert.equal(d[0].ruleId, 'lords');
@@ -178,8 +178,9 @@ rule gossip
   assert.equal(d2.text, 'leaked');
 });
 
-// ---------------------------------------------------------------- pictures
-// (tests/engine-pictures.test.js has the shipped rules and the choice of the model; here the engine's way with the score of a classifier)
+// ---------------------------------------------------------------- Pictures
+// tests/engine-pictures.test.js covers the shipped rules and the model choice;
+// these tests cover how the engine handles classifier scores.
 const MEDIA_RULES = `
 rule explicit_pictures
   title: Explicit pictures
@@ -316,7 +317,7 @@ test('quick verdicts say when a model could still add a flag, and a model answer
 
 test('pictures do not depend on the switch for the text questions', async () => {
   const be = new FakeMediaBackend(() => ({ p: 1 }));
-  be.enabled = false; // "use the on-device AI for rules" is off
+  be.enabled = false; // the switch for text questions is off
   const v = await mediaEngine(be).evaluateThumbnail({ id: 'vid', media: {} });
   assert.deepEqual(v.flagged.map((r) => r.ruleId), ['explicit_pictures', 'bloody_pictures']);
 });

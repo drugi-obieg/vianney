@@ -1,27 +1,26 @@
-// How the service worker turns "the models" into answers: which model is asked, and what it tells a tab about it.
-// Pure functions (no extension API), tested in tests/kev-router.test.js.
+// Service-worker helpers that turn the local model's state into the answers a tab receives: which layers are asked
+// and which status is reported. Pure functions (no extension API), tested in tests/kev-router.test.js.
 //
-// The text layer is Kev-0.6B alone (plan.md section 4.2): it runs on every computer, on WebGPU or WebAssembly. Chrome's built-in model (Gemini Nano, the Prompt
-// API) was a second layer until 2026-12-14 and was removed. `askLayered` in core/layered.js still does the asking, with a list of layers that has one entry, so
-// that a second model could be put behind Kev again without changing the contract.
+// Kev-0.6B is the only text layer (plan.md section 4.2). `askLayered` in core/layered.js takes a list of layers,
+// here with one entry.
 
 /**
- * Is this message from a page of this extension (the settings page, the popup, the offscreen document, the service worker itself), and not
- * from a content script on a web page? A content script has the extension's id as well, but its origin is the page's.
+ * True when the message comes from a page of this extension (settings page, popup, offscreen document, service
+ * worker). False for a content script: it carries the extension's id too, but its origin is the web page's.
  * @param {{id?: string, origin?: string, url?: string}} sender
  * @param {string} base chrome.runtime.getURL('')
  * @param {string} id chrome.runtime.id
  */
 export function fromExtensionPage(sender, base, id) {
   if (!sender || sender.id !== id) return false;
-  const origin = String(base).replace(/\/+$/, '');          // 'chrome-extension://<id>' (not new URL(base).origin: Node says "null" for this scheme, Chrome does not)
+  const origin = String(base).replace(/\/+$/, '');          // 'chrome-extension://<id>'; new URL(base).origin gives "null" in Node
   if (sender.origin !== undefined && sender.origin !== origin) return false;
   if (sender.url !== undefined && !String(sender.url).startsWith(base)) return false;
   return sender.origin !== undefined || sender.url !== undefined;
 }
 
 /**
- * The layers for askLayered.
+ * Layer list for askLayered.
  * @param {{kev: {ready: boolean, ask: Function}}} o
  *   `ask` is `() => Promise<{p, error?}>` for the question at hand
  */
@@ -30,7 +29,7 @@ export function buildLayers({ kev }) {
 }
 
 /**
- * What `ai-status` answers a tab. `availability` is the string a tab compares with 'available': 'available' when a model can answer, 'unavailable' when none can.
+ * Reply to the `ai-status` message. `availability` is 'available' when a model can answer, else 'unavailable'.
  * @param {{kev: {state: string, ready: boolean, device?: string, set?: string, error?: object|null}}} o
  */
 export function statusFor({ kev }) {
@@ -41,15 +40,15 @@ export function statusFor({ kev }) {
   return {
     availability: any ? 'available' : 'unavailable',
     layers,
-    // tabs ask again soon while the local model is being loaded or downloaded: the answer is about to change
+    // true while the model loads or downloads: tabs ask again soon because the answer is about to change
     loading: kev.state === 'loading' || kev.state === 'downloading',
-    // changes when the set of models that can answer changes: a tab then forgets the answers it kept, which came from other states of the models
+    // changes when the set of models that can answer changes; a tab then discards the answers it cached
     key: layers.map((l) => `${l.name}:${l.available ? 1 : 0}`).join(','),
     host: 'service-worker',
   };
 }
 
-/** What `ai-ask` answers a tab: the engine reads p and error; the steps say which model said what. */
+/** Reply to the `ai-ask` message: the engine reads `p` and `error`; `via` and `steps` record which layer answered. */
 export function answerFor(r) {
   const out = { p: r.p };
   if (r.p === null || r.p === undefined) out.error = r.error || 'unavailable';

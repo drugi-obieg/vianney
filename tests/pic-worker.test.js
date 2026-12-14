@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { picModel, filesFor, storeDirFor } from '../extension/src/core/picmodels.js';
 
-// The service worker with a stand-in for the `chrome` object, a stand-in for the private file system with one picture model "downloaded", and a stand-in for the
-// offscreen document that answers what the model would. The real thing, in a real browser, is the `pictures` scenario of tools/e2e.py.
+// Loads the service worker with a stub `chrome` object, a stub private file system that holds one downloaded picture
+// model, and a stub offscreen document that answers in place of the model. The run in a real browser is the `pictures`
+// scenario of tools/e2e.py.
 const BASE = 'chrome-extension://abcdefghijklmnopabcdefghijklmnop/';
 const ID = 'abcdefghijklmnopabcdefghijklmnop';
 const calls = [];
@@ -43,7 +44,7 @@ globalThis.chrome = {
   tabs: { create: async () => ({ id: 1 }), query: async () => [] },
 };
 
-// an in-memory private file system, with the 4-bit files of AdamCodd's model "downloaded" and verified
+// In-memory private file system; `download()` below stores a model's files and its state.json (all verified) in it.
 const dirs = new Map();
 const notFound = () => Object.assign(new Error('not found'), { name: 'NotFoundError' });
 const dirHandle = (name) => ({
@@ -90,7 +91,7 @@ test('a content script on a web page may not look at, start, stop, delete, mark 
 
 test('a page of the extension sees every model, which files are on disk, and what the document is doing', async () => {
   download(adam, 'q4');
-  docOpen = true;                    // the offscreen document exists (it answers the status below)
+  docOpen = true;                    // the offscreen document exists and answers the status below
   const r = await send({ type: 'pic-status' }, PAGE);
   assert.deepEqual(Object.keys(r.models), ['adamcodd-vit-384', 'falconsai-vit-224', 'marqo-vit-tiny-384', 'owen-xs-224']);
   assert.equal(r.models['adamcodd-vit-384'].stored.complete, true);
@@ -101,14 +102,14 @@ test('a page of the extension sees every model, which files are on disk, and wha
   assert.ok(r.onDisk['adamcodd-vit-384'] > 57e6, 'the size on disk is reported');
 });
 
-test('what can judge pictures follows the setting: AdamCodd by default (since 2026-12-14), also for the value that meant Chrome\'s model, "downloadable" when a classifier is chosen and not there', async () => {
+test('what can judge pictures follows the setting: AdamCodd by default, also for the value that meant Chrome\'s model, "downloadable" when a classifier is chosen and not there', async () => {
   delete store.settings;
   const first = await send({ type: 'media-status', force: true }, CONTENT);
   assert.deepEqual([first.image, first.imageModel], ['available', 'adamcodd-vit-384'], 'the default model, with its files in place');
   assert.deepEqual(Object.keys(first).sort(), ['image', 'imageModel'], 'a picture model is all there is to ask about');
   settings('prompt');
   const old = await send({ type: 'media-status', force: true }, CONTENT);
-  assert.deepEqual([old.image, old.imageModel], ['available', 'adamcodd-vit-384'], 'an old setting for Chrome\'s own model (removed on 2026-12-14) is the default model');
+  assert.deepEqual([old.image, old.imageModel], ['available', 'adamcodd-vit-384'], 'an old setting for Chrome\'s own model (no longer offered) is the default model');
   settings('adamcodd-vit-384');
   const ok = await send({ type: 'media-status', force: true }, CONTENT);
   assert.deepEqual([ok.image, ok.imageModel], ['available', 'adamcodd-vit-384']);
@@ -134,13 +135,13 @@ test('a thumbnail is shown to the chosen classifier; its score comes back, is re
   assert.equal(s.checked, 1);
   assert.equal(s.hist[18], 1, '0.93 is in the step from 0.90');
   assert.deepEqual(s.ms, { n: 1, total: 120, max: 120 });
-  // the same picture again: the answer of the last 30 days, no second question, no second count
+  // The same picture again is answered from the 30-day cache: no second question, no second count.
   calls.length = 0;
   const again = await send(msg, CONTENT);
   assert.deepEqual(again, { p: 0.93, cached: true });
   assert.equal(picCalls('pic-ask').length, 0);
   assert.equal(store.pictureStats['adamcodd-vit-384|nsfw'].checked, 1);
-  // another picture is another count
+  // Another picture is counted separately.
   await send({ ...msg, media: { videoId: 'AAAAAAAAAAA' } }, CONTENT);
   assert.equal(store.pictureStats['adamcodd-vit-384|nsfw'].checked, 2);
 });
@@ -156,7 +157,7 @@ test('what one model said about a picture is not what another one is told: switc
     await ask('adamcodd-vit-384');
     assert.deepEqual(await ask('adamcodd-vit-384'), { p: 0.93, cached: true });
     settings('owen-xs-224');
-    await send({ type: 'media-status', force: true }, CONTENT);      // the files were looked at a moment ago: look again
+    await send({ type: 'media-status', force: true }, CONTENT);      // force a fresh check of the files on disk
     calls.length = 0;
     assert.deepEqual(await ask('owen-xs-224'), { p: 0.93 }, 'the other model is asked, not the memory of the first one');
     assert.equal(picCalls('pic-ask').length, 1);
@@ -182,7 +183,9 @@ test('the setting decides which model answers: a tab that has not seen a changed
   assert.equal(picCalls('pic-ask').length, 0);
   settings('owen-xs-224');
   assert.equal((await ask({ classifier: { model: 'owen-xs-224', category: 'nsfw' } })).error, 'unavailable', 'chosen, not downloaded');
-  settings('prompt');          // the old value for Chrome's own model reads as the default model: a tab that still asks for another one is told so
+  // 'prompt' is not a picture model: the setting falls back to the default,
+  // so a tab asking for another model gets "model-changed".
+  settings('prompt');
   assert.equal((await ask({ classifier: { model: 'owen-xs-224', category: 'nsfw' } })).error, 'model-changed');
   assert.equal(JSON.stringify(store.pictureStats), before, 'nothing was counted');
   settings('adamcodd-vit-384', { media: { enabled: false, thumbnails: { model: 'adamcodd-vit-384' } } });
@@ -199,7 +202,7 @@ test('an answer that is no number is an error and is neither remembered nor coun
   answers.pic = () => ({ p: 0.93, scores: {}, ms: 120 });
 });
 
-test('the owner marks a flagged thumbnail as a false alarm: the model\'s count and the row of the log both say so, and the mark can be taken back', async () => {
+test('the user marks a flagged thumbnail as a false alarm: the model\'s count and the row of the log both say so, and the mark can be taken back', async () => {
   store.log = [{ surface: 'thumbnail', id: VID, title: 'x', model: 'adamcodd-vit-384', ps: { nsfw_pictures: 0.93 }, flagged: ['nsfw_pictures'], n: 1, t: 1 }, { surface: 'thumbnail', id: 'AAAAAAAAAAA', n: 1, t: 2 }];
   const mark = (extra = {}) => send({ type: 'pic-mark', model: 'adamcodd-vit-384', category: 'nsfw', id: VID, p: 0.93, ...extra }, PAGE);
   assert.deepEqual(await mark(), { ok: true, wrong: 1 });

@@ -30,7 +30,7 @@ test('feeding the data in pieces of any size changes nothing', () => {
     for (let i = 0; i < data.length; i += step) h.update(data.subarray(i, i + step));
     assert.equal(h.hex(), want, `pieces of ${step}`);
   }
-  // pieces of random sizes, including empty ones
+  // Pieces of random sizes, including empty ones.
   const h = new Sha256();
   let i = 0;
   let seed = 7;

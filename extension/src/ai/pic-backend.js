@@ -1,12 +1,13 @@
-// The picture models as seen from the service worker: is a model there and able to answer, show it one picture, and what the settings page needs (status,
-// download, pause, cancel, delete). The models live in the same host as Kev-0.6B (kev-host.js: the offscreen document in Chrome, the background page in Firefox),
-// so the document is created and reached through kev-backend.js; this file keeps nothing that matters in memory, because the service worker may be stopped at any moment.
+// Service-worker side of the picture models: readiness, asking about one picture, and the status, download, pause,
+// cancel and remove operations for the settings page. The models run in the same host as Kev-0.6B (kev-host.js: the
+// offscreen document in Chrome, the background page in Firefox), so the document is created and reached through
+// kev-backend.js. This file keeps no state that matters, because the service worker can be stopped at any time.
 import { PIC_MODELS, picModel, chooseSet, megabytes } from '../core/picmodels.js';
 import { completeSet, mostDownloaded, removeFiles, sizesOnDisk } from './pic-store.js';
 import { callDocument, documentStatus, closeIfIdle, forget as forgetKev } from './kev-backend.js';
 import { TARGET } from '../shared/target.js';
 
-const ASK_TIMEOUT_MS = 90000;       // the first picture also loads the model (seconds on a processor)
+const ASK_TIMEOUT_MS = 90000;       // the first picture also loads the model (takes seconds on a CPU)
 const READY_TTL_MS = 5000;
 const ready = new Map();            // model id -> {at, value}
 
@@ -15,14 +16,15 @@ export function forget() {
   forgetKev();
 }
 
-/** The part of the document's status that is about the picture models: {job, runtime} or null. */
+/** Picture-model part of the document's status, `{job, runtime}`, or null. */
 async function picStatus() {
   const doc = await documentStatus();
   return doc && doc.pic ? doc.pic : null;
 }
 
 /**
- * Is this model downloaded and able to answer? Cheap: the files are looked at (cached for a few seconds), the document is asked only if it exists.
+ * Reports whether this model is downloaded and able to answer. The result is cached for a few seconds, and the
+ * document is asked only when it exists.
  * @returns {Promise<{ready: boolean, state: 'unsupported'|'not-downloaded'|'downloading'|'loading'|'ready'|'error', set: string|null, device: string|null, error: object|null}>}
  */
 export async function readiness(modelId, force = false) {
@@ -50,7 +52,7 @@ function withTimeout(promise, ms) {
   return Promise.race([promise, new Promise((resolve) => { timer = setTimeout(() => resolve({ p: null, error: 'timeout' }), ms); })]).finally(() => clearTimeout(timer));
 }
 
-/** The bytes of a Blob as base64: a message to another page carries text, not bytes. */
+/** Encodes a Blob as base64, because messages between extension pages are JSON and cannot carry bytes. */
 export async function base64Of(blob) {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   let bin = '';
@@ -58,7 +60,7 @@ export async function base64Of(blob) {
   return btoa(bin);
 }
 
-/** Show one picture to a model and get the score of one category (a number from 0 to 1) plus the probabilities of all its labels. */
+/** Asks a model about one picture. Returns the score of one category (0 to 1) and the probabilities of all labels. */
 export async function ask(modelId, category, blob) {
   try {
     const image = await base64Of(blob);
@@ -68,9 +70,9 @@ export async function ask(modelId, category, blob) {
   }
 }
 
-/** Let go of the model in memory without deleting its files. */
+/** Unloads the model from memory; its files stay. */
 export async function resetSession() {
-  try { await callDocument('pic-unload', {}, { create: false, timeoutMs: 1500 }); } catch (e) { /* no document, nothing to do */ }
+  try { await callDocument('pic-unload', {}, { create: false, timeoutMs: 1500 }); } catch (e) { /* no document, so no model is loaded */ }
   forget();
 }
 
@@ -108,19 +110,19 @@ export async function cancel(modelId) {
   return r;
 }
 
-/** Delete the files of one model: stop its download, let go of it, remove the folder, and close the document if nothing else needs it. */
+/** Deletes the files of one model: stops its download, unloads it, removes the folder, closes the document if idle. */
 export async function remove(modelId) {
   const model = picModel(modelId);
   if (!model) return { ok: false, error: 'unknown model' };
   forget();
-  try { await callDocument('pic-delete', { model: modelId }, { create: false, timeoutMs: 5000 }); } catch (e) { /* the document is gone: nothing holds a file */ }
+  try { await callDocument('pic-delete', { model: modelId }, { create: false, timeoutMs: 5000 }); } catch (e) { /* no document: no file is held open */ }
   const removed = await removeFiles(model);
   await closeIfIdle();
   forget();
   return { ok: true, removed };
 }
 
-/** What this computer should download for a model, as a short line: "50 MB". */
+/** Download size this computer needs for a model, e.g. "50 MB". */
 export function sizeLine(model, gpu) {
   const { set } = chooseSet(model, gpu);
   return megabytes(model.common.concat(model.sets[set].files).reduce((n, f) => n + f.size, 0));

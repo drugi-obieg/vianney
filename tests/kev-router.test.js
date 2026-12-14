@@ -13,7 +13,7 @@ test('who may control the local model: pages of the extension, never a content s
   assert.equal(fromExtensionPage({ id: ID, origin: 'chrome-extension://abcdefghijklmnopabcdefghijklmnop', url: BASE + 'src/ai/kev-offscreen.html' }, BASE, ID), true, 'the offscreen document');
   assert.equal(fromExtensionPage({ id: ID, url: BASE + 'src/background/service-worker.js' }, BASE, ID), true, 'the service worker, if it only reports a url');
   assert.equal(fromExtensionPage({ id: ID, origin: 'chrome-extension://abcdefghijklmnopabcdefghijklmnop' }, BASE, ID), true, 'or only an origin');
-  // a content script carries the extension's id too, but the origin and the url of the web page it runs in
+  // A content script carries the extension id, but the origin and URL of the web page it runs in.
   assert.equal(fromExtensionPage({ id: ID, origin: 'https://www.youtube.com', url: 'https://www.youtube.com/watch?v=x', tab: { id: 1 } }, BASE, ID), false, 'a content script on YouTube');
   assert.equal(fromExtensionPage({ id: ID, url: 'https://www.youtube.com/' }, BASE, ID), false);
   assert.equal(fromExtensionPage({ id: ID, origin: 'https://evil.example', url: BASE + 'src/options/options.html' }, BASE, ID), false, 'an origin that is not the extension\'s decides, whatever the url says');
@@ -26,20 +26,20 @@ test('who may control the local model: pages of the extension, never a content s
 test('the text layer is Kev alone: there is no choice of models any more, and an old stored choice is dropped', () => {
   assert.deepEqual(DEFAULT_SETTINGS.ai, { enabled: true, shots: 2 });
   assert.equal('backend' in DEFAULT_SETTINGS.ai, false);
-  // an old stored `ai.backend` ('auto', 'kev' or 'prompt') loads without a fuss and is not carried on; the switch and the shots are kept
+  // A stored `ai.backend` ('auto', 'kev' or 'prompt') is dropped on load; the switch and the shots are kept.
   for (const backend of ['auto', 'kev', 'prompt', 'gpt']) {
     const merged = mergeSettings({ ai: { enabled: false, backend, shots: 4 } });
     assert.deepEqual(merged.ai, { enabled: false, shots: 4 }, backend);
   }
   assert.deepEqual(mergeSettings({}).ai, { enabled: true, shots: 2 });
-  // "Reset to defaults" of the On-device AI pane puts the switch and the shots back, and nothing else is touched
+  // "Reset to defaults" in the On-device AI pane restores the switch and the shots only.
   assert.deepEqual(SECTION_KEYS.ai, ['ai']);
   const reset = resetKeys({ ai: { enabled: false, shots: 0 }, enabled: false }, SECTION_KEYS.ai);
   assert.deepEqual(reset.ai, { enabled: true, shots: 2 });
   assert.equal(reset.enabled, false);
 });
 
-test('settings stored before 2026-12-14 (Chrome\'s own model, votes, sound) load without a fuss: what is gone is dropped, what stays is kept', () => {
+test('settings from an earlier version (Chrome\'s own model, votes, sound) load without a fuss: what is gone is dropped, what stays is kept', () => {
   assert.deepEqual(Object.keys(DEFAULT_SETTINGS.media).sort(), ['enabled', 'thumbnails']);
   assert.deepEqual(Object.keys(DEFAULT_SETTINGS.media.thumbnails).sort(), ['enabled', 'hold', 'holdSeconds', 'maxPerPage', 'model', 'nearViewOnly']);
   const old = mergeSettings({ media: { enabled: false, votes: 3, refusalIsFlag: true, rememberFlagged: false, rememberedAction: 'hide', audio: { enabled: true, window: 8 },

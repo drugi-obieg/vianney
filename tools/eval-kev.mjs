@@ -1,25 +1,32 @@
-// A smoke test of the local model Kev-0.6B on the rule author's own examples, in Node (no browser).
+// Smoke test of the local model Kev-0.6B on the `example:` and `spared:` lines of the rules, run in Node without a
+// browser.
 //
 //   KEV_DEPS=<folder with node_modules that holds @huggingface/transformers 4.3.2 and onnxruntime-node>
-//   KEV_MODEL=<folder that holds onnx-community/kev-0.6b-ONNX/{config.json,tokenizer.json,tokenizer_config.json,onnx/model_q4.onnx,onnx/model_q4.onnx_data}>
-//   node tools/eval-kev.mjs [--dtype q4] [--variant question|statement|short] [--grid "shots:0,format:current;shots:2,format:after"]
-//                           [--focus freemasonry,communism,modernism,spiritism] [--rules id,id] [--max-state 384] [--max-length 1024] [--out result.json] [--quiet]
+//   KEV_MODEL=<folder that holds onnx-community/kev-0.6b-ONNX/ with config.json, tokenizer.json,
+//              tokenizer_config.json, onnx/model_q4.onnx and onnx/model_q4.onnx_data>
+//   node tools/eval-kev.mjs [--dtype q4] [--variant question|statement|short]
+//                           [--grid "shots:0,format:current;shots:2,format:after"]
+//                           [--focus freemasonry,communism,modernism,spiritism] [--rules id,id]
+//                           [--max-state 384] [--max-length 1024] [--out result.json] [--quiet]
 //
-// The repository has no dependencies and keeps none: install them in a scratch folder (`npm install @huggingface/transformers@4.3.2`), and
-// point KEV_DEPS at its node_modules. The model files must be real files (hard links are fine; ONNX Runtime refuses symbolic links for the
-// weights). The files must be the pinned ones of src/ai/kev-manifest.js: this tool checks the size of the graph and the data file.
+// The repository has no dependencies: install them in a scratch folder
+// (`npm install @huggingface/transformers@4.3.2`) and point KEV_DEPS at its node_modules. The model files must be
+// real files (hard links work; ONNX Runtime rejects symbolic links for the weights) and must be the ones pinned in
+// src/ai/kev-manifest.js; the tool checks the size of the graph and the data file.
 //
-// For every text rule that has a question it takes the lines `example:` (what the rule should catch) and `spared:` (what looks similar and
-// must be left alone), builds the text as the engine does for a feed card (title and channel, joined by a line break; here the channel is empty),
-// and reports per line:
-//   - the lexicon alone: the word-list score `pLex` and whether the REAL engine flags the line without a model;
-//   - the model alone: p(yes) of the rule's question, asked for every line (the engine asks only inside the uncertain band, and for `confirm: model` rules also after a strong hit);
-//   - lexicon plus model: what the REAL engine decides with this model as its backend.
-// Examples in the question (core/shots.js): the engine shows the model the nearest `example:` and `spared:` lines beside the question. Here a
-// "config" is a number of such lines per side (`shots`) and a format of the block ("current" is what core/shots.js writes today); every line is judged with ITSELF
-// left out of the examples (leave-one-out), so that the model is never shown its own answer. With --grid the same model run goes through several configs.
-// These are the rule author's illustrations, not a labelled test set: they show whether the model separates what the author calls "caught" from what he
-// calls "spared", nothing more.
+// For every text rule that has a question, the tool takes its `example:` lines (what the rule should catch) and
+// `spared:` lines (similar text the rule must leave alone), builds the text as the engine does for a feed card
+// (title and channel joined by a line break; the channel is empty here), and reports per line:
+//   - lexicon alone: the word-list score `pLex` and whether the actual engine flags the line without a model;
+//   - model alone: p(yes) of the rule's question, asked for every line (the engine asks only inside the uncertain
+//     band, and for `confirm: model` rules also after a strong hit);
+//   - lexicon plus model: the decision of the actual engine with this model as its backend.
+// Examples in the question (core/shots.js): the engine puts the nearest `example:` and `spared:` lines beside the
+// question. A "config" here is the number of such lines per side (`shots`) and the layout of the block (`format`;
+// "current" is what core/shots.js writes). Each line is judged with itself left out of the examples
+// (leave-one-out). With --grid one model run goes through several configs.
+// The lines are illustrations, not a labeled test set: the numbers show whether the model separates "caught"
+// lines from "spared" ones.
 import { readFileSync, readdirSync, writeFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -62,7 +69,7 @@ const tokenizer = await AutoTokenizer.from_pretrained(KEV.repo);
 const model = await PreTrainedModel.from_pretrained(KEV.repo, { dtype, device: 'cpu' });
 const encode = (t) => Array.from(tokenizer(t, { add_special_tokens: false }).input_ids.data, Number);
 
-const asked = new Map();       // question + text -> {p, tokens, truncated}
+const asked = new Map();       // cache: question + text -> {p, tokens, truncated}
 let modelCalls = 0;
 async function ask(question, state) {
   const key = JSON.stringify([question, state]);
@@ -79,7 +86,7 @@ async function ask(question, state) {
   return r;
 }
 
-// ---- the question as the rule writes it, or turned into a statement (only the common openings can be turned: the others stay as written)
+// ---- the question as the rule writes it, or turned into a statement (only common openings convert; others stay as is)
 const CONJ = (verb) => (/(s|x|z|ch|sh)$/.test(verb) ? verb + 'es' : /[^aeiou]y$/.test(verb) ? verb.slice(0, -1) + 'ies' : verb === 'have' ? 'has' : verb + 's');
 export function asStatement(q) {
   const s = q.trim().replace(/\?$/, '');
@@ -88,29 +95,31 @@ export function asStatement(q) {
   if ((m = s.match(/^Does (this|the speaker) (\S+)(.*)$/))) return `${m[1][0].toUpperCase() + m[1].slice(1)} ${CONJ(m[2])}${m[3]}.`;
   return null;
 }
-// "short": the question without its exceptions (", and not in prayer ..." and ", rather than discuss them ..."): an extra variant, to see whether the exceptions hurt a small model.
+// "short": the question without its exceptions (", and not in prayer ..." and ", rather than discuss them ..."),
+// to see whether the exceptions hurt a small model.
 export const withoutExceptions = (q) => q.replace(/,?\s+(and not|rather than|and does not)\b.*$/s, '?');
 const phrase = (q) => (variant === 'statement' ? asStatement(q) || q : variant === 'short' ? withoutExceptions(q) : q);
 
-// ---- formats of the block of examples beside the question. `current` is what core/shots.js writes now (the engine's own function is called, so that this tool also tests it);
-// the others are written out here: `after` is what core/shots.js wrote before 2026-11-26 (the examples after the question), `before` is the format that replaced it.
+// ---- layouts of the block of examples beside the question. `current` calls the engine's own function
+// (core/shots.js), so this tool tests it too. The others are defined here for comparison: `after` puts the examples
+// after the question, `before` puts them first.
 const quote = (t) => `“${String(t).replace(/\s+/g, ' ').trim().slice(0, 140)}”`;
 export const FORMATS = {
-  // the examples after the question (the first format of core/shots.js)
+  // examples after the question
   after: (q, yes, no) => `${q}\nFor example, yes: ${yes.map(quote).join('; ')}\nFor example, no: ${no.map(quote).join('; ')}`,
-  // two bulleted lists with a plain heading each
+  // two bulleted lists, each with a heading
   list: (q, yes, no) => `${q}\nTitles that count (yes):\n${yes.map((t) => `- ${quote(t)}`).join('\n')}\nTitles that do not count (no):\n${no.map((t) => `- ${quote(t)}`).join('\n')}`,
-  // the examples alternate, each with its answer, like a few-shot prompt
+  // examples alternate, each with its answer, as in a few-shot prompt
   pairs: (q, yes, no) => `${q}\nExamples:\n${Array.from({ length: Math.max(yes.length, no.length) }, (_, i) => [yes[i] !== undefined ? `${quote(yes[i])} -> yes` : null, no[i] !== undefined ? `${quote(no[i])} -> no` : null].filter(Boolean).join('\n')).join('\n')}`,
-  // the examples first, the question last
+  // examples first, question last
   before: (q, yes, no) => `Examples that count (yes): ${yes.map(quote).join('; ')}\nExamples that do not count (no): ${no.map(quote).join('; ')}\nQuestion: ${q}`,
 };
 
-/** The question as the model gets it for one text, in a format, with `leaveOut` not shown. */
+/** Builds the question as the model receives it for one text, in a given format, without the example `leaveOut`. */
 function build(rule, plain, state, shots, format, leaveOut) {
   const n = Math.min(MAX_SHOTS, Math.max(0, Math.floor(shots)));
   if (!n) return plain;
-  if (format === 'current') return withExamples(plain, rule, { shots: n, text: state, leaveOut });   // the real function
+  if (format === 'current') return withExamples(plain, rule, { shots: n, text: state, leaveOut });   // the engine's own function
   const keep = (t) => t !== leaveOut;
   const yes = nearest(rule.examples.filter(keep), state, n);
   const no = nearest(rule.spared.filter(keep), state, n);
@@ -129,7 +138,10 @@ function auc(pos, neg) {
   return wins / (pos.length * neg.length);
 }
 
-/** Run every line of every rule once for one config; the engine is the real one, its settings carry no shots (this tool puts them in itself, with the line left out). */
+/**
+ * Runs every line of every rule once for one config, with the actual engine. The engine's settings carry no shots:
+ * `build` adds the examples, leaving out the line under test.
+ */
 async function runConfig({ shots, format }) {
   const results = [];
   let current = { rule: null, title: null, state: null };
@@ -149,7 +161,7 @@ async function runConfig({ shots, format }) {
       current = { rule, title: line.title, state: stateText };
       const stage = alone.lexiconStage(rule, stateText);
       const quick = alone.evaluateQuick(item, 'feed-card').results.find((r) => r.ruleId === rule.id);
-      // the model alone, for every line: all the questions of the rule, the highest p wins (as the engine does)
+      // model alone, for every line: asks all the questions of the rule and keeps the highest p, as the engine does
       let pModel = null; let tokens = 0; let truncated = false;
       for (const q of rule.asks) {
         const r = await ask(q.type === 'score' ? { type: 'score', instructions: phrase(q.question), levels: q.levels } : { type: 'noul', instructions: build(rule, phrase(q.question), stateText, shots, format, line.title) }, stateText);
@@ -170,7 +182,7 @@ async function runConfig({ shots, format }) {
 const cnt = (xs, f) => xs.filter(f).length;
 const f2 = (x) => (x === null || x === undefined ? '  - ' : x.toFixed(2));
 
-/** The numbers of a set of lines. */
+/** Counts flagged lines, changes made by the model, errors and AUC for a set of lines. */
 function measure(rs) {
   const ex = rs.filter((r) => r.kind === 'example');
   const sp = rs.filter((r) => r.kind === 'spared');
@@ -180,7 +192,7 @@ function measure(rs) {
     examples: ex.length, spared: sp.length, exW, exE, spW, spE,
     gained: cnt(ex, (r) => r.bothFlag && !r.lexFlag), lost: cnt(ex, (r) => !r.bothFlag && r.lexFlag),
     cleared: cnt(sp, (r) => !r.bothFlag && r.lexFlag), added: cnt(sp, (r) => r.bothFlag && !r.lexFlag),
-    errorsWords: (ex.length - exW) + spW, errorsEngine: (ex.length - exE) + spE,   // lines the verdict gets wrong: missed examples plus flagged spared lines
+    errorsWords: (ex.length - exW) + spW, errorsEngine: (ex.length - exE) + spE,   // wrong verdicts: missed examples plus flagged spared lines
     auc: auc(ex.map((r) => r.pModel), sp.map((r) => r.pModel)),
     asked: cnt(rs, (r) => r.asked), maxTokens: Math.max(0, ...rs.map((r) => r.tokens)),
   };
@@ -212,7 +224,7 @@ for (const config of grid) {
   all.push({ config, results });
 }
 
-// the detail of the last config, as in the first version of this tool
+// per-line detail of the last config
 if (!quiet) {
   const { results } = all[all.length - 1];
   for (const rule of textRules) {

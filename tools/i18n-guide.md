@@ -39,7 +39,7 @@ catechism and of the Catholic Encyclopedia in that language), not secular paraph
 ## The break reminder: "fake video titles"
 
 When someone has watched for a long time, the extension puts a card among the videos that looks like a video: a title, a picture with a word on it, and the channel *Vianney Content Blocker*.
-The English titles are **strictly truthful** (the owner, 2026-12-14: literally true statements or plain invitations, "no risk of deception in itself"). Each title is either a true statement
+The English titles are **strictly truthful** (literally true statements or plain invitations, with no risk of deception). Each title is either a true statement
 (how long the video has been watched; that a break, water, a stretch or looking into the distance are good) or a plain invitation to take a break. Only the light *form* of a video title is kept.
 When you translate them:
 - Translate **plainly and naturally**. Do not add jokes, news flashes, plot twists, ratings, "autoplay", "buffering", doctors, scientists, experts, studies, numbers of people asked, "shocking", "you won't believe", or something that "happened to me". If the English is an invitation, yours is an invitation.
@@ -65,7 +65,7 @@ Texts that are the same word in two places (`Show`, `Off`) are translated once: 
 - sins and moral terms (use the Catholic term): blasphemy, taking the Lord's name in vain, oath, cursing/imprecation, impurity, immodesty, detraction, calumny, rash judgment, tale-bearing, gluttony, anger, revenge,
   divination, the occult, atheism, indifferentism, Modernism, Freemasonry, spiritism, the Index of Forbidden Books.
 
-## Answers to questions that translators asked (2026-12-14)
+## Answers to questions that translators asked
 
 - **`{time}` and `{n}` are put in as they are** (`{time}` is the browser's own "1 hour 7 minutes" in the nominative; it cannot take a case ending). In languages with cases (pl, ru, el, tr, ...) build the sentence so that the time stands as a label ("Czas oglądania: {time}", "Время просмотра: {time}") or after a word that needs no case.
 - **Buttons that copy YouTube's own interface** (Reply, Watch later, Add to queue, Like/Dislike this comment, the menu of the break card): use **YouTube's own wording in that language**, even if it is informal. Everywhere else (the settings page, the website, explanations): the polite register of the guide.

@@ -1,13 +1,13 @@
-// Visual actions on feed cards: hide, blank, dim, label. All of them are reversible.
-// Pictures (experimental) have their own state, data-vianney-thumb, so a verdict from the title and a verdict
-// from the thumbnail never overwrite each other. A muting helper lets several checks share one <video>.
+// Visual actions on feed cards, comments and thumbnails: hide, blank, dim, label, blur, blackout. All are reversible.
+// Thumbnails (experimental) use their own attribute, data-vianney-thumb, so a verdict from the title and a verdict
+// from the thumbnail do not overwrite each other. A mute helper lets several checks share one <video>.
 
 import { t } from '../shared/i18n.js';
 
 const STYLE_ID = 'vianney-style';
 
-// Video pictures come from i.ytimg.com/vi/, /vi_webp/ and /vi_lc/ (the localised variant); moving ones from /an_webp/.
-// Avatars (yt3.ggpht.com) are deliberately not matched.
+// Selectors for video thumbnails: i.ytimg.com/vi/, /vi_webp/ and /vi_lc/ (localized variant), and animated
+// previews from /an_webp/. Avatars (yt3.ggpht.com) do not match.
 export const THUMB_SELECTORS = ['img[src*="ytimg.com/vi"]', 'img[src*="ytimg.com/an_"]'];
 export const THUMB_IMG = THUMB_SELECTORS.join(', ');
 const within = (before, after = '') => THUMB_SELECTORS.map((s) => `${before} ${s}${after}`).join(', ');
@@ -63,13 +63,14 @@ ytd-video-preview[data-vianney-preview="dim"] { opacity: .12 !important; filter:
 .vianney-thumb-badge button:hover { background: rgba(255,255,255,.32); }
 `;
 
-// ------------------------------------------------------------------ new cards stay invisible until they have been looked at
-// A card that the word lists flag must never be painted, but a scan can only run after the page has inserted the card, and a
-// frame may be painted in between (more often on a slow computer). So cards that were not scanned yet are hidden by a rule that
-// reveals them BY ITSELF after REVEAL_MS (a CSS animation: it runs even if this script is busy, or stopped, so it can never leave
-// a hole in the page). A scanned card gets data-vianney-seen and is shown at once, or stays hidden if a rule flagged it.
-// The tag names of cards are not written down for good: they are learned from the structure-based card finder (feed.js), and
-// this list only covers the first paint. If YouTube renames its elements the rule simply matches nothing, and filtering works as before.
+// ------------------------------------------------------------------ new cards stay hidden until scanned
+// A scan runs after the page inserts a card, so a flagged card could be painted once before it is hidden.
+// Cards that are not scanned yet are therefore hidden by a CSS rule whose animation makes them visible after REVEAL_MS.
+// The animation runs even if this script is busy or stopped, so a card cannot stay hidden by accident.
+// A scanned card gets data-vianney-seen and is shown at once, or stays hidden if a rule flagged it.
+// Card tag names are learned from the structure-based card finder (feed.js).
+// DEFAULT_CARD_TAGS only covers the first paint.
+// If YouTube renames its elements the rule matches no element and filtering is unaffected.
 export const REVEAL_MS = 180;
 export const DEFAULT_CARD_TAGS = ['ytd-video-renderer', 'ytd-rich-item-renderer', 'ytd-compact-video-renderer', 'ytd-grid-video-renderer', 'yt-lockup-view-model', 'ytd-playlist-video-renderer'];
 const CARDS_STYLE_ID = 'vianney-cards';
@@ -81,7 +82,7 @@ export function setCardTags(tags) {
     style.id = CARDS_STYLE_ID;
     (document.head || document.documentElement).appendChild(style);
   }
-  const list = [...tags].filter((t) => /^[a-z][a-z0-9]*-[a-z0-9-]+$/.test(t)).join(', '); // custom elements only: never a plain div
+  const list = [...tags].filter((t) => /^[a-z][a-z0-9]*-[a-z0-9-]+$/.test(t)).join(', '); // custom elements only, never a plain div
   style.textContent = list
     ? `html[data-vianney-armed] :is(${list}):not([data-vianney-seen]) { visibility: hidden; animation: vianney-reveal 0s linear ${REVEAL_MS}ms forwards; }\n@keyframes vianney-reveal { to { visibility: visible; } }`
     : '';
@@ -119,8 +120,8 @@ export function applyCardAction(el, action, reason) {
 // ------------------------------------------------------------------ comments
 /**
  * @param {'hide'|'blur'|'dim'|'label'} action
- * Blurred and dimmed comments get a badge with the reason and a "Show" button, so that a false alarm costs one click. The element is the
- * comment itself, or, for "hide" on a top-level comment, its whole thread (the replies go with it).
+ * Blurred and dimmed comments get a badge with the reason and a "Show" button.
+ * `el` is the comment, or its whole thread (replies included) for "hide" on a top-level comment.
  */
 export function applyCommentAction(el, action, reason, { revealed = false, onToggle } = {}) {
   clearCard(el);
@@ -153,11 +154,11 @@ export function applyCommentAction(el, action, reason, { revealed = false, onTog
 }
 
 // ------------------------------------------------------------------ pictures (experimental)
-/** Let the thumbnails of a card show: they have been checked (or will not be). */
+/** Marks the thumbnails under `root` as checked (or not to be checked), which makes them visible. */
 export function markThumbsSeen(root) {
   root.querySelectorAll(THUMB_IMG).forEach((img) => {
     img.dataset.vianneySeen = '1';
-    img.dataset.vianneySeenSrc = img.getAttribute('src') || ''; // a changed address means another picture: check it again
+    img.dataset.vianneySeenSrc = img.getAttribute('src') || ''; // a changed src means another picture, which is checked again
   });
 }
 
@@ -170,9 +171,10 @@ export function clearThumb(el) {
 
 /**
  * @param {'blur'|'blackout'|'hide'|'blank'|'dim'|'label'} action
- * Blurred, blacked-out and dimmed pictures get a small badge with a "Show" button, so a false alarm costs one click.
- * "blackout" replaces the picture by pure black (brightness 0), so nothing of it can be made out; the card stays.
- * `reason` is the English reason, kept in data-vianney-thumb-reason; `label` is what the badge shows (the reason in the language that is set; the reason itself when there is none).
+ * Blurred, blacked-out and dimmed pictures get a small badge with a "Show" button.
+ * "blackout" turns the picture fully black (brightness 0) and keeps the card.
+ * `reason` is the English reason, stored in data-vianney-thumb-reason.
+ * `label` is the badge text in the user's language; it defaults to `reason`.
  */
 export function applyThumbAction(el, action, reason, { revealed = false, onToggle, label } = {}) {
   clearThumb(el);
@@ -186,7 +188,7 @@ export function applyThumbAction(el, action, reason, { revealed = false, onToggl
   badge.dataset.vianneyUi = 'badge';
   const text = document.createElement('span');
   text.textContent = label || reason;
-  badge.title = text.textContent;                       // a long rule name is cut short on a small thumbnail: the whole of it is in the tooltip
+  badge.title = text.textContent;                       // tooltip with the full text, which is truncated on a small thumbnail
   badge.append(text);
   if (canReveal) {
     const button = document.createElement('button');
@@ -198,12 +200,13 @@ export function applyThumbAction(el, action, reason, { revealed = false, onToggl
       const shown = el.dataset.vianneyThumb === 'revealed';
       el.dataset.vianneyThumb = shown ? action : 'revealed';
       button.textContent = shown ? t('Show') : t('Hide');
-      if (onToggle) onToggle(!shown); // the guard remembers it: every feed scan applies the verdict again
+      if (onToggle) onToggle(!shown); // the guard stores it, because every feed scan applies the verdict again
     });
     badge.append(button);
   }
   el.appendChild(badge);
-  // the badge belongs on the picture, not on the whole card: a rule name is long in some languages, and a card is wider than its thumbnail
+  // Limit the badge to the thumbnail width: the card is wider than its picture and rule names are long in some
+  // languages.
   const img = el.querySelector(THUMB_IMG);
   const room = img ? img.getBoundingClientRect().width : 0;
   if (room > 80) badge.style.maxWidth = `${Math.round(room - 12)}px`;
@@ -213,8 +216,8 @@ export function applyThumbAction(el, action, reason, { revealed = false, onToggl
 const muteLocks = new WeakMap();
 
 /**
- * Mute a video for a named reason. It stays muted while any reason holds, and goes back to what it was
- * (usually unmuted) when the last one lets go. (Subtitle words are the only reason today; a second one needs no change here.)
+ * Mutes a video for a named reason. The video stays muted while any reason is active and returns to its
+ * previous state (usually unmuted) when the last one is released.
  */
 export function setMuteLock(video, reason, on) {
   if (!video) return;

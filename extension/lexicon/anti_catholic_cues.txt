@@ -1,7 +1,10 @@
-# Content that attacks the Catholic Church, the pope or Catholic teaching as false or evil. A choice of the rule author (2026-11-26), see rules.md.
-# 0.95 = an explicit charge ("the pope is the antichrist", "the Catholic Church is a cult"): content of that kind by itself.
-# 0.75 = a phrase that attackers use but that news, Catholic replies and church history also quote (it waits for the on-device model, or for a lower slider).
-# 0.50 = broader (news and history); 0.15 = ambiguous. Never a bare word such as "pope", "priest" or "Vatican". No names of persons, no derogatory names for Catholics.
+# Content that attacks the Catholic Church, the pope or Catholic teaching as false or evil.
+# The cues are chosen by the project, not taken from a source document (see rules.md).
+# 0.95 = an explicit charge ("the pope is the antichrist", "the Catholic Church is a cult"); flags by itself.
+# 0.75 = a phrase that attackers use but that news, Catholic replies and church history also quote
+#        (the on-device model decides, or a lower slider flags it).
+# 0.50 = broader (news and history). 0.15 = ambiguous.
+# Not cues: bare words such as "pope", "priest" or "Vatican", names of persons, derogatory names for Catholics.
 0.95 | b64:L1xiKD86dGhlICk/KD86Y2F0aG9saWMgY2h1cmNofHJvbWFuIGNhdGhvbGljIGNodXJjaHxjYXRob2xpY2lzbXx0aGUgcGFwYWN5fHRoZSB2YXRpY2FuKSAoPzppc3xhcmUpICg/OmFuPyApPyg/OmV2aWx8YSBjdWx0fGEgZmFsc2UgY2h1cmNofGZhbHNlfHNhdGFuaWN8ZGVtb25pY3xhIGxpZXxhIHNjYW18YSBmcmF1ZHxwYWdhbnxpZG9sYXRyb3VzKVxiLw==
 0.95 | b64:L1xiKD86dGhlICk/KD86cG9wZXxwYXBhY3l8dmF0aWNhbnxjYXRob2xpYyBjaHVyY2h8cm9tZSkgKD86aXN8YXJlKSAoPzp0aGUgKT8oPzphbnRpY2hyaXN0fGFudGkgY2hyaXN0fGJlYXN0fGZhbHNlIHByb3BoZXQpXGIv
 0.95 | b64:L1xiKD86dGhlICk/KD86Y2F0aG9saWMgY2h1cmNofHJvbWV8dGhlIHBhcGFjeXx0aGUgcG9wZXx0aGUgdmF0aWNhbikgKD86aXN8YXMpIHRoZSB3aG9yZSBvZiBiYWJ5bG9uXGIv

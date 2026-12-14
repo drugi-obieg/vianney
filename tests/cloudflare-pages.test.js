@@ -7,11 +7,13 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, truncateSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-// tools/cloudflare-pages.sh keeps the Cloudflare side of the website in place: the Pages project, its custom domains, the DNS records, and a check of the live site.
-// The real API cannot be used in a test (it needs a token and changes an account), so these tests run the real script against a stand-in server on this computer that
-// answers in the shape of Cloudflare's API (the paths, the parameters and the fields are those of Cloudflare's OpenAPI schema, api-schemas/openapi.json): the project, the
-// domains of a project (with the status that moves from "pending" to "active"), the zones and the DNS records of a zone. The stand-in keeps a log of every request, so that
-// what the script does NOT do (a second run changes nothing; no record is ever deleted) can be checked as well.
+// tools/cloudflare-pages.sh configures the Cloudflare side of the website: the Pages project, its custom domains,
+// the DNS records, and a check of the live site.
+// The real API needs a token and changes an account, so the tests run the real script against a local stand-in
+// server. It answers in the shape of Cloudflare's API (paths, parameters and fields follow Cloudflare's OpenAPI
+// schema): the project, the domains of a project (status moves from "pending" to "active"), the zones and the DNS
+// records of a zone. The stand-in logs every request, so the tests can assert which writes the script makes
+// (a second run writes nothing; no record is ever deleted).
 const SCRIPT = new URL('../tools/cloudflare-pages.sh', import.meta.url).pathname;
 const TOKEN = 'cfut_test_0123456789abcdefghijklmnopqrstuvwxyz';
 const ACCOUNT = 'e'.repeat(32);
@@ -45,7 +47,7 @@ function cloudflare({ project = null, records = [], zone = true, subdomain = 'vi
       if (req.headers.authorization !== `Bearer ${token}`) return send(403, failure(10000, 'Authentication error'));
       const data = raw ? JSON.parse(raw) : {};
       const pages = `/accounts/${ACCOUNT}/pages/projects`;
-      // a token without a permission is refused the way Cloudflare refuses it
+      // a token without a permission gets the 403 response that Cloudflare returns
       const area = path.startsWith(`/accounts/${ACCOUNT}/pages`) ? 'pages' : path === '/zones' ? 'zones' : path.startsWith(`/zones/${ZONE_ID}/dns_records`) ? 'dns' : '';
       if (area && deny.includes(area)) return send(403, failure(9109, 'Unauthorized to access requested resource'));
       let m;
@@ -291,7 +293,7 @@ test('domains: stops with a message when a domain stays pending', { skip }, asyn
   } finally { api.close(); }
 });
 
-// ---- the built site and the live site ------------------------------------------------------------------------------------------------------------
+// ---- Built site and live site ---------------------------------------------------------------------------
 
 function builtSite({ tamper = '' } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'vianney-site-'));
@@ -333,7 +335,7 @@ test('build: refuses a site whose checksum is not the file\'s, and a file above 
   assert.match(r.out, /was not built/);
 });
 
-/** A stand-in for the live site: serves what `files` maps paths to. */
+/** Stand-in for the live site: serves the body that `files` maps to each path. */
 function liveSite(files) {
   const server = http.createServer((req, res) => {
     const body = files[req.url.split('?')[0]];

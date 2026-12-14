@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { actionFor, targetFor, COMMENT, TEASER } from '../extension/src/content/comments.js';
 
-// Fakes of elements: matches(selector) answers by the tag; closest(selector) answers by the chain of parents.
+// Fake elements: matches(selector) compares the tag; closest(selector) walks up the parent chain.
 const el = (tag, parent = null) => ({
   tag, parent,
   matches(sel) { return sel.split(',').map((s) => s.trim()).includes(this.tag); },

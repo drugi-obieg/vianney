@@ -1,20 +1,20 @@
-// What the settings page tells the user about the local models: the row of Kev-0.6B (the model that answers the rules' questions), what advice follows from it,
-// and what this computer reports (the graphics chip and the free disk space, which decide how Kev-0.6B and the picture models run). Pure functions, no browser APIs,
-// so they can be tested. The row of a picture model is core/picinfo.js's business.
-//
-// (Chrome's own model, Gemini Nano, had rows and a checklist here until 2026-12-14; it was removed, see plan.md section 4.2.)
+// Texts the settings page shows about the local models.
+// - The row of Kev-0.6B (the model that answers the rules' questions) and the advice that follows from its state.
+// - Facts about this computer (graphics chip, free disk space) that decide how Kev-0.6B and the picture models run.
+// Pure functions without browser APIs, so tests can call them. The row of a picture model is built in core/picinfo.js.
 
 import { chooseSet, megabytes, totalBytes } from '../ai/kev-manifest.js';
 import { t, N_ } from '../shared/i18n.js';
 
 const GiB = 1024 ** 3;
 
-/** "44 GiB", "19.6 GiB": binary units. One decimal below 25 GiB. */
+/** Formats a byte count in binary units, e.g. "44 GiB" or "19.6 GiB" (one decimal below 25 GiB). */
 export function gib(bytes) {
   return `${(bytes / GiB).toFixed(bytes >= 25 * GiB ? 0 : 1)} GiB`;
 }
 
-// The local text model: it works in every browser that can run WebAssembly. `lede` and `used` are English wordings that are shown through t() (kevStatusInfo does it).
+// The local text model, available in every browser that runs WebAssembly. `lede` and `used` are English texts that
+// kevStatusInfo passes through t().
 export const KEV_MODEL = {
   id: 'kev',
   title: 'Kev-0.6B',
@@ -24,14 +24,14 @@ export const KEV_MODEL = {
 
 const mb = (bytes) => `${Math.round(bytes / 1e6)}`;
 
-/** "123 of 346 MB · 8.4 MB/s · file 4 of 5": what is done, the speed once there is one, the file when there are several. */
+/** Progress text such as "123 of 346 MB · 8.4 MB/s · file 4 of 5". Speed and file count appear only when known. */
 const progressLine = (done, total, job) => [
   t('{done} of {total} MB', { done: mb(done), total: mb(total) }),
   job.bytesPerSecond > 0 ? t('{speed} MB/s', { speed: (job.bytesPerSecond / 1e6).toFixed(1) }) : '',
   job.files > 1 ? t('file {n} of {total}', { n: (job.fileIndex || 0) + 1, total: job.files }) : '',
 ].filter(Boolean).join(' · ');
 
-/** How the local model runs, in a few words: "WebGPU, q4f16" or "WebAssembly, q4: slow". */
+/** Short description of how the local model runs, e.g. "WebGPU, q4f16" or "WebAssembly, q4: slow". */
 export function kevWay(set, device, gpu) {
   const dev = device || (set === 'q4f16' || (gpu && gpu.webgpu) ? 'webgpu' : 'wasm');
   if (dev === 'webgpu') return t('WebGPU, {set}', { set });
@@ -39,7 +39,7 @@ export function kevWay(set, device, gpu) {
 }
 
 /**
- * What the row of the local model shows, from what is known about it. Pure, so that every state can be tested.
+ * Builds the row of the local model from its known state. Pure, so every state can be tested.
  * @param {{gpu?: {webgpu?: boolean, f16?: boolean}|null,
  *          stored?: {set: string, complete: boolean, partial?: boolean, bytesHave: number, bytesTotal: number}|null,
  *          job?: {phase: string, set?: string, done?: number, total?: number, bytesPerSecond?: number, fileIndex?: number, files?: number, error?: {code?: string, message?: string, file?: string}}|null,
@@ -55,8 +55,8 @@ export function kevStatusInfo(s = {}) {
   const set = job.set || (stored && (stored.complete || stored.partial) ? stored.set : pick.set);
   const total = totalBytes(set);
   const size = megabytes(total);
-  const lede = t(KEV_MODEL.lede);   // i18n-dynamic: marked with N_() in KEV_MODEL
-  const used = t(KEV_MODEL.used);   // i18n-dynamic: marked with N_() in KEV_MODEL
+  const lede = t(KEV_MODEL.lede);   // i18n-dynamic: KEV_MODEL marks the text with N_()
+  const used = t(KEV_MODEL.used);   // i18n-dynamic: KEV_MODEL marks the text with N_()
   const base = {
     title: KEV_MODEL.title, lede, set, size, progress: null, detail: '', note: s.note || '',
     facts: t('Apache-2.0, English only. Stored in this browser; nothing is sent anywhere.'),
@@ -65,7 +65,7 @@ export function kevStatusInfo(s = {}) {
       : t('{used} Download size: {size}.', { used, size }),
   };
   if (s.unsupported) {
-    // a build for a browser where the local model is not offered (shared/target.js): the row says so, and nothing in it can be pressed
+    // Build for a browser that does not offer the local model (see shared/target.js): the row has no buttons.
     return { ...base, id: 'unsupported', label: t('Not available'), tone: 'no', lede: t('Not available in this browser yet.'), facts: t('Vianney works without it: the word lists decide.'),
       explain: t('The local model has not been tried on iPhone and iPad, where the system ends a process that grows by a few hundred megabytes. Everything else in Vianney works without it.'), buttons: [] };
   }
@@ -104,7 +104,7 @@ export function kevStatusInfo(s = {}) {
 }
 
 /**
- * A short sentence about what to do next, from the state of the row of Kev-0.6B (`kev`: the `id` that kevStatusInfo gives).
+ * Short advice on what to do next, from the state of the Kev-0.6B row (`kev` is the `id` that kevStatusInfo returns).
  * @param {{kev?: string}} s
  * @returns {{tone: string, text: string}[]}
  */
@@ -116,7 +116,7 @@ export function recommend(s) {
 }
 
 /**
- * Rows about this computer, from what a page may read.
+ * Rows about this computer, built from what a page may read.
  * @param {{gpu?: {vendor?: string, architecture?: string, description?: string, f16?: boolean}|null, quotaBytes?: number, usageBytes?: number}} f
  * @returns {{label: string, value: string, note: string}[]}
  */
@@ -133,13 +133,14 @@ export function machineRows(f) {
     note: g ? onGraphics : t('Kev-0.6B runs on the processor here (WebAssembly, slow): {size}.', { size }),
   });
   if (typeof f.quotaBytes === 'number' && typeof f.usageBytes === 'number' && f.quotaBytes >= f.usageBytes) {
-    // An extension with unlimitedStorage has no quota of its own: the browser reports what it stores plus the free space of the drive that holds the profile.
+    // With the unlimitedStorage permission the quota is the stored size plus the free space of the drive that holds
+    // the profile.
     rows.push({ label: t('Disk'), value: t('{size} free', { size: gib(f.quotaBytes - f.usageBytes) }), note: t('On the drive of this browser profile, where the downloaded models are kept.') });
   }
   return rows;
 }
 
-/** "0.8 s", "12 s", "3 min 05 s" */
+/** Formats seconds as "0.8 s", "12 s" or "3 min 05 s". */
 export function duration(seconds) {
   if (!Number.isFinite(seconds)) return t('unknown');
   if (seconds < 10) return t('{n} s', { n: seconds.toFixed(1) });

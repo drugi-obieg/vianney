@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { PIC_MODELS, DEFAULT_MODEL, CATEGORIES, picModel, modelSetting, offers, filesFor, totalBytes, chooseSet, downloadUrl, storeDirFor, probabilities, categoryScore, toTensorData, megabytes } from '../extension/src/core/picmodels.js';
 import { parseKey } from '../extension/src/ai/tf-env.js';
 
-// The registry is data that was checked against Hugging Face (tools/check-pic-manifest.mjs does that over the network); these tests keep the data itself consistent.
+// The registry is data. tools/check-pic-manifest.mjs verifies it against Hugging Face over the network; these tests check
+// that the data is consistent in itself.
 
 test('every model has a pinned commit, pinned files with a size and a SHA-256, and labels that its categories use', () => {
   const ids = new Set();
@@ -32,7 +33,7 @@ test('every model has a pinned commit, pinned files with a size and a SHA-256, a
     assert.ok(offers(m, 'nsfw'), `${m.id}: every model answers nsfw`);
     assert.ok(['logits', 'probs'].includes(m.output));
     assert.ok(m.input.size >= 224 && m.input.size <= 448 && m.input.mean.length === 3 && m.input.std.length === 3 && m.input.name);
-    // the config.json that Transformers.js reads is pinned too, and the download is small compared to the weights
+    // config.json, which Transformers.js reads, is pinned too; the whole download stays under 100 MB.
     assert.ok(m.common.some((f) => f.path === 'config.json'));
     assert.ok(totalBytes(m, m.setOrder[0]) < 100e6, `${m.id}: under 100 MB`);
   }
@@ -105,12 +106,13 @@ test('the score of a category is the sum of the probabilities of its labels, in 
   const probs = [0.1, 0.2, 0.7];                       // NSFL, NSFW, SFW
   assert.equal(categoryScore(owen, probs, 'nsfw'), 0.2);
   assert.equal(categoryScore(owen, probs, 'gore'), 0.1);
-  const marqo = picModel('marqo-vit-tiny-384');        // labels nsfw, safe: index 0 is the bad one
+  const marqo = picModel('marqo-vit-tiny-384');        // labels nsfw, safe: index 0 is the unsafe class
   assert.equal(categoryScore(marqo, [0.9, 0.1], 'nsfw'), 0.9);
-  const adam = picModel('adamcodd-vit-384');           // labels sfw, nsfw: index 1 is the bad one
+  const adam = picModel('adamcodd-vit-384');           // labels sfw, nsfw: index 1 is the unsafe class
   assert.equal(categoryScore(adam, [0.9, 0.1], 'nsfw'), 0.1);
   assert.equal(categoryScore(adam, [0.9, 0.1], 'gore'), null, 'a category the model does not have');
-  const split = { labels: ['safe', 'topless', 'explicit'], categories: { nsfw: ['topless', 'explicit'] } };   // a made-up model whose category has two labels
+  // Synthetic model whose category has two labels.
+  const split = { labels: ['safe', 'topless', 'explicit'], categories: { nsfw: ['topless', 'explicit'] } };
   assert.ok(Math.abs(categoryScore(split, [0.5, 0.25, 0.25], 'nsfw') - 0.5) < 1e-12, 'the labels of a category add up');
   assert.equal(categoryScore(split, [0.1, 0.6, 0.6], 'nsfw'), 1, 'and the sum never passes 1');
 });
@@ -125,7 +127,7 @@ test('the pixels are fed as channel, row, column, each value (byte / 255 - mean)
   assert.deepEqual(Array.from(out.slice(4, 8)), [-1, 1, -1, 1], 'the green plane');
   assert.deepEqual(Array.from(out.slice(8, 12)), [-1, -1, 1, 1], 'the blue plane');
   assert.throws(() => toTensorData(rgba.slice(0, 8), input), /expected 16 bytes/);
-  // a graph with its normalisation inside takes the bytes themselves
+  // A graph with normalization built in takes the raw bytes.
   const raw = toTensorData(rgba, { size: 2, mean: [0, 0, 0], std: [1, 1, 1], scale: 1 });
   assert.deepEqual(Array.from(raw.slice(0, 4)), [255, 0, 0, 255]);
 });

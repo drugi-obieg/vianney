@@ -1,5 +1,6 @@
-// The name and the description of the extension in the stores and in the browser's list of extensions: extension/_locales/<code>/messages.json, made from the
-// catalogs by tools/make-locales.mjs, and named by the manifest. The release gate: the files are there for every language, up to date, and short enough for Chrome.
+// Checks extension/_locales/<code>/messages.json, the name and description shown in the stores and in the browser's
+// extension list. tools/make-locales.mjs generates the files from the catalogs and the manifest references them.
+// Release gate: every language has a file, it is up to date, and the description is short enough for Chrome.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

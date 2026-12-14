@@ -1,10 +1,10 @@
-// Where the model files live, and what is known about them. The files are kept in the extension's private file system (OPFS), which every
-// extension context can read (the settings page, the service worker, the offscreen document and its workers) and which no web page can.
+// Stores and inspects the model files in OPFS, the extension's private file system. Every extension context can read
+// it (settings page, service worker, offscreen document and its workers); web pages cannot.
 //
-// Layout: one folder per pinned commit, `kev-0.6b-<8 letters of the commit>/`, holding the files under flat names
-// (`onnx/model_q4.onnx` is `onnx__model_q4.onnx`) and `state.json`, which records which files were verified against their SHA-256.
-// A file counts as present only when state.json says it was verified AND its size is the pinned size. Partial files stay on disk (they are
-// what a resumed download continues) but are never loaded.
+// Layout: one folder per pinned commit, `kev-0.6b-<first 8 characters of the commit>/`, holding the files under flat
+// names (`onnx/model_q4.onnx` is stored as `onnx__model_q4.onnx`) and `state.json`, which records the files verified
+// against their SHA-256. A file counts as present only when state.json lists it as verified and its size equals the
+// pinned size. Partial files stay on disk so that a resumed download can continue them, but they are never loaded.
 import { KEV, STORE_DIR, filesFor, storeDirFor, totalBytes } from './kev-manifest.js';
 
 export const STATE_FILE = 'state.json';
@@ -14,7 +14,7 @@ async function root() {
   return navigator.storage.getDirectory();
 }
 
-/** The folder of the pinned commit; `create` makes it. Returns null when it does not exist. */
+/** Returns the folder of the pinned commit (created when `create` is true), or null when it does not exist. */
 export async function storeDir(create = false) {
   try {
     return await (await root()).getDirectoryHandle(storeDirFor(), { create });
@@ -43,7 +43,7 @@ export async function writeState(dir, state) {
   await w.close();
 }
 
-/** Size of a file in the folder, or -1 when it is not there. */
+/** Returns the size of a file in the folder, or -1 when it does not exist. */
 export async function sizeOf(dir, path) {
   try {
     return (await (await dir.getFileHandle(flatName(path))).getFile()).size;
@@ -53,7 +53,7 @@ export async function sizeOf(dir, path) {
 }
 
 /**
- * What is stored, for one set of files.
+ * Reports what is stored for one file set.
  * @returns {Promise<{set: string, files: {path: string, size: number, have: number, verified: boolean}[], complete: boolean, bytesHave: number, bytesTotal: number, partial: boolean}>}
  */
 export async function inspect(setId) {
@@ -71,7 +71,7 @@ export async function inspect(setId) {
   return { set: setId, files, complete, bytesHave, bytesTotal: totalBytes(setId), partial: !complete && bytesHave > 0 };
 }
 
-/** Which set is complete on disk, if any. The half-precision set is preferred when both are there. */
+/** Returns the inspection of the complete set on disk, or null. The half-precision set wins when both are complete. */
 export async function completeSet() {
   for (const id of ['q4f16', 'q4']) {
     const s = await inspect(id);
@@ -80,7 +80,7 @@ export async function completeSet() {
   return null;
 }
 
-/** The set with the most bytes on disk (for showing a partial download), preferring `prefer` on a tie. */
+/** Returns the set with the most bytes on disk (to show a partial download); `prefer` wins a tie. */
 export async function mostDownloaded(prefer = 'q4') {
   const a = await inspect('q4f16');
   const b = await inspect('q4');
@@ -88,7 +88,7 @@ export async function mostDownloaded(prefer = 'q4') {
   return a.bytesHave > b.bytesHave ? a : b;
 }
 
-/** Read one stored file as a File (for the runtime to read), or null. */
+/** Returns one stored file as a File (the runtime reads it), or null. */
 export async function openFile(path) {
   const dir = await storeDir(false);
   if (!dir) return null;
@@ -99,7 +99,7 @@ export async function openFile(path) {
   }
 }
 
-/** Delete everything of the model: this commit's folder and the folders of any other commit. Throws when a file is in use. */
+/** Deletes every model folder, this commit's and any other commit's. Throws when a file is in use. */
 export async function removeAll() {
   const r = await root();
   const names = [];
@@ -108,7 +108,7 @@ export async function removeAll() {
   return names.length;
 }
 
-/** What the browser says about storage: how much this extension uses, and how much it may. */
+/** Storage estimate from the browser: bytes used by this extension and its quota. */
 export async function usage() {
   try {
     const e = await navigator.storage.estimate();

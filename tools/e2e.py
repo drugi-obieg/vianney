@@ -1,22 +1,28 @@
-"""End-to-end test: the unpacked extension in a throwaway headless Chrome, against real YouTube pages.
+"""End-to-end test of the unpacked extension in a throwaway headless Chrome, against real YouTube pages.
 
 Usage:
-  1. start Chrome with:  --headless=new --remote-debugging-port=9333 --enable-unsafe-extension-debugging
-                         --user-data-dir=<empty dir>   (see tools/e2e-chrome.sh)
-  2. python3 tools/e2e.py [scenario ...]        scenarios: smoke feed slider break subtitles subtitles-masked pictures pictures-ui pictures-page pictures-mobile defaults options falsepos watchmeta searchflow hoverpreview media-thumbnails kev cleanup popup comments site resets
-                                                also mobile comments-mobile player-mobile break-mobile (the mobile site), music, and live-captions and positives (informational, not run by default)
+  1. Start Chrome with --headless=new --remote-debugging-port=9333 --enable-unsafe-extension-debugging
+     --user-data-dir=<empty dir> (tools/e2e-chrome.sh does this).
+  2. python3 tools/e2e.py [scenario ...]
+     The scenario names are the keys of SCENARIOS at the end of this file. Without arguments all of them run except
+     live-captions and positives, which are informational.
 
-Settings: a scenario starts from env.reset(), the settings that the scenarios were written for (Images off, the gore rule off). The shipped settings of a new install
-(2026-12-14: every rule on, AdamCodd chosen, Images on, music videos the one switch of Clean up that is off) are what "defaults", "resets" and "falsepos" use: env.reset(shipped=True).
+Settings:
+- A scenario starts from env.reset(): Images off and the gore rule off, the baseline the scenarios were written for.
+- env.reset(shipped=True) gives the settings of a new install: every rule on, AdamCodd as picture model, Images on,
+  and the music-videos switch of Clean up as the only one that is off. defaults, resets, falsepos and the mobile
+  scenarios use it.
 
-The scenarios that need a picture model to say something (media-thumbnails, hoverpreview) put a FAKE picture classifier into the extension's service worker (a second
-message listener that answers first): real thumbnails are fetched and shown, and only the model's score is scripted. The scenarios named pictures* download the real models.
-To test another copy of the extension (E2E_EXT_DIR), restart Chrome first: tools/e2e-chrome.sh. Loaded extensions stay for the browser's lifetime,
-and two copies would both act on the same YouTube page and give confusing failures.
+The scenarios that need a picture model (media-thumbnails, hoverpreview) install a fake classifier in the service
+worker (FAKE_CLASSIFIER_JS): real thumbnails are fetched and shown, only the model's score is scripted. The scenarios
+named pictures* download the real models.
 
-It loads the extension with the DevTools method Extensions.loadUnpacked (Chrome 137+ removed
---load-extension from branded builds), drives pages through CDP, and prints PASS/FAIL per check.
-Needs network access to youtube.com; it never signs in.
+To test another copy of the extension, set E2E_EXT_DIR and restart Chrome first (tools/e2e-chrome.sh). Loaded
+extensions stay for the lifetime of the browser, and two copies would both act on the same YouTube page.
+
+The extension is loaded with the DevTools method Extensions.loadUnpacked (Chrome 137+ removed --load-extension from
+branded builds). Pages are driven through CDP, and every check prints PASS or FAIL. The test needs network access to
+youtube.com and never signs in.
 """
 import base64, json, os, sys, time, urllib.request
 
@@ -34,13 +40,17 @@ os.makedirs(SHOTS, exist_ok=True)
 results = []
 
 
-# The rule that the older scenarios count on being off (the shipped settings of 2026-12-14 have every rule on): the gore category of the picture models. (AdamCodd, the
-# default model, has no gore class, so it would be silent anyway; a scenario that names the model of Owen means the rule to be off too.)
+# Rules that env.reset() turns off in the baseline settings: the gore category of the picture models.
+# (The default model, AdamCodd, has no gore class, so the rule only matters for the Owen model.)
 BASELINE_RULES_OFF = {'gore_pictures': False}
 
 
 def rule_count(which='all'):
-    """How many rules the rule files hold ('all'), or how many TEXT rules are on by default ('enabled': the picture rules do nothing while Images is off)."""
+    """Count the rules in the rule files.
+
+    With which='enabled', count only the text rules that are on by default
+    (picture rules are inactive while Images is off).
+    """
     import re
     n = 0
     for f in ('vianney.en.rules', 'vianney.media.en.rules'):
@@ -52,7 +62,9 @@ def rule_count(which='all'):
 
 
 def rule_names(*groups):
-    """The plain names of the rules of these groups in the rule files (the reason a card is hidden for is the plain name of the rule)."""
+    """Return the plain names of the rules in the given groups.
+
+    The reason shown for a hidden card is the plain name of its rule."""
     import re
     names = set()
     for f in ('vianney.en.rules', 'vianney.media.en.rules'):
@@ -109,10 +121,11 @@ def wait_for(page, js, timeout=20, every=0.5):
     return last
 
 
-# A stand-in for the picture classifier, installed in the service worker as a second message listener. The service worker answers `media-status` and `media-ask`
-# of a tab through its own listener; this one is registered later, but it answers at once, and a message that has been answered once is not answered again, so the
-# tab hears this one. Nothing of the real pipeline is needed (no model is downloaded). `p` maps a video id to its scores ({'nsfw': 0.9}); the others score 0.01.
-# `hang` makes the real listener slow instead (it reads the settings first, and that read waits), and this one does not answer: a picture that is never judged.
+# Stand-in for the picture classifier, installed in the service worker as a second message listener. It answers
+# `media-status` and `media-ask` at once, ahead of the real listener, so no model is downloaded.
+# `p` maps a video id to its scores ({'nsfw': 0.9}); every other video scores 0.01.
+# With `hang` set the real listener is delayed (it waits for the settings read) and this one does not answer,
+# so a picture is never judged.
 FAKE_CLASSIFIER_JS = r"""
 (() => {
   if (globalThis.__fake && globalThis.__fake.listener) chrome.runtime.onMessage.removeListener(globalThis.__fake.listener);
@@ -144,9 +157,9 @@ class Env:
         self.ctrl.goto(f'chrome-extension://{self.ext}/src/options/options.html', wait=1.5)
         self.sw = None
 
-    # ---- the service worker, attached to with a debugger (which also keeps it alive)
+    # ---- Service worker: attached through a debugger, which also keeps it alive
     def attach_sw(self):
-        self.ctrl.eval("chrome.runtime.sendMessage({type: 'ai-status'})")   # wake the worker so that it has a target
+        self.ctrl.eval("chrome.runtime.sendMessage({type: 'ai-status'})")   # starts the service worker so that a debugger target exists
         target = None
         for _ in range(20):
             for t in json.load(urllib.request.urlopen(f'http://127.0.0.1:{PORT}/json/list')):
@@ -162,7 +175,7 @@ class Env:
         self.sw = Raw(target['webSocketDebuggerUrl']).__enter__()
         return self.sw
 
-    # ---- the fake picture classifier in the service worker
+    # ---- Fake picture classifier in the service worker
     def install_fake(self):
         self.attach_sw()
         self.sw.eval(FAKE_CLASSIFIER_JS)
@@ -191,22 +204,24 @@ class Env:
     shipped = False
 
     def reset(self, shipped=False):
-        """Empty storage. The scenarios start from the settings they were written for (BASELINE_RULES_OFF: the gore rule off, Images off); shipped=True starts from
-        what a new install has: nothing stored at all but the debug switch."""
+        """Empty the extension storage and write the starting settings.
+
+        By default these are the baseline of the scenarios (BASELINE_RULES_OFF, Images off). With shipped=True only
+        the debug switch is stored, which is what a new install has."""
         self.ctrl.eval("chrome.storage.local.clear()")
         self.shipped = shipped
         if shipped:
             self.settings(debug=True)
         else:
-            self.settings(debug=True, media={'enabled': False}, ruleEnabled={}, language='en')   # English, whatever the language of the machine that runs the test (a phone emulation does not carry --accept-lang)
+            self.settings(debug=True, media={'enabled': False}, ruleEnabled={}, language='en')   # English regardless of the machine language (a phone emulation sends no --accept-lang)
 
     def open_page(self, url, ready_js, timeout=25):
         s = Session().__enter__()
         s.call('Emulation.setDeviceMetricsOverride', {'width': 1300, 'height': 900, 'deviceScaleFactor': 1, 'mobile': False})
         s.goto(url, wait=2)
         wait_for(s, ready_js, timeout)
-        s.click_text([r'^(Alle ablehnen|Reject all)'])   # YouTube's consent dialog in a fresh profile
-        time.sleep(2.5)  # let the extension scan
+        s.click_text([r'^(Alle ablehnen|Reject all)'])   # dismisses the consent dialog of a fresh profile
+        time.sleep(2.5)  # time for the first scan
         return s
 
     def close(self):
@@ -277,7 +292,7 @@ def scenario_slider(env):
     print('\n== slider: sensitivity changes the outcome without reloading')
     env.reset()
     p = env.open_page('https://www.youtube.com/results?search_query=omg+oh+my+god+reaction', SEARCH_READY)
-    weak = {'surface': 'feed-card', 'item': {'title': 'thank god it is friday', 'channel': ''}}   # only the bare word "god": a 15% cue
+    weak = {'surface': 'feed-card', 'item': {'title': 'thank god it is friday', 'channel': ''}}   # only the bare word "god", a weak cue (15%)
     flagged = lambda: [r['rule'] for r in cmd(p, 'evaluate', weak)['flagged']]
     check('at the default level a bare "god" is not flagged', 'lords_name' not in flagged(), str(flagged()))
     before = hidden_ids(p)
@@ -287,17 +302,19 @@ def scenario_slider(env):
     check('a very strict setting (99%) un-hides the 95%-weight matches', len(strict) < len(before), f'{len(before)} -> {len(strict)}')
     env.settings(sensitivity={'lords_name': 0.10})
     lenient = hidden_ids(p)
-    # YouTube re-renders its lists while cards are hidden (it loads more results, and shelves of Shorts come and go), so two
-    # looks at the page never show the same cards; the exact direction is decided by the engine check below
+    # YouTube re-renders its lists while cards are hidden (more results load, Shorts shelves come and go), so two
+    # looks at the page never show the same cards. The exact direction is decided by the engine check below.
     check('a lenient setting (10%) does not make the page un-hide cards (within the churn of the list)', len(lenient) >= 0.8 * len(before), f'{len(before)} -> {len(lenient)}')
     check('and flags the weak cue that the default let through (decided by the engine, not the page)', 'lords_name' in flagged(), str(flagged()))
     p.__exit__(None, None, None)
 
 
 def scenario_break(env):
-    """The break reminder is drawn as the real thing: a video among the videos of a list (home, search, channel, the recommendations next to a video) or a
-    comment among the comments, at a random place, never first, one at a time. It is made of nothing but numbers read from the real neighbours, so the checks
-    below put the two side by side on the real page. The owner's four messages (2026-11-26) are the specification."""
+    """Break reminder: a fake video among the videos of a list, or a fake comment among the comments.
+
+    The item appears at a random place (never first), one at a time. Lists are home, search, channel pages and the
+    recommendations next to a video. The item's measurements are read from its real neighbors, so the checks
+    compare the two side by side on the real page."""
     import re, subprocess
     print('\n== break: the reminder is a video in a list or a comment, among the real ones, and the three dots snooze it')
     HOST = '[data-vianney-ui^="break-"]'
@@ -308,7 +325,7 @@ def scenario_break(env):
     break_state = lambda: env.ctrl.eval("chrome.storage.local.get('breakState').then(r => r.breakState)")
 
     def answered(before, timeout=6):
-        """The state of the watch time after the service worker has answered a click (it does so a moment after the item is gone)."""
+        """State of the watch time after the service worker has handled a click (shortly after the item is gone)."""
         end = time.time() + timeout
         st = break_state()
         while time.time() < end and st and st['nextDueSeconds'] == before['nextDueSeconds']:
@@ -329,14 +346,14 @@ def scenario_break(env):
         wait_for(s, ready, 30)
         s.click_text([r'^(Alle ablehnen|Reject all)'])
         time.sleep(2.5)
-        for _ in range(2):   # YouTube now and then answers a fresh profile in the light theme although the dark one is asked for: ask again
+        for _ in range(2):   # YouTube sometimes serves a fresh profile the light theme although dark is set: retry
             if scheme != 'dark' or s.eval("document.documentElement.hasAttribute('dark')"):
                 break
             s.call('Network.setCookie', {'name': 'PREF', 'value': 'hl=en&gl=US&f6=400', 'domain': '.youtube.com', 'path': '/'})
             s.goto(url, wait=3)
             wait_for(s, ready, 30)
             time.sleep(2.5)
-        if scroll:   # comments only load when the user scrolls down to them
+        if scroll:   # comments load only after scrolling down to them
             s.eval("window.scrollTo(0, 900)")
             time.sleep(2.5)
             s.eval("window.scrollTo(0, 1700)")
@@ -345,7 +362,7 @@ def scenario_break(env):
         return s
 
     def look(p):
-        """Everything the checks need to know about the item in the page, in one go (None while there is none)."""
+        """Collect everything the checks need to know about the item in one call (None while no item is shown)."""
         return p.eval(in_host("""
           const kids = [...h.parentElement.children]; const i = kids.indexOf(h);
           const real = (e) => e.tagName === 'YTD-COMMENT-THREAD-RENDERER' || !!e.querySelector('a[href*="/watch?v="]');
@@ -359,14 +376,14 @@ def scenario_break(env):
         """ % HOST.replace("'", "\\'")))
 
     def mark(p):
-        """Put a mark on the item and on the element before it: if the item is rebuilt or moved, the marks are gone."""
+        """Mark the item and the element before it; if the item is rebuilt or moved, the marks are gone."""
         p.eval(in_host("h.__probe = 'mine'; if (h.previousElementSibling) h.previousElementSibling.__probe = 'before'; return true;"))
 
     def still(p):
         return p.eval(in_host("return h.__probe === 'mine' && !!h.previousElementSibling && h.previousElementSibling.__probe === 'before';"))
 
     def box(p, sel):
-        """Where an element inside the item is, in the window (the item is brought to the middle first)."""
+        """Return center and size of an element inside the item in window coordinates, after centering the item."""
         return p.eval(in_host(f"h.scrollIntoView({{block: 'center'}}); const e = r.querySelector('{sel}'); if (!e) return null; const b = e.getBoundingClientRect(); return {{x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width, h: b.height}};"))
 
     def click(p, sel):
@@ -380,7 +397,10 @@ def scenario_break(env):
         return True
 
     def hover(p, sel):
-        """Put the pointer over an element of the item (YouTube may move the page a little when it adds an advertisement or a prompt: look again until the pointer really is over it)."""
+        """Move the pointer over an element of the item.
+
+        YouTube can shift the page when it inserts an advertisement or a prompt, so the position is measured again
+        until the item is under the pointer."""
         for _ in range(5):
             b = box(p, sel)
             p.call('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': 3, 'y': 3})
@@ -391,7 +411,7 @@ def scenario_break(env):
                 return
 
     def still_shot(p, name):
-        """A picture of the page with the item in the middle of the window and the pointer away from it."""
+        """Screenshot of the page with the item in the middle of the window and the pointer away from it."""
         box(p, '.vc')
         p.call('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': 3, 'y': 3})
         time.sleep(0.8)
@@ -404,7 +424,7 @@ def scenario_break(env):
             cmd(p, 'break', force)
         return wait_for(p, f"!!document.querySelector('{HOST}')", timeout, 0.3)
 
-    # the real neighbour of the item, measured the way the checks can do it without the extension's help: its picture, the text of its title and of its metadata
+    # Page script that measures thumbnail, title and metadata of the item and of its real neighbor, per layout.
     SIDE_BY_SIDE = r"""((layout) => { const h = document.querySelector('%s'); const r = h.shadowRoot;
       const real = h.nextElementSibling; if (!real) return null;
       const pick = {row: {thumb: 'a#thumbnail', title: 'a#video-title yt-formatted-string', meta: '#metadata-line .inline-metadata-item'},
@@ -444,7 +464,8 @@ def scenario_break(env):
           for (const s of sel) { const e = r.querySelector(s); const c = getComputedStyle(e).color; out[s] = {color: c, ratio: Math.round(ratio(c, bg) * 10) / 10}; }
           return out; """))
 
-    # watch-time accounting through the real message path (first of all: a video page that plays would report seconds of its own)
+    # Watch-time accounting through the real message path. It runs before any page is opened, because a playing
+    # video reports seconds of its own.
     env.reset()
     env.settings(debug=True, brk={'afterMinutes': 1, 'snoozeMinutes': 15}, subtitles={'autoCaptions': False})
     env.ctrl.eval("chrome.runtime.sendMessage({type: 'watch-tick', seconds: 90})")
@@ -453,7 +474,7 @@ def scenario_break(env):
     check('the service worker counts reported playback seconds', st and abs(st['accumSeconds'] - 90) < 1, json.dumps(st))
     env.storage_set(breakState=None)
 
-    # ------------------------------------------------------------------------------------------------------------ 1. a list: the results of a search
+    # ---- 1. List page: search results
     p = page('https://www.youtube.com/results?search_query=gregorian+chant', SEARCH_READY)
     snap = cmd(p, 'snapshot')
     check('no reminder before any watching: nothing is due and nothing is in the page', not snap['brk']['due'] and p.eval(f"!document.querySelector('{HOST}')"))
@@ -486,31 +507,32 @@ def scenario_break(env):
         c = contrast(p)
         check('light page: the text is dark on the light page', c and not c['dark'] and c['.title']['ratio'] >= 7 and c['.stats']['ratio'] >= 4.5, json.dumps(c))
 
-        # it stays where it is, and is not rebuilt, for as long as the page is open: the loop of the extension runs every 1.5 s
+        # The item stays in place and is not rebuilt while the page is open; the extension's loop runs every 1.5 s.
         time.sleep(7)
         check('it stays: the same element, in the same place, with the same title, after seven seconds (four ticks of the loop)', still(p) and look(p)['title'] == d['title'] and look(p)['before'] == d['before'])
-        # YouTube draws its lists again now and then and takes foreign elements out: the loop puts the item back where it was, and it has the same words
+        # YouTube redraws its lists and drops foreign elements; the loop puts the item back in the same place
+        # with the same text.
         p.eval(in_host("window.__next = h.nextElementSibling; window.__title = r.querySelector('.title').textContent; h.remove(); return true;"))
         back = wait_for(p, f"!!document.querySelector('{HOST}')", 6, 0.3)
         again = look(p)
         same_place = p.eval(in_host("return h.nextElementSibling === window.__next && r.querySelector('.title').textContent === window.__title;"))
         check('when YouTube takes the item out, the loop puts it back within two ticks: in the same place, with the same title', back and again and again['n'] == 1 and same_place is True, json.dumps(again)[:200] if again else 'gone')
         mark(p)
-        # the watched time is rewritten in place
+        # The watched time is updated in place.
         due(7500)
         changed = wait_for(p, in_host("return r.querySelector('.stats').textContent === 'Watching for 2 hours 5 minutes' ? 'yes' : '';"), 8, 0.3)
         d2 = look(p)
         check('when the watch time changes the time is rewritten: the line, the clock and the sentence of the description', changed and d2['badge'] == '2:05:00' and 'You\'ve been watching for 2 hours 5 minutes.' in p.eval(in_host("return r.querySelector('.desc').textContent")), json.dumps([d2['stats'], d2['badge']]))
         check('... in place: no new element, no move, and the same title', still(p) and d2['title'] == d['title'] and d2['before'] == d['before'] and d2['n'] == 1)
 
-        # a new place on the site is a new choice: the item is made again
+        # Navigating to another page creates a new item.
         p.eval("history.pushState(null, '', '/results?search_query=bread'); window.dispatchEvent(new Event('yt-navigate-finish'))")
         time.sleep(3.5)
         d3 = look(p)
         check('a new place on the site (another address, yt-navigate-finish) makes a new choice: another element is put in the page, still just one', d3 is not None and not still(p) and d3['n'] == 1, json.dumps(d3)[:200] if d3 else 'nothing')
         p.eval("history.pushState(null, '', '/results?search_query=gregorian+chant')")
 
-    # ------------------------------------------------------------------------------------------------------------ 2. the three dots, the thumbnail, the title
+    # ---- 2. Menu (three dots), thumbnail and title
     due(4000)
     time.sleep(0.5)
     ok = wait_for(p, f"!!document.querySelector('{HOST}')", 10, 0.3)
@@ -529,7 +551,7 @@ def scenario_break(env):
         check('Escape closes the menu, and the item stays', p.eval(in_host("return r.querySelector('.menu').hidden")) is True)
         click(p, '.more')
         time.sleep(0.4)
-        p.call('Input.dispatchMouseEvent', {'type': 'mousePressed', 'x': 30, 'y': 600, 'button': 'left', 'clickCount': 1})   # empty ground left of the page
+        p.call('Input.dispatchMouseEvent', {'type': 'mousePressed', 'x': 30, 'y': 600, 'button': 'left', 'clickCount': 1})   # empty area left of the page
         p.call('Input.dispatchMouseEvent', {'type': 'mouseReleased', 'x': 30, 'y': 600, 'button': 'left', 'clickCount': 1})
         time.sleep(0.4)
         check('a click anywhere else closes it too', p.eval(in_host("return r.querySelector('.menu').hidden")) is True)
@@ -562,7 +584,7 @@ def scenario_break(env):
             after = answered(before)
             check(f'... the next reminder is {15} minutes of watching away, and nothing was opened (the address is the same)', abs((after['nextDueSeconds'] - after['accumSeconds']) - 15 * 60) < 1 and p.eval("location.href") == href, json.dumps([before, after]))
 
-    # ------------------------------------------------------------------------------------------------------------ 3. the switches
+    # ---- 3. Switches "In video lists" and "In comments" on a list page
     env.settings(brk={'afterMinutes': 1, 'snoozeMinutes': 15, 'showCard': False, 'showComment': False})
     due(4000)
     time.sleep(5)
@@ -577,7 +599,7 @@ def scenario_break(env):
     env.settings(brk={'afterMinutes': 1, 'snoozeMinutes': 15})
     p.__exit__(None, None, None)
 
-    # ------------------------------------------------------------------------------------------------------------ 4. a video page: the video among the recommendations, or the comment among the comments
+    # ---- 4. Video page: the video among the recommendations, or the comment among the comments
     env.storage_set(breakState=None)
     p = page('https://www.youtube.com/watch?v=dQw4w9WgXcQ', "!!document.querySelector('video') && document.querySelectorAll('#related yt-lockup-view-model').length > 3", scroll=True)
     check('the comments of the video have loaded', p.eval("document.querySelectorAll('ytd-comment-thread-renderer').length") >= 5)
@@ -609,7 +631,7 @@ def scenario_break(env):
             check('the comment has the round picture, a like and a dislike button and Reply, and nothing that names the extension', p.eval(in_host("return r.querySelectorAll('.ic').length === 2 && r.querySelector('.reply').textContent === 'Reply' && r.querySelector('.avatar img').naturalWidth > 0")) is True)
             check('for a screen reader it is labelled as the reminder it is', (d['aria'] or '').startswith('Break reminder from Vianney Content Blocker: '), d['aria'])
             check('nothing visible says "reminder" or "extension"; nothing is position: fixed; no link', not re.search(r'reminder|extension', d['shadowText'], re.I) and d['fixed'] == 0 and d['links'] == 0 and not d['seen'] and d['state'] is None, d['shadowText'][:200])
-            # the real comment next to it: avatar, name, text, buttons in the same places
+            # The real comment next to it: avatar, name, text and buttons are compared for size and position.
             m = p.eval(in_host("""
               const real = h.nextElementSibling.querySelector('ytd-comment-view-model');
               const num = (e, p) => parseFloat(getComputedStyle(e)[p]);
@@ -624,12 +646,12 @@ def scenario_break(env):
             still_shot(p, 'break-comment-light')
         check(f'the {kind} stays where it is for seven seconds (the same element, before the same element)', (time.sleep(7) or True) and still(p) and look(p)['title'] == d['title'])
         if kind == 'comment':
-            p.eval("history.replaceState(null, '', location.href + '&t=30s')")    # YouTube writes a time into the address when you jump to a chapter
+            p.eval("history.replaceState(null, '', location.href + '&t=30s')")    # YouTube adds a time to the address when a chapter is chosen
             time.sleep(3.3)
             check('a time in the address of the video is no new place: the comment is not moved', still(p))
     check('both forms have been seen on a video page (the video in the list, and the comment)', set(seen_kinds) == {'video', 'comment'})
 
-    # one at a time: forcing the other kind takes the first away
+    # One item at a time: forcing the other kind removes the first.
     appear(p, {'kind': 'video', 'index': 3})
     time.sleep(2)
     d = look(p)
@@ -645,7 +667,7 @@ def scenario_break(env):
     p.eval("document.documentElement.removeAttribute('data-vianney-cmd')")
     env.settings(debug=True)
     time.sleep(1.5)
-    # the switches on a video page
+    # Switches on a video page.
     env.settings(brk={'afterMinutes': 1, 'snoozeMinutes': 15, 'showCard': True, 'showComment': False})
     time.sleep(1.5)
     cmd(p, 'break', {'kind': 'comment'})
@@ -661,26 +683,26 @@ def scenario_break(env):
     time.sleep(2)
     mark(p)
     first = p.eval("location.search")
-    p.eval("document.querySelector('#related yt-lockup-view-model a[href*=\"/watch?v=\"]').click()")        # a click on a recommended video: YouTube's own router goes there
+    p.eval("document.querySelector('#related yt-lockup-view-model a[href*=\"/watch?v=\"]').click()")        # YouTube's own router handles the click
     moved = wait_for(p, f"location.search !== {json.dumps(first)} ? 'yes' : ''", 20, 0.3)
     check('a click on a recommended video takes the page to another video (the site\'s own navigation, not a reload)', moved)
     key = lambda: '/watch' + p.eval("location.search").split('&')[0]
     end = time.time() + 30
     ui, d = None, None
-    while time.time() < end:                    # the loop puts the item in where the new video's recommendations are: another element, once the page has changed
+    while time.time() < end:                    # the loop inserts a new element among the recommendations of the new video
         ui = cmd(p, 'snapshot')['brk']['ui']
         d = look(p)
         if d and not still(p) and ui['loc'] == key() and ui['shown']:
             break
         time.sleep(1)
-    time.sleep(3.2)                             # and it stays there
+    time.sleep(3.2)                             # the item must stay there
     d2 = look(p)
     check('on the next video the reminder is put in again as another element among the recommendations of that video (a new place is a new choice), and then stays', bool(d and d2) and d['n'] == 1 and d2['n'] == 1 and not still(p) and ui['loc'] == key() and d2['title'] == d['title'], json.dumps([d, d2, ui, key()])[:700])
     cmd(p, 'break', {})
     p.__exit__(None, None, None)
     env.storage_set(breakState=None)
 
-    # ------------------------------------------------------------------------------------------------------------ 5. the grid of a hashtag page (the same grid as the home page, with the round channel pictures)
+    # ---- 5. Grid page (hashtag page): same grid as the home page, with round channel pictures
     p = page('https://www.youtube.com/hashtag/gregorianchant', "document.querySelectorAll('ytd-rich-item-renderer').length > 8")
     ok = appear(p)
     check('a grid of videos (the shape of the home page): the item appears', ok)
@@ -695,7 +717,7 @@ def scenario_break(env):
     p.__exit__(None, None, None)
     env.storage_set(breakState=None)
 
-    # ------------------------------------------------------------------------------------------------------------ 6. the dark page
+    # ---- 6. Dark theme
     for name, url, ready, layout, scroll in (('list', 'https://www.youtube.com/results?search_query=gregorian+chant', SEARCH_READY, 'row', False),
                                               ('related', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', "!!document.querySelector('video') && document.querySelectorAll('#related yt-lockup-view-model').length > 3", 'compact', False),
                                               ('comment', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', "!!document.querySelector('video')", 'comment', True)):
@@ -703,7 +725,7 @@ def scenario_break(env):
         ok = appear(p, {'kind': 'comment' if name == 'comment' else 'video', 'index': 2} if name != 'list' else None)
         check(f'dark page, {name}: the item appears', ok)
         if ok:
-            time.sleep(3.2)      # two ticks of the loop: whatever was not drawn yet when the item was put in is read again
+            time.sleep(3.2)      # two loop ticks: the item re-reads anything that was not drawn when it was inserted
             c = contrast(p)
             check(f'dark page, {name}: the text is light on the dark page (contrast against the page, measured in the real page)', c and c['dark'] and all(v['ratio'] >= 4.5 for k, v in c.items() if k.startswith('.')), json.dumps(c))
             if layout != 'comment':
@@ -712,7 +734,7 @@ def scenario_break(env):
         p.__exit__(None, None, None)
         env.storage_set(breakState=None)
 
-    # ------------------------------------------------------------------------------------------------------------ 7. the switches on the settings page
+    # ---- 7. Settings page: break reminder pane
     env.reset()
     env.settings(debug=True)
     o = Session().__enter__()
@@ -766,30 +788,29 @@ def scenario_subtitles(env):
     check('the bleeped word and the exclamation were flagged', any('[ __ ]' in t for t in texts) and any('oh my god' in t for t in texts), str(texts))
     spans = w['spans']
     check('mute spans were planned with padding', len(spans) == 2 and all(s['action'] == 'mute-word' for s in spans), json.dumps(spans))
-    # play: put the playhead inside and outside a span and look at the muted flag
+    # Move the playhead inside and outside a span and read the muted flag.
     p.eval("(() => { const v = document.querySelector('video'); v.muted = false; v.pause(); window.__v = v; })()")
     start = spans[1]['start']
     p.eval(f"window.__v.currentTime = {start + 0.3}")
     inside = wait_for(p, "window.__v.muted === true", 4, 0.1)
-    if inside is not True:                               # the player may have ignored the seek: once more
+    if inside is not True:                               # the player may ignore a seek: retry
         p.eval(f"window.__v.currentTime = {start + 0.4}")
         inside = wait_for(p, "window.__v.muted === true", 5, 0.1)
     p.eval("window.__v.currentTime = 6")
     outside = wait_for(p, "window.__v.muted === false", 4, 0.1)
     check('the video is muted inside a span', inside is True)
     check('and unmuted again outside it', outside is True)
-    # visible caption masking
+    # Masking of visible caption text.
     p.eval("""(() => { const c = document.createElement('div'); c.className = 'ytp-caption-window-container';
       const s = document.createElement('span'); s.className = 'ytp-caption-segment'; s.textContent = 'oh my god that was fucking close'; c.appendChild(s); document.body.appendChild(c); })()""")
     time.sleep(0.8)
     masked = p.eval("document.querySelector('.ytp-caption-segment').textContent")
     check('visible caption text is masked', 'fucking' not in masked and 'oh my god' not in masked.lower(), masked)
-    # the video page warning
     cmd(p, 'snapshot')
     p.__exit__(None, None, None)
 
 
-# Captions written by people carry no time for a word, only for a line; the swear word is masked with stars or symbols.
+# Captions written by people: timed per line, not per word. Swear words are masked with asterisks or symbols.
 MASKED_CAPTIONS = {
     'events': [
         {'tStartMs': 2000, 'dDurationMs': 3000, 'segs': [{'utf8': 'What the f*** is going on'}]},
@@ -824,7 +845,7 @@ def scenario_subtitles_masked(env):
     spans = w['spans']
     check('one mute span per line, three lines', len(spans) == 3 and all(s['action'] == 'mute-word' for s in spans), json.dumps(spans))
     first = next(d for d in w['decisions'] if d['text'] == 'f***')
-    # the line has no time for its words: the mute reaches a little before and after the estimate
+    # The line has no time for its words, so the mute starts a little before and ends a little after the estimate.
     wide = [s for s in spans if s['start'] < first['start'] < s['end']]
     check('the span is wider than the estimated word on both sides', len(wide) == 1 and wide[0]['start'] < first['start'] - 0.3 and wide[0]['end'] > first['end'] + 0.3, json.dumps([first, wide]))
     p.eval("(() => { const v = document.querySelector('video'); v.muted = false; v.pause(); window.__v = v; })()")
@@ -867,8 +888,9 @@ CATHOLIC_QUERIES = [
 
 def scenario_falsepos(env):
     print('\n== false positives: reverent and religious content is left alone at the default settings (the faith rules are meant to catch non-Catholic preaching: a Protestant pastor\'s sermon may be hidden)')
-    env.reset(shipped=True)      # what a new install has: every rule on (2026-12-14)
-    faith = rule_names('belief', 'anticatholic')      # chosen on purpose by the owner: they catch what is not Catholic, so a result they hide is not a false alarm of the swearing rules
+    env.reset(shipped=True)      # the settings of a new install: every rule on
+    # The faith rules flag non-Catholic content on purpose, so a card they hide is no false alarm.
+    faith = rule_names('belief', 'anticatholic')
     for q in CATHOLIC_QUERIES:
         p = env.open_page('https://www.youtube.com/results?search_query=' + q.replace(' ', '+'), SEARCH_READY)
         snap = cmd(p, 'snapshot')
@@ -876,16 +898,17 @@ def scenario_falsepos(env):
         caught = [x for x in snap['feed']['states'] if x['reason'] in faith]
         check(f'nothing hidden for "{q}" by a rule that is not about faith ({len(caught)} hidden by the faith rules)', len(flagged) == 0, '; '.join(f"{s['reason']}: {s['title']}" for s in flagged[:4]))
         p.__exit__(None, None, None)
-    # a Catholic channel that warns about the topic of an "against" rule (the owner named four): the channel name (word list catholic_channels, loaded by the real extension)
-    # lowers a strong hit into the band, so that the words alone do not flag it; the same title from another channel is flagged as before
+    # A Catholic channel that warns about the topic of an "against" rule is spared: its name (word list
+    # catholic_channels, loaded by the real extension) lowers a strong hit so that the words alone do not flag it.
+    # The same title from another channel is flagged as before.
     env.settings(ruleEnabled={'divination': True, 'index_philosophers': True})
     p = env.open_page('https://www.youtube.com/results?search_query=gregorian+chant', SEARCH_READY)
     def verdict(title, channel):
         return {r['rule'] for r in cmd(p, 'evaluate', {'item': {'title': title, 'channel': channel}, 'surface': 'feed-card'}, timeout=30)['flagged']}
     check('the real extension: "Ouija Boards" from a stranger\'s channel is flagged by the words (divination)', 'divination' in verdict('Ouija Boards', 'Spooky Nights'))
     check('...and from Ascent of Mount Carmel it is not: a Catholic channel on the topic of the rule is most likely a warning', 'divination' not in verdict('Ouija Boards', 'Ascent of Mount Carmel') and 'divination' not in verdict('Ouija Boards', 'Apostolado Glórias de Maria'))
-    check('a rule about books does not spare the channel: a Catholic channel that discusses the ideas of a philosopher of the Index is flagged (by the owner\'s definition)', 'index_philosophers' in verdict('David Hume on miracles: a lecture', 'Ascent of Mount Carmel') or 'index_philosophers' in verdict('David Hume: the problem of induction explained', 'Ascent of Mount Carmel'))
-    check('...but a title about his life or his influence on others is not flagged by the words (the owner: "its about the life of the person David Hume (historical), not his works")', 'index_philosophers' not in verdict("David Hume's Influence on John Henry Newman", 'Ascent of Mount Carmel') and 'index_philosophers' not in verdict('The life of David Hume: a short biography', 'Spooky Nights'))
+    check('a rule about books does not spare the channel: a Catholic channel that discusses the ideas of a philosopher of the Index is flagged', 'index_philosophers' in verdict('David Hume on miracles: a lecture', 'Ascent of Mount Carmel') or 'index_philosophers' in verdict('David Hume: the problem of induction explained', 'Ascent of Mount Carmel'))
+    check('...but a title about his life or his influence on others is not flagged by the words (it is about the life of the person, not his works)', 'index_philosophers' not in verdict("David Hume's Influence on John Henry Newman", 'Ascent of Mount Carmel') and 'index_philosophers' not in verdict('The life of David Hume: a short biography', 'Spooky Nights'))
     check('a title with a Catholic word but a stranger\'s channel spares nothing', 'divination' in verdict('Ouija Boards: a Catholic girl tries it', 'Spooky Nights'))
     p.__exit__(None, None, None)
 
@@ -929,7 +952,10 @@ PHONE_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, 
 
 
 def phone_page(url, wait=7, scrolls=0, ready=None):
-    """A page of the MOBILE site of YouTube (m.youtube.com), in German, as a phone opens it: a Pixel 8's user agent, 412 x 915, touch."""
+    """Open a page of the mobile YouTube site (m.youtube.com) as a Pixel 8 phone: its user agent, 412 x 915, touch.
+
+    The page is requested in German and the extension follows the browser language, so the scenarios that read
+    English texts set language='en' in the settings first."""
     s = Session().__enter__()
     s.call('Network.enable', {})
     s.call('Emulation.setUserAgentOverride', {'userAgent': PHONE_UA, 'platform': 'Android', 'acceptLanguage': 'de-DE,de;q=0.9'})
@@ -938,7 +964,7 @@ def phone_page(url, wait=7, scrolls=0, ready=None):
     s.goto('https://m.youtube.com' + url, wait=4)
     s.click_text([r'^(Alle ablehnen|Reject all)'])
     time.sleep(wait)
-    if ready:                                            # a slow page (the cards come late): wait for what the check needs, up to fifteen seconds more
+    if ready:                                            # slow pages: wait up to 15 more seconds for what the check needs
         wait_for(s, ready, 15, 0.5)
     for _ in range(scrolls):
         s.eval('window.scrollBy(0, 900)')
@@ -947,17 +973,18 @@ def phone_page(url, wait=7, scrolls=0, ready=None):
 
 
 def scenario_mobile(env):
-    """The mobile site of YouTube (m.youtube.com), which a phone opens (Brave and Firefox on Android, Safari on an iPhone): the same extension, the same rules, other elements.
-    Measured in a phone emulation on the real site (research/mobile.md); the cards of the mobile site are <ytm-...> elements that the card finder was never told about."""
+    """The mobile site of YouTube (m.youtube.com), as opened on a phone: same extension and rules, other elements.
+
+    Measured in a phone emulation on the real site (research/mobile.md). Its cards are `<ytm-...>` elements."""
     print('\n== mobile site: cards, titles and channels, the rules, Clean up, the video page (phone emulation, German)')
     env.reset(shipped=True)
-    env.settings(language='en')   # the emulated phone asks for German, and the extension follows the browser: these checks read the English texts
+    env.settings(language='en')
     env.settings(debug=True, subtitles={'autoCaptions': False}, cleanup=clean())
     manifest = json.load(open(os.path.join(EXT_DIR, 'manifest.json'), encoding='utf-8'))
     scripts = manifest['content_scripts']
     check('the manifest runs every content script on m.youtube.com too', all('https://m.youtube.com/*' in c['matches'] for c in scripts), json.dumps([c['matches'] for c in scripts]))
 
-    # ---- a search: the cards, what the filter reads from them, and what it does
+    # ---- Search: cards, the fields the filter reads from them, and the filter's action
     p = phone_page('/results?search_query=casino+slots+big+win')
     cards = p.eval(f"""(async () => {{ const d = await import('chrome-extension://{env.ext}/src/content/discover.js'); const LINK = 'a[href^="/@"], a[href*="/channel/"]'; const all = d.findCards(document).map((c) => ({{tag: c.el.tagName.toLowerCase(), linked: !!c.el.querySelector(LINK), m: d.extractMeta(c)}})); const cs = all.map((x) => x.m); const videos = all.filter((x) => x.tag === 'ytm-video-with-context-renderer' && x.linked);
         return {{n: cs.length, videos: videos.length, noTitle: cs.filter((m) => !m.title).length, noChannel: videos.filter((x) => !x.m.channel).length, noHandle: videos.filter((x) => !x.m.handle && !x.m.channelId && !x.m.channel).length, dirty: cs.filter((m) => /Aufrufe|views|^\\d+:\\d\\d/.test(m.title)).length}}; }})()""")
@@ -971,7 +998,7 @@ def scenario_mobile(env):
     shot(p, 'mobile-search')
     p.__exit__(None, None, None)
 
-    # ---- the lists: a channel is known by its handle, though its link has no text
+    # ---- Allow and block lists: a channel is identified by its handle, because its link has no text
     q = phone_page('/results?search_query=casino+slots+big+win')
     hidden_handles = q.eval(f"""(async () => {{ const d = await import('chrome-extension://{env.ext}/src/content/discover.js'); return d.findCards(document).filter((c) => ['hide', 'blank'].includes(c.el.dataset.vianneyState)).map((c) => d.extractMeta(c).handle).filter(Boolean); }})()""")
     q.__exit__(None, None, None)
@@ -985,7 +1012,7 @@ def scenario_mobile(env):
         q.__exit__(None, None, None)
         env.settings(lists={'allowChannels': [], 'allowVideos': [], 'denyVideos': [], 'denyChannels': []})
 
-    # ---- the pages of a channel
+    # ---- Channel pages
     c = phone_page('/@veritasium/videos', ready="document.querySelectorAll('ytm-rich-item-renderer').length >= 10")
     titles = c.eval(f"""(async () => {{ const d = await import('chrome-extension://{env.ext}/src/content/discover.js'); const cs = d.findCards(document).map((x) => d.extractMeta(x).title); return {{n: cs.length, dirty: cs.filter((t) => !t || /Aufrufe|Mio\\.|vor \\d/.test(t)).length, first: cs[0]}}; }})()""")
     check("a channel's videos: the cards are found and their titles are the titles, without the views and the age", titles['n'] >= 10 and titles['dirty'] == 0, json.dumps(titles))
@@ -995,7 +1022,7 @@ def scenario_mobile(env):
     check("a channel's Shorts: the title is read from the label of the card", titles['n'] >= 10 and titles['dirty'] == 0, json.dumps(titles))
     c.__exit__(None, None, None)
 
-    # ---- Clean up: the Shorts shelves of a search, the Shorts tab, the banner of the home page
+    # ---- Clean up: Shorts shelves of a search, the Shorts tab, the banner of the home page
     SHORT_SHELF = 'grid-shelf-view-model:has(ytm-shorts-lockup-view-model), ytm-shorts-lockup-view-model'
     TAB = 'ytm-pivot-bar-item-renderer:has(.pivot-shorts)'
     env.settings(cleanup=clean())
@@ -1022,7 +1049,7 @@ def scenario_mobile(env):
     h.__exit__(None, None, None)
     env.settings(cleanup=clean())
 
-    # ---- a video page: the cards next to it, and the warning in front of a flagged video
+    # ---- Video page: cards next to the video, and the warning in front of a flagged video
     w = phone_page('/watch?v=dQw4w9WgXcQ', wait=8)
     rel = w.eval(f"""(async () => {{ const d = await import('chrome-extension://{env.ext}/src/content/discover.js'); const LINK = 'a[href^="/@"], a[href*="/channel/"]'; const cs = d.findCards(document).map((c) => ({{m: d.extractMeta(c), s: d.cardSurface(c.el), linked: !!c.el.querySelector(LINK)}})); return {{n: cs.length, related: cs.filter((c) => c.s === 'related').length, noTitle: cs.filter((c) => !c.m.title).length, noChannel: cs.filter((c) => c.linked && !c.m.channel).length}}; }})()""")
     check('the videos listed under a video are cards of the filter, with title and (when they link to one) channel, and they are "related" (the switch of recommended videos governs them)', rel['n'] >= 5 and rel['related'] == rel['n'] and rel['noTitle'] == 0 and rel['noChannel'] == 0, json.dumps(rel))
@@ -1042,11 +1069,13 @@ STAGE_TEASER_JS = "((text) => { const t = document.querySelector('comments-entry
 
 
 def scenario_break_mobile(env):
-    """The break reminder on the mobile site (m.youtube.com, phone emulation): it is a video in the list, as wide as the screen, its three dots are on the screen
-    (a finger has no hover, so they are always there) and a tap on them opens the menu; "Dismiss" takes the item away and moves the next reminder out."""
+    """Break reminder on the mobile site (m.youtube.com, phone emulation).
+
+    The reminder is a video in the list, as wide as the screen. Its three dots are always visible (a finger has no
+    hover) and a tap opens the menu; "Dismiss" removes the item and moves the next reminder out."""
     print('\n== break on the mobile site: the card in the list, the three dots, the menu by a tap')
     env.reset(shipped=True)
-    env.settings(language='en')   # the emulated phone asks for German, and the extension follows the browser: these checks read the English texts
+    env.settings(language='en')
     env.settings(debug=True, subtitles={'autoCaptions': False}, cleanup=clean())
     HOST = '[data-vianney-ui^="break-"]'
     due = lambda: env.storage_set(breakState={'periodKey': 'session', 'accumSeconds': 4000, 'lastPlayMs': int(time.time() * 1000), 'nextDueSeconds': 60})
@@ -1082,11 +1111,13 @@ def scenario_break_mobile(env):
 
 
 def scenario_comments_mobile(env):
-    """The comments of the MOBILE site (m.youtube.com, a phone emulation): the teaser of the top comment under the video, and the sheet that opens over the video.
-    As in scenario_comments the TEXT of a comment is replaced in the page and the extension's real code judges it."""
+    """Comments on the mobile site (m.youtube.com, phone emulation): the teaser of the top comment under the video
+    and the sheet that opens over the video.
+
+    As in scenario_comments, the text of a comment is replaced in the page and the extension's real code judges it."""
     print('\n== mobile site: comments (the teaser of the top comment, the sheet of all comments)')
     env.reset(shipped=True)
-    env.settings(language='en')   # the emulated phone asks for German, and the extension follows the browser: these checks read the English texts
+    env.settings(language='en')
     env.settings(debug=True, subtitles={'autoCaptions': False}, surfaces=dict(SURFACES_ALL))
     p = phone_page('/watch?v=dQw4w9WgXcQ', wait=7)
     have = wait_for(p, "!!document.querySelector('comments-entry-point-teaser-view-model')", 15)
@@ -1098,7 +1129,8 @@ def scenario_comments_mobile(env):
     check('the comment filter is armed and sees the teaser', snap['comments']['armed'] and snap['comments']['count'] >= 1, json.dumps(snap['comments'])[:200])
     teaser = lambda: p.eval("""(() => { const el = document.querySelector('comments-entry-point-teaser-view-model'); return {state: el.dataset.vianneyState || null, reason: el.dataset.vianneyReason || null, badge: !!el.querySelector(':scope > .vianney-badge'), button: (el.querySelector(':scope > .vianney-badge button') || {}).textContent || null, display: getComputedStyle(el).display, body: getComputedStyle(el.firstElementChild).filter}; })()""")
 
-    # 1. the teaser shows a comment before anyone opens the comments: a flagged one is blurred (never hidden: the teaser is also the button that opens the comments)
+    # 1. Teaser: shows a comment before the comments are opened. A flagged comment is blurred, never hidden, because
+    # the teaser is also the button that opens the comments.
     p.eval(f"({STAGE_TEASER_JS})('OMG oh my god this is insane')")
     wait_for(p, "document.querySelector('comments-entry-point-teaser-view-model').dataset.vianneyState || ''", 6)
     time.sleep(0.4)
@@ -1114,7 +1146,7 @@ def scenario_comments_mobile(env):
     check('a clean comment in the teaser is left alone', teaser()['state'] is None)
     shot(p, 'mobile-teaser')
 
-    # 2. the sheet with all the comments
+    # 2. Sheet with all comments
     p.eval("document.querySelector('comments-entry-point-teaser-view-model').click()")
     n = wait_for(p, "document.querySelectorAll('ytm-comment-renderer').length >= 3 ? document.querySelectorAll('ytm-comment-renderer').length : 0", 20)
     check('the comments open in their sheet', bool(n) and n >= 3, str(n))
@@ -1144,14 +1176,14 @@ def scenario_comments_mobile(env):
     mine = [e for e in logged if 'oh my god' in (e.get('title') or '')]
     check('Activity logs it as a comment, with the rule and the action', bool(mine) and 'lords_name' in mine[0]['flagged'] and mine[0]['id'].startswith('comment:'), json.dumps(mine[:1]))
 
-    # 3. "Hide" takes the whole thread
+    # 3. Action "Hide" removes the whole thread
     env.settings(actions={'lords_name': {'comment': 'hide'}})
     wait_for(p, "document.querySelectorAll('ytm-comment-renderer')[1].closest('ytm-comment-thread-renderer').dataset.vianneyState === 'hide'", 6)
     gone = p.eval("(() => { const t = document.querySelectorAll('ytm-comment-renderer')[1].closest('ytm-comment-thread-renderer'); return {state: t.dataset.vianneyState, display: getComputedStyle(t).display}; })()")
     check('with the action "Hide" the whole thread of that comment is gone', gone['state'] == 'hide' and gone['display'] == 'none', json.dumps(gone))
     env.settings(actions={})
 
-    # 4. the switch
+    # 4. Comments switch
     env.settings(surfaces={**SURFACES_ALL, 'comments': False})
     time.sleep(1.2)
     off = p.eval("({marked: document.querySelectorAll('[data-vianney-kind=comment]').length, armed: document.documentElement.hasAttribute('data-vianney-armed-comments')})")
@@ -1161,11 +1193,13 @@ def scenario_comments_mobile(env):
 
 
 def scenario_player_mobile(env):
-    """The player of the MOBILE site: the video and its details follow the app from one video to the next (it sends other events than the desktop page), the captions
-    of the video are read, a flagged span of them mutes the video, and what the captions show on the screen is masked."""
+    """Player of the mobile site: the video and its details follow the app from one video to the next, the captions
+    are read, a flagged span mutes the video, and the caption text drawn on screen is masked.
+
+    The mobile site sends other navigation events than the desktop page."""
     print('\n== mobile site: the player (the next video, captions, muting, masking)')
     env.reset(shipped=True)
-    env.settings(language='en')   # the emulated phone asks for German, and the extension follows the browser: these checks read the English texts
+    env.settings(language='en')
     env.settings(debug=True, subtitles={'autoCaptions': False})
     p = phone_page('/watch?v=dQw4w9WgXcQ', wait=8)
     sn = wait_for(p, "document.querySelector('video') ? 1 : 0", 15)
@@ -1173,7 +1207,7 @@ def scenario_player_mobile(env):
     w = cmd(p, 'snapshot')['watch']
     check('the extension knows the video, and has its captions (the player asked for them)', w['videoId'] == 'dQw4w9WgXcQ' and w['captionStatus'] == 'loaded' and w['words'] > 50, json.dumps(w)[:240])
 
-    # the next video, inside the app: the page is not loaded again
+    # Next video inside the app: the page is not reloaded.
     nxt = p.eval("""(() => { const a = document.querySelector('ytm-item-section-renderer[section-identifier="related-items"] ytm-video-with-context-renderer a.media-item-thumbnail-container'); if (!a) return null; const id = (a.getAttribute('href').match(/v=([\\w-]{11})/) || [])[1]; window.__same = 'same-document'; a.click(); return id; })()""")
     check('a recommended video is chosen', bool(nxt))
     if nxt:
@@ -1191,9 +1225,9 @@ def scenario_player_mobile(env):
         check('what was planned for the first video (its captions, its spans) is gone', sn2['spans'] == [] and sn2['decisions'] == [], json.dumps(sn2)[:240])
     p.__exit__(None, None, None)
 
-    # flagged captions: the same pipeline as the desktop scenario, on the mobile player
+    # Flagged captions: same pipeline as the desktop scenario, on the mobile player.
     env.reset(shipped=True)
-    env.settings(language='en')   # the emulated phone asks for German, and the extension follows the browser: these checks read the English texts
+    env.settings(language='en')
     env.settings(debug=True, subtitles={'autoCaptions': False})
     p = phone_page('/watch?v=dQw4w9WgXcQ', wait=8)
     for _ in range(30):
@@ -1208,7 +1242,7 @@ def scenario_player_mobile(env):
     p.eval("(() => { const v = document.querySelector('video'); v.muted = false; v.pause(); window.__v = v; })()")
     start = w['spans'][1]['start']
     inside = None
-    for k in range(3):                                   # the player may ignore a seek (a video that has just started): again, a little further in
+    for k in range(3):                                   # the player may ignore a seek right after the video starts: retry a little further in
         p.eval(f"window.__v.muted = false; window.__v.currentTime = {start + 0.3 + 0.1 * k}")
         inside = wait_for(p, "window.__v.muted === true", 4, 0.1)
         if inside is True:
@@ -1218,7 +1252,7 @@ def scenario_player_mobile(env):
     check('the video of the mobile player is muted inside a span', inside is True)
     check('and unmuted again outside it', outside is True)
 
-    # what the mobile player draws as captions: the same elements as on a computer, and a flagged line is masked in them
+    # The mobile player draws captions in the same elements as the desktop player; a flagged line is masked in them.
     p.eval("""(() => { const pl = document.querySelector('#movie_player'); if (pl && pl.toggleSubtitlesOn) pl.toggleSubtitlesOn(); })()""")
     p.eval("(() => { window.__v.currentTime = 62; window.__v.play().catch(() => {}); })()")
     segs = wait_for(p, "document.querySelectorAll('.ytp-caption-segment').length > 0 ? document.querySelectorAll('.ytp-caption-segment').length : 0", 25)
@@ -1234,13 +1268,16 @@ def scenario_player_mobile(env):
 
 SURFACES_ALL = {'feed': True, 'related': True, 'comments': True, 'watchMeta': True, 'subtitles': True}
 STAGE_COMMENT_JS = "((n, text) => { const el = document.querySelectorAll('ytd-comment-view-model')[n]; const t = el.querySelector('#content-text'); (t.querySelector('span') || t).textContent = text; return true; })"
-# a recommended video that is drawn and that the card finder knows (ids: the cards it found), marked data-staged; its title is replaced
+# Picks the second drawn recommended video whose id is among the cards the card finder found (`ids`), marks it with
+# data-staged and replaces its title.
 STAGE_RELATED_JS = r'''((ids, text) => { const id = (l) => ((l.querySelector('a[href*="/watch?v="]') || {}).href || '').match(/[?&]v=([\w-]{11})/); const l = [...document.querySelectorAll('#related yt-lockup-view-model')].filter((x) => x.getBoundingClientRect().height > 0 && id(x) && ids.includes(id(x)[1]))[1]; l.setAttribute('data-staged', ''); const h = l.querySelector('h3'); h.title = text; const a = h.querySelector('a'); a.setAttribute('aria-label', text); (a.querySelector('span') || a).textContent = text; return id(l)[1]; })'''
 
 
 def scenario_comments(env):
-    """A real video page. The comments and the recommended videos on it are real; to be sure that a flagged one is there, the TEXT of one comment and
-    of one recommended video is replaced in the page (the way YouTube itself fills it in), and the extension's real code judges it."""
+    """Comments and recommended videos on a real video page.
+
+    Both are real. To be sure that a flagged one exists, the text of one comment and of one recommended video is
+    replaced in the page the way YouTube fills it in, and the extension's real code judges it."""
     print('\n== video page: comments and recommended videos have a switch and an action of their own')
     env.reset()
     env.settings(debug=True, subtitles={'autoCaptions': False}, surfaces=dict(SURFACES_ALL))
@@ -1257,7 +1294,7 @@ def scenario_comments(env):
     check('the comment filter is armed and sees the comments', snap['comments']['armed'] and snap['comments']['count'] >= 3, json.dumps(snap['comments'])[:160])
     state = lambda i: p.eval(f"(() => {{ const el = document.querySelectorAll('ytd-comment-view-model')[{i}]; return {{state: el.dataset.vianneyState || null, reason: el.dataset.vianneyReason || null, kind: el.dataset.vianneyKind || null, badge: !!el.querySelector(':scope > .vianney-badge'), button: (el.querySelector(':scope > .vianney-badge button') || {{}}).textContent || null, body: getComputedStyle(el.querySelector('#body')).filter}}; }})()")
 
-    # 1. a flagged comment is blurred, with a button
+    # 1. A flagged comment is blurred and has a Show button
     p.eval(f"({STAGE_COMMENT_JS})(1, 'OMG oh my god this is insane')")
     p.eval(f"({STAGE_COMMENT_JS})(2, 'A calm evening of chant, thank you')")
     wait_for(p, "document.querySelectorAll('ytd-comment-view-model')[1].dataset.vianneyState || ''", 6)
@@ -1278,14 +1315,14 @@ def scenario_comments(env):
     mine = [e for e in logged if 'oh my god' in (e.get('title') or '')]
     check('Activity logs it as a comment, with the rule and the action, and with no video to allow or block', bool(mine) and 'lords_name' in mine[0]['flagged'] and mine[0]['action'] == 'blur' and mine[0]['id'].startswith('comment:'), json.dumps(mine[:1]))
 
-    # 2. another action: hide takes the whole thread
+    # 2. Action "hide" removes the whole thread
     env.settings(actions={'lords_name': {'comment': 'hide'}})
     wait_for(p, "document.querySelectorAll('ytd-comment-view-model')[1].closest('ytd-comment-thread-renderer').dataset.vianneyState === 'hide'", 6)
     gone = p.eval("(() => { const t = document.querySelectorAll('ytd-comment-view-model')[1].closest('ytd-comment-thread-renderer'); return {state: t.dataset.vianneyState, display: getComputedStyle(t).display}; })()")
     check('with the action "Hide" the whole thread of that comment is gone', gone['state'] == 'hide' and gone['display'] == 'none', json.dumps(gone))
     env.settings(actions={})
 
-    # 3. the switch
+    # 3. Comments switch
     env.settings(surfaces={**SURFACES_ALL, 'comments': False})
     time.sleep(1.0)
     off = p.eval("({marked: document.querySelectorAll('[data-vianney-kind=comment]').length, armed: document.documentElement.hasAttribute('data-vianney-armed-comments')})")
@@ -1294,7 +1331,7 @@ def scenario_comments(env):
     wait_for(p, "document.querySelectorAll('ytd-comment-view-model')[1].dataset.vianneyState || ''", 6)
     check('and switched on again it is blurred again', state(1)['state'] == 'blur')
 
-    # 4. recommended videos
+    # 4. Recommended videos
     p.eval("window.scrollTo(0, 0)")
     time.sleep(1.5)
     ids = cmd(p, 'snapshot')['feed']['ids']
@@ -1318,7 +1355,7 @@ def scenario_comments(env):
     env.settings(surfaces=dict(SURFACES_ALL))
     p.__exit__(None, None, None)
 
-    # 5. the switches in the settings, and in the popup
+    # 5. Scope switches and rule page on the settings page
     o = Session().__enter__()
     o.call('Emulation.setDeviceMetricsOverride', {'width': 1100, 'height': 900, 'deviceScaleFactor': 1, 'mobile': False})
     o.goto(f'chrome-extension://{env.ext}/src/options/options.html#subtitles', wait=1.6)
@@ -1350,7 +1387,7 @@ def scenario_options(env):
     o.goto(f'chrome-extension://{env.ext}/src/options/options.html', wait=2)
     n = o.eval("document.querySelectorAll('#rule-list .rule-row').length")
     check('every rule is listed', n == rule_count(), f'{n} listed, {rule_count()} in the rule files')
-    # the window: centred, at most 800 px wide, in the Calmet face, with the app icon
+    # The window: centered, at most 800 px wide, set in the Calmet UI font, with the app icon.
     box = o.eval("(() => { const r = document.querySelector('.app').getBoundingClientRect(); return {w: Math.round(r.width), left: Math.round(r.left), right: Math.round(innerWidth - r.right)}; })()")
     check('the settings are one window, 800 px wide and centred', box['w'] == 800 and abs(box['left'] - box['right']) <= 1, json.dumps(box))
     face = o.eval("(async () => { await document.fonts.load('italic 15px \"Calmet UI\"'); await document.fonts.ready; return {family: getComputedStyle(document.body).fontFamily.split(',')[0], loaded: [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family + ' ' + f.style)}; })()")
@@ -1363,7 +1400,7 @@ def scenario_options(env):
     check('in a narrow window nothing scrolls sideways and the sidebar sits on top', narrow['over'] <= 0 and narrow['side'], json.dumps(narrow))
     o.call('Emulation.setDeviceMetricsOverride', {'width': 1180, 'height': 1000, 'deviceScaleFactor': 1, 'mobile': False})
     time.sleep(0.3)
-    # choosing a section starts at the top of the window (the browser itself scrolls to the section that the address names)
+    # Choosing a section starts at the top of the page (the browser itself scrolls to the section named in the address).
     for sec in ('media', 'rules'):
         o.eval(f"location.hash = '#{sec}'")
         time.sleep(0.5)
@@ -1383,7 +1420,7 @@ def scenario_options(env):
     egs = o.eval("[...document.querySelectorAll('#rule-list .rule-row .eg')].filter(e => getComputedStyle(e).display !== 'none').length")
     check('"With examples" shows an example under every rule', egs == rule_count(), str(egs))
     o.eval("document.querySelector('#rule-view [data-view=compact]').click()")
-    # opening a rule
+    # Opening a rule
     o.eval("[...document.querySelectorAll('#rule-list .rule-row')].find((r) => r.querySelector('.title').textContent.trim() === \"God's name in vain\").click()")
     time.sleep(0.7)
     check('clicking a rule opens it on a page of its own', o.eval("location.hash") == '#rules/lords_name' and o.eval("!document.getElementById('rule-detail').hidden && document.getElementById('rules').hidden") is True)
@@ -1404,13 +1441,13 @@ def scenario_options(env):
     o.eval("document.querySelector('#rule-detail .back-link').click()")
     time.sleep(0.5)
     check('"Rules" leads back to the list', o.eval("document.getElementById('rule-detail').hidden && !document.getElementById('rules').hidden") is True)
-    # the switch of a row changes the rule without opening it
+    # The switch of a row changes the rule without opening it.
     before = o.eval("document.querySelector('#rule-list .rule-row[data-rule=insults] input').checked")
     o.eval("document.querySelector('#rule-list .rule-row[data-rule=insults] input').click()")
     time.sleep(0.6)
     stored = env.ctrl.eval("chrome.storage.local.get('settings').then(r => r.settings.ruleEnabled)")
     check('the switch in a row turns a rule on or off without opening it', stored.get('insults') is (not before) and o.eval("location.hash") != '#rules/insults', json.dumps(stored))
-    # search
+    # Search
     o.eval("(() => { const s = document.getElementById('search'); s.value = 'gamble'; s.dispatchEvent(new Event('input')); })()")
     time.sleep(0.5)
     rows = o.eval("[...document.querySelectorAll('#rule-list .rule-row')].map(r => r.dataset.rule)")
@@ -1420,7 +1457,7 @@ def scenario_options(env):
     check('and says so when nothing matches', 'No rule matches' in o.eval("document.getElementById('rule-list').textContent"))
     o.eval("(() => { const s = document.getElementById('search'); s.value = ''; s.dispatchEvent(new Event('input')); })()")
     time.sleep(0.4)
-    # the sidebar
+    # Sidebar
     items = o.eval("[...document.querySelectorAll('#nav .nav-item span:nth-child(2)')].map(e => e.textContent)")
     check('the sidebar lists the sections', items == ['Rules', 'Break reminder', 'Scope', 'Clean up', 'On-device AI', 'Images', 'Allow & Block', 'Activity', 'Test rules'], str(items))
     tiles = o.eval("[...document.querySelectorAll('#nav .tile svg')].length")
@@ -1428,7 +1465,7 @@ def scenario_options(env):
     o.eval("document.querySelector('#nav [data-pane=break]').click()")
     time.sleep(0.5)
     check('choosing a section shows it and marks it', o.eval("!document.getElementById('break').hidden && document.querySelector('#nav [data-pane=break]').getAttribute('aria-current') === 'page'") is True)
-    # the test box
+    # Test box
     o.eval("location.hash = '#test'")
     time.sleep(0.4)
     o.eval("document.getElementById('test-text').value = 'oh my god, this is fucking great'; document.getElementById('test-surface').value = 'feed-card'; document.getElementById('test-run').click()")
@@ -1450,7 +1487,8 @@ def scenario_resets(env):
     loads = [0]
 
     def go(hash_, wait=1.3):
-        # a new query makes it a new page: a change of the #address alone would keep the settings the old page read, and it would write them back
+        # A new query string loads a new page. Changing only the #hash would keep the settings the old page read
+        # and write them back.
         loads[0] += 1
         o.goto(f'chrome-extension://{env.ext}/src/options/options.html?load={loads[0]}{hash_}', wait=wait)
 
@@ -1469,7 +1507,7 @@ def scenario_resets(env):
         wait_for(o, "document.readyState === 'complete' && !!document.querySelector('#nav .nav-item')", 8)
         time.sleep(0.5)
 
-    # ---- one rule: the popups show what is in force, there is no "Default" entry, and a button in the block puts it back
+    # ---- One rule: popups show the action in force (no "Default" entry); a button in the block resets it
     go('#rules/lords_name')
     popups = o.eval("[...document.querySelectorAll('#rule-detail .acts-row select')].map((s) => [...s.options].map((x) => x.value))")
     check('the Actions popups have no empty "Default" entry', bool(popups) and all('' not in p and len(p) >= 2 for p in popups), json.dumps(popups))
@@ -1484,7 +1522,7 @@ def scenario_resets(env):
     pick('Comments', 'dim')
     pick('Comments', 'blur')
     check('choosing the action the rule says is no choice at all', stored('actions') == {} and o.eval(f"{btn}.disabled") is True, json.dumps(stored('actions')))
-    # the sensitivity block says the same
+    # The sensitivity block behaves the same way.
     o.eval("""(() => { const r = document.querySelector('#rule-detail input[type=range]'); r.value = 30; r.dispatchEvent(new Event('input')); r.dispatchEvent(new Event('change')); })()""")
     time.sleep(0.6)
     labels = o.eval("[...document.querySelectorAll('#rule-detail .presets button')].map((b) => b.textContent)")
@@ -1496,7 +1534,7 @@ def scenario_resets(env):
     check('the button removes it again', stored('sensitivity') == {}, json.dumps(stored('sensitivity')))
     shot(o, 'options-rule-reset')
 
-    # ---- a section: the break reminder (no question asked), and nothing of another section changes
+    # ---- One section: the break reminder resets without confirmation and leaves other sections alone
     env.settings(surfaces={'feed': True, 'related': True, 'comments': False, 'watchMeta': True, 'subtitles': True}, brk={'afterMinutes': 45, 'message': 'Rest a little'}, cleanup={'shorts': False})
     go('#break')
     check('before: the break pane shows the user\'s 45 minutes', o.eval("document.getElementById('brk-after').value") == '45')
@@ -1507,7 +1545,7 @@ def scenario_resets(env):
     check('the break reminder is back at 120 minutes with no message, in the store and on the page', brk['afterMinutes'] == 120 and brk.get('message') == '' and o.eval("document.getElementById('brk-after').value") == '120', json.dumps(brk))
     check('another section is not touched', stored('surfaces')['comments'] is False and stored('cleanup')['shorts'] is False, json.dumps([stored('surfaces'), stored('cleanup')['shorts']]))
     check('the toolbar says what happened', 'break reminder' in o.eval("document.getElementById('toolbar-note').textContent").lower(), o.eval("document.getElementById('toolbar-note').textContent"))
-    # Scope and Clean up
+    # Scope and Clean up sections
     go('#subtitles')
     click('#subtitles .reset-row button')
     after_reload()
@@ -1517,7 +1555,7 @@ def scenario_resets(env):
     after_reload()
     check('Clean up: the Shorts switch is back on', stored('cleanup')['shorts'] is True and o.eval("document.getElementById('cl-shorts').checked") is True)
 
-    # ---- what would lose the user's own work asks first: the rules and the lists
+    # ---- Resets that discard user-made changes ask for confirmation first: rules and lists
     env.settings(ruleEnabled={'lords_name': False}, sensitivity={'lords_name': 0.3}, actions={'lords_name': {'comment': 'hide'}}, lists={'allowVideos': [], 'allowChannels': ['Good Channel'], 'denyVideos': [], 'denyChannels': ['Bad Channel']})
     go('#rules')
     click('#rules .reset-row button')
@@ -1541,7 +1579,7 @@ def scenario_resets(env):
     after_reload()
     check('the lists are empty', stored('lists') == {'allowVideos': [], 'allowChannels': [], 'denyVideos': [], 'denyChannels': []}, json.dumps(stored('lists')))
 
-    # ---- everything, from the foot of the sidebar: settings go, the log, the watch time and the test switch stay
+    # ---- Reset all, from the sidebar footer: settings are reset; the log, the watch time and the debug switch are kept
     env.settings(enabled=False, brk={'afterMinutes': 5}, ai={'enabled': False}, media={'enabled': True}, ruleEnabled={'lords_name': False}, lists={'allowVideos': [], 'allowChannels': [], 'denyVideos': [], 'denyChannels': ['Bad Channel']}, debug=True)
     env.ctrl.eval("chrome.storage.local.set({log: [{t: 1, id: 'x', surface: 'feed-card', title: 'kept', flagged: false}], breakState: {periodKey: 'session', accumSeconds: 77, lastPlayMs: 1, nextDueSeconds: 99}})")
     go('#rules')
@@ -1581,7 +1619,7 @@ def scenario_music(env):
     log = env.ctrl.eval("chrome.storage.local.get('log').then(r => (r.log || []).filter((e) => e.via === 'mark').length)")
     check('the Activity log says that it was a mark, not a rule', log >= 1, str(log))
     shot(p, 'music-hidden')
-    # an allowed video is not hidden for being music
+    # A video on the allow list is not hidden for being music.
     keep = sorted(music)[0]
     env.settings(debug=True, cleanup={'music': True}, lists={'allowVideos': [keep], 'allowChannels': [], 'denyVideos': [], 'denyChannels': []})
     time.sleep(2.5)
@@ -1589,7 +1627,7 @@ def scenario_music(env):
     check('a video on the allow list stays, music or not', state in ('none', None) or state != 'hide', str(state))
     p.__exit__(None, None, None)
 
-    # off: nothing is hidden for being music
+    # Option off: no card is hidden for being music.
     env.settings(debug=True, cleanup={'music': False}, lists={'allowVideos': [], 'allowChannels': [], 'denyVideos': [], 'denyChannels': []})
     p = env.open_page('https://www.youtube.com/results?search_query=taylor+swift+official+music+video', SEARCH_READY)
     time.sleep(2.0)
@@ -1597,7 +1635,7 @@ def scenario_music(env):
     check('with the option off no card is hidden for being music (the default)', not [x for x in snap['feed']['states'] if x['reason'] == 'Music video'], json.dumps(snap['feed']['states'])[:200])
     p.__exit__(None, None, None)
 
-    # not music: left alone, with the option on
+    # Option on, search without music: no card is hidden.
     env.settings(debug=True, cleanup={'music': True})
     p = env.open_page('https://www.youtube.com/results?search_query=how+to+cook+pasta+tutorial', SEARCH_READY)
     time.sleep(2.0)
@@ -1605,7 +1643,7 @@ def scenario_music(env):
     check('a search for cooking has no music mark and nothing is hidden', not [x for x in snap['feed']['states'] if x['reason'] == 'Music video'], json.dumps(snap['feed']['states'])[:200])
     p.__exit__(None, None, None)
 
-    # the recommendations of a music video
+    # Recommendations next to a music video.
     p = env.open_page('https://www.youtube.com/watch?v=dQw4w9WgXcQ', WATCH_READY)
     p.eval('window.scrollBy(0, 300)')
     time.sleep(3.0)
@@ -1616,7 +1654,7 @@ def scenario_music(env):
     check('next to a music video the recommended music videos are hidden too', len(music) >= 4 and len(hidden & music) >= max(3, len(music) - 2) and hidden <= music, f'marked {len(music)}, hidden {len(hidden)}')
     p.__exit__(None, None, None)
 
-    # the settings page: a switch in Clean up, off, and it is saved
+    # Settings page: the Clean up switch for music videos starts off and is saved.
     o = Session().__enter__()
     o.call('Emulation.setDeviceMetricsOverride', {'width': 1100, 'height': 1000, 'deviceScaleFactor': 1, 'mobile': False})
     env.reset()
@@ -1687,7 +1725,7 @@ def scenario_media_options(env):
     goto_hash(o, '#rules/lords_name')
     text_opts = o.eval("""[...document.querySelectorAll('#rule-detail .acts-row select')].map(s => [...s.options].map(x => x.value).join(','))""")
     check('text rules get one choice per surface (lists, recommended videos, comments, the video page, subtitles), each with that surface\'s own actions', bool(text_opts) and len(text_opts) == 5 and 'blackout' not in ','.join(text_opts), str(text_opts))
-    # settings stored by an earlier version (Chrome's own model, votes, the sound check) load without a fuss
+    # Settings that contain obsolete keys (Chrome's own model, votes, sound check) still load.
     env.settings(media={'enabled': True, 'votes': 3, 'refusalIsFlag': True, 'rememberFlagged': True, 'audio': {'enabled': True, 'windowSeconds': 8}, 'thumbnails': {'enabled': True, 'model': 'prompt'}}, ai={'enabled': True, 'backend': 'prompt', 'shots': 2})
     o.goto(f'chrome-extension://{env.ext}/src/options/options.html#media', wait=2)
     wait_for(o, "document.getElementById('pic-model') && document.getElementById('pic-model').options.length > 2", 15)
@@ -1715,7 +1753,7 @@ def scenario_media_thumbnails(env):
     p.eval('window.scrollTo(0, 0)')
     check('the page shows several thumbnails', len(ids) >= 4, str(ids))
     card_ids = cmd(p, 'snapshot')['feed']['ids']
-    both = [i for i in ids if i in card_ids]          # thumbnails that sit in a video card the feed filter recognises
+    both = [i for i in ids if i in card_ids]          # thumbnails inside a card that the feed filter recognizes
     check('most of them sit in recognised video cards', len(both) >= 4, f'{len(both)} of {len(ids)}: cards {len(card_ids)}')
     if len(both) < 4:
         p.__exit__(None, None, None)
@@ -1725,7 +1763,7 @@ def scenario_media_thumbnails(env):
     snap = cmd(p, 'snapshot')
     check('with the feature off nothing is held or judged', snap['thumbs']['active'] is False and snap['thumbs']['hold'] is False and not env.fake_log())
 
-    # switch it on
+    # Switch Images on.
     env.settings(debug=True, media=MEDIA_ON)
 
     def state_of(vid):
@@ -1766,7 +1804,7 @@ def scenario_media_thumbnails(env):
     check('the flagged thumbnail is in the log, with the way it was judged (classifier) and the model', [bad, 'classifier', 'adamcodd-vit-384'] in logged, str(logged))
     shot(p, 'media-thumbnails')
 
-    # "blackout": the picture is replaced by pure black, the card and its title stay
+    # Action "blackout": the picture turns pure black; the card and its title stay.
 
     def thumb_look(vid):
         return p.eval(f"""(() => {{ const imgs = [...document.querySelectorAll('img')].filter(i => (i.getAttribute('src') || '').includes('/{vid}/'));
@@ -1775,7 +1813,7 @@ def scenario_media_thumbnails(env):
           return {{x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height, filter: getComputedStyle(img).filter, shown: !c || getComputedStyle(c).display !== 'none', thumb: c ? c.dataset.vianneyThumb || null : null}}; }})()""")
 
     def pixels(look):
-        # the middle of the picture: the corners carry overlays (the duration, our own badge)
+        # Samples the middle of the picture; the corners carry overlays (the duration, the extension's badge).
         png = p.call('Page.captureScreenshot', {'format': 'png', 'clip': {'x': look['x'] + look['w'] * 0.2, 'y': look['y'] + look['h'] * 0.3, 'width': look['w'] * 0.6, 'height': look['h'] * 0.4, 'scale': 1}})['data']
         return p.eval(f"""new Promise((res) => {{ const i = new Image(); i.onerror = () => res(null); i.onload = () => {{ const c = document.createElement('canvas'); c.width = i.width; c.height = i.height;
           const g = c.getContext('2d'); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let sum = 0, top = 0;
@@ -1793,7 +1831,7 @@ def scenario_media_thumbnails(env):
     time.sleep(0.6)
     look = thumb_look(bad)
     check('"Show" reveals the picture again', bool(look) and look['thumb'] == 'revealed' and look['filter'] == 'none', json.dumps(look))
-    p.eval('window.scrollBy(0, 1)')            # any page change makes the feed filter scan again; the reveal must survive that
+    p.eval('window.scrollBy(0, 1)')            # any page change triggers a new scan; the reveal must survive it
     time.sleep(2.0)
     look = thumb_look(bad)
     check('and it stays revealed when the feed is scanned again (the guard remembers the click)', bool(look) and look['thumb'] == 'revealed', json.dumps(look))
@@ -1804,7 +1842,7 @@ def scenario_media_thumbnails(env):
     look = thumb_look(bad)
     check('and "Hide" blacks it out again', bool(look) and look['thumb'] == 'blackout' and look['filter'] == 'brightness(0)', json.dumps(look))
 
-    # the user's choice of the action for the rule: blur, then the rule's own (blackout) again
+    # The user's action choice for the rule: blur, then the rule's own action (blackout) again.
     env.settings(debug=True, media=MEDIA_ON, actions={'nsfw_pictures': {'thumbnail': 'blur'}})
     c = None
     end = time.time() + 20
@@ -1824,7 +1862,7 @@ def scenario_media_thumbnails(env):
         time.sleep(0.7)
     check('without the choice the rule\'s own action (blackout) applies again', bool(c) and c['thumb'] == 'blackout', json.dumps(c))
 
-    # the sensitivity of the rule decides what a score is: at 0.95 the same 0.9 is not enough
+    # The rule's sensitivity decides which scores flag: at 0.95 a score of 0.9 is not enough.
     env.settings(debug=True, media=MEDIA_ON, sensitivity={'nsfw_pictures': 0.95})
     c = None
     end = time.time() + 20
@@ -1836,7 +1874,7 @@ def scenario_media_thumbnails(env):
     check('with the level of the rule moved above the score, the picture is shown again (the same answer, judged anew)', bool(c) and c['thumb'] is None, json.dumps(c))
     env.settings(debug=True, media=MEDIA_ON, sensitivity={})
 
-    # lists win over the model
+    # Allow and block lists take precedence over the model.
     env.settings(debug=True, media=MEDIA_ON, lists={'allowVideos': [bad], 'allowChannels': [], 'denyVideos': [good], 'denyChannels': []})
     time.sleep(2.5)
     c_bad = state_of(bad)
@@ -1853,11 +1891,11 @@ def scenario_media_thumbnails(env):
         time.sleep(0.7)
     check('taking a video off the allow list judges it again', bool(c) and c['thumb'] == 'blackout', json.dumps(c))
 
-    # fail open: the model goes away
+    # Fail open: when the model becomes unavailable, the guard switches itself off.
     env.fake("__fake.availability = 'unavailable'")
     env.media_status(force=True)
     time.sleep(0.5)
-    env.settings(debug=True, media=dict(MEDIA_ON, thumbnails=dict(MEDIA_ON['thumbnails'], holdSeconds=41)))      # a changed setting makes the pages ask for the status again
+    env.settings(debug=True, media=dict(MEDIA_ON, thumbnails=dict(MEDIA_ON['thumbnails'], holdSeconds=41)))      # a changed setting makes pages ask for the status again
     ctrl_ok = env.ctrl.eval("chrome.runtime.sendMessage({type: 'media-status', force: true})")
     time.sleep(2.5)
     t = cmd(p, 'snapshot')['thumbs']
@@ -1865,7 +1903,7 @@ def scenario_media_thumbnails(env):
     marked = p.eval("document.querySelectorAll('[data-vianney-thumb]').length")
     check('when the model is unavailable the check switches itself off and nothing stays hidden', ctrl_ok.get('image') == 'unavailable' and t['active'] is False and held is False and marked == 0, f"status {ctrl_ok}, active {t['active']} hold {held} marked {marked}")
 
-    # and the master switch off
+    # Master switch off.
     env.fake("__fake.availability = 'available'")
     env.media_status(force=True)
     env.settings(debug=True, media={'enabled': False})
@@ -1875,17 +1913,17 @@ def scenario_media_thumbnails(env):
     p.__exit__(None, None, None)
 
 
-# ---------------------------------------------------------------------------------------------------------------- clean up and popup
+# ---- Clean up and popup
 CLEAN_KEYS = ['shorts', 'shortsAsVideos', 'games', 'movies', 'explore', 'more', 'banners']
 
 
 def clean(**on):
-    """A cleanup setting with only the named switches on."""
+    """Return a Clean up setting with only the named switches on."""
     return {**{k: False for k in CLEAN_KEYS}, **on, 'shelfTitles': on.get('shelfTitles', [])}
 
 
 def german_page(url, width=1440, wait=6, scrolls=0):
-    """A YouTube page in German, the way it looks for the person who asked for Clean up: nothing may depend on English words."""
+    """Open a YouTube page in German, so that the Clean up selectors are checked not to depend on English text."""
     s = Session().__enter__()
     s.call('Emulation.setDeviceMetricsOverride', {'width': width, 'height': 900, 'deviceScaleFactor': 1, 'mobile': False})
     s.call('Network.enable')
@@ -1952,7 +1990,7 @@ def scenario_cleanup(env):
     shot(p, 'cleanup-sidebar')
     p.__exit__(None, None, None)
 
-    # the shelves and rows inside pages
+    # Shelves and rows inside pages
     def around(url, selector, label, scrolls=2, **on):
         env.settings(cleanup=clean())
         q = german_page(url, scrolls=scrolls)
@@ -1977,7 +2015,7 @@ def scenario_cleanup(env):
     around('https://www.youtube.com/results?search_query=avengers+film&hl=de&gl=DE', 'ytd-shelf-renderer:has(ytd-grid-movie-renderer), ytd-movie-renderer', 'the movie shelf of a search', movies=True)
     around('https://www.youtube.com/watch?v=dQw4w9WgXcQ&hl=de&gl=DE', 'ytd-feed-nudge-renderer', 'the "recommendations not right?" banner', scrolls=3, banners=True)
 
-    # a Shorts address opens in the normal player
+    # A /shorts/ address opens in the normal player.
     env.settings(cleanup=clean())
     q = german_page('https://www.youtube.com/results?search_query=lustig+katze&hl=de&gl=DE', scrolls=1)
     short_id = q.eval("(() => { const a = document.querySelector('a[href^=\"/shorts/\"]'); const m = a && a.getAttribute('href').match(/\\/shorts\\/([\\w-]{11})/); return m ? m[1] : null; })()")
@@ -1995,7 +2033,7 @@ def scenario_cleanup(env):
     else:
         print('   (no Shorts link on the search page today: the redirect was not checked)')
 
-    # shelves by title: take the title of a real shelf, whatever language it is in
+    # Shelves by title: use the title of a real shelf, in whatever language it is.
     env.settings(cleanup=clean())
     q = german_page('https://www.youtube.com/podcasts?hl=de&gl=DE', scrolls=2)
     titles = q.eval("[...document.querySelectorAll('ytd-rich-shelf-renderer')].map((e) => { const t = e.querySelector('#title, h2'); return t ? t.textContent.replace(/\\s+/g, ' ').trim() : ''; }).filter(Boolean)")
@@ -2015,7 +2053,7 @@ def scenario_cleanup(env):
         print('   (the podcasts page had fewer than 3 shelves today: shelves by title were not checked)')
     q.__exit__(None, None, None)
 
-    # the settings page
+    # Settings page
     o = Session().__enter__()
     o.call('Emulation.setDeviceMetricsOverride', {'width': 1100, 'height': 1000, 'deviceScaleFactor': 1, 'mobile': False})
     env.settings(cleanup={**clean(shorts=True), 'shelfTitles': ['Von YouTube empfohlen']})
@@ -2082,11 +2120,14 @@ def scenario_popup(env):
 
 
 def scenario_site(env):
-    """The website on a phone and on a desktop. Needs the built site: jekyll build, then e.g. `python3 -m http.server 4000 -d <output>`, then
+    """The website on a phone and on a desktop.
+
+    Needs the built site: `jekyll build`, then e.g. `python3 -m http.server 4000 -d <output>`, then
     SITE_URL=http://127.0.0.1:4000/ python3 tools/e2e.py site   (skipped when SITE_URL is not set).
-    The links into the extension (Activity, Tweak settings) open only from the sites that manifest.json names. The manifest names the real site, so for a
-    local site run the browser with a copy of the extension whose manifest also names http://127.0.0.1/* (E2E_EXT_DIR=<that copy>): those clicks are
-    checked when the manifest allows the origin of SITE_URL, and skipped otherwise."""
+    The links into the extension (Activity, Tweak settings) open only from the sites that manifest.json names, and the
+    manifest names the real site. To test a local site, run the browser with a copy of the extension whose manifest
+    also names http://127.0.0.1/* (E2E_EXT_DIR=<that copy>). Those clicks are checked when the manifest allows the
+    origin of SITE_URL and skipped otherwise."""
     import re
     from urllib.parse import urlparse
     base = os.environ.get('SITE_URL')
@@ -2095,7 +2136,7 @@ def scenario_site(env):
         print('   (SITE_URL is not set: skipped)')
         return
     base = base.rstrip('/') + '/'
-    _s = Session().__enter__()                      # a language that an earlier run left in the browser's storage would send the English pages elsewhere
+    _s = Session().__enter__()                      # clears a language saved by a previous run, which would redirect the English pages
     _s.call('Storage.clearDataForOrigin', {'origin': '{u.scheme}://{u.netloc}'.format(u=urlparse(base)), 'storageTypes': 'local_storage'})
     _s.__exit__(None, None, None)
 
@@ -2128,7 +2169,7 @@ def scenario_site(env):
 
     for scheme in ('light', 'dark'):
         s = phone(scheme=scheme)
-        s.goto(base + '?month=7', wait=1.6)     # July is one of the months with characters in front of the window, but not on a phone
+        s.goto(base + '?month=7', wait=1.6)     # July has characters in front of the window on a desktop, but not on a phone
         st = state(s)
         check(f'{scheme}: the home page opens on the Idea page, not on the list, with the list one step back', st['screen'] == 'page' and st['content'] and not st['side'] and st['hash'] == '#open' and st['over'] <= 0 and s.eval("history.state && history.state.screen") == 'page', json.dumps(st))
         hero = s.eval("""(() => { const h = document.querySelector('.hero'); const r = h.getBoundingClientRect(); const i = h.querySelector('img');
@@ -2184,7 +2225,7 @@ def scenario_site(env):
         check(f'{width} px wide: no page scrolls sideways', all(o <= 0 for o in over), str(over))
         s.__exit__(None, None, None)
 
-    # ---- a desktop: the window keeps still and its page scrolls, the sidebar and the page show together, the wallpaper of the month
+    # ---- Desktop: fixed window with scrolling content, sidebar and page side by side, wallpaper of the month
     s = desktop()
     s.goto(base + 'install.html', wait=1.8)
     st = state(s)
@@ -2225,7 +2266,7 @@ def scenario_site(env):
               info['doc'] <= 0 and info['hero'][0] <= 2 and info['hero'][1] <= 2 and info['title'] == 'Vianney Content Blocker' and not info['french'] and info['side'].startswith('Vianney Content Blocker'), json.dumps(info))
         check(f'{scheme} desktop: the page starts with one sentence about the extension, then one quotation in a plain card (no coloured edge)', info['intro'].startswith('Vianney Content Blocker is a free browser extension for YouTube.') and 'Kev-0.6B' in info['intro'] and info['quotes'] == 1 and info['edge'] == ['1px', True] and 0 < info['top'] < 40, json.dumps(info))
         check(f'{scheme} desktop: eight rows, each to its place on the Features page', info['rows'] == ['#hide', '#rules', '#sensitivity', '#subtitles', '#clean-up', '#break-reminder', '#images', '#on-device-ai'], json.dumps(info['rows']))
-        # the window keeps still: the document does not scroll, the content does, and the credits are the last thing in it
+        # The document does not scroll, only the content does, and the credits are the last thing in it.
         s.eval("document.querySelector('.content').scrollTop = 99999")
         time.sleep(0.3)
         more = s.eval("""(() => { const c = document.querySelector('.content'), k = document.querySelector('.credits').getBoundingClientRect(), a = document.querySelector('.content').getBoundingClientRect();
@@ -2242,7 +2283,7 @@ def scenario_site(env):
     check('desktop, a tall window: the credits sit at the bottom of the window, not under the last row', 0 <= gap <= 40, str(gap))
     s.__exit__(None, None, None)
 
-    # ---- the Features page: the window's content scrolls under the toolbar, a link lands under it, the pictures come in light and dark
+    # ---- Features page: content scrolls under the toolbar, links land below it, pictures come in light and dark
     for scheme in ('light', 'dark'):
         s = desktop(scheme=scheme)
         s.goto(base + 'features.html', wait=1.6)
@@ -2251,20 +2292,21 @@ def scenario_site(env):
         time.sleep(0.4)
         after = s.eval("(() => { const r = document.querySelector('.toolbar').getBoundingClientRect(); return {top: Math.round(r.top), win: scrollY, at: document.querySelector('.content').scrollTop}; })()")
         check(f'{scheme} desktop: Features: the content scrolls inside the window, the toolbar stays on top and the document does not move', before['doc'] <= 0 and before['can'] > 1500 and after['at'] == 900 and after['win'] == 0 and after['top'] == before['top'], json.dumps([before, after]))
-        # every picture comes in as it is scrolled to (they load lazily), the right one for the colour scheme
+        # Pictures load lazily as they are scrolled into view; each has a light and a dark variant.
         s.eval("""window.__done = (async () => { const c = document.querySelector('.content'); for (let y = 0; y <= c.scrollHeight; y += 500) { c.scrollTop = y; await new Promise((r) => setTimeout(r, 120)); } return true; })()""")
         time.sleep(0.5)
         s.eval('window.__done')
         time.sleep(1.2)
         pics = s.eval("[...document.querySelectorAll('figure.shot img')].map((i) => [i.naturalWidth, Math.round(i.getBoundingClientRect().width), i.currentSrc.split('/').pop()])")
         check(f'{scheme} desktop: Features: {len(pics)} pictures of YouTube, all loaded, all of the {scheme} kind', len(pics) >= 6 and all(p[0] > 0 and p[1] > 150 and p[2].endswith(f'-{scheme}.webp') for p in pics), json.dumps(pics)[:300])
-        # the options are text of the settings page, not pictures: real size, in one column, selectable
+        # The options are real text of the settings page, not pictures: real size, one column, selectable.
         text = s.eval("""(() => { const blocks = [...document.querySelectorAll('figure.xopt')]; const title = document.querySelector('.xopt .rule-row .title'); const cs = getComputedStyle(title);
             return {blocks: blocks.length, pictures: document.querySelectorAll('figure.xopt img').length, size: parseFloat(cs.fontSize), family: cs.fontFamily.split(',')[0], scale: getComputedStyle(blocks[0]).transform, rows: document.querySelectorAll('figure.xopt .rule-row').length,
                    dark: getComputedStyle(document.querySelector('.xopt .group')).backgroundColor, over: document.documentElement.scrollWidth - document.documentElement.clientWidth, inert: [...document.querySelectorAll('figure.xopt input, figure.xopt select, figure.xopt button, figure.xopt textarea')].every((e) => e.tabIndex === -1)}; })()""")
         check(f'{scheme} desktop: Features: the options are real text at the size of the settings page (13.5 px, Calmet UI), no pictures among them, out of the tab order', text['blocks'] >= 13 and text['pictures'] == 0 and text['size'] == 13.5 and text['family'] == '"Calmet UI"' and text['scale'] == 'none' and text['rows'] >= 40 and text['inert'] and text['over'] <= 0, json.dumps(text))
         check(f'{scheme} desktop: Features: the options follow the colour scheme by themselves ({text["dark"]})', (text['dark'] == 'rgb(44, 44, 46)') == (scheme == 'dark') and (text['dark'] == 'rgb(255, 255, 255)') == (scheme == 'light'), text['dark'])
-        # the layout of a block: options on the left, one under the other; the second picture right under them; the first picture on the right; no room wasted
+        # Layout of a block: options on the left, one under the other; the second picture right under them; the first
+        # picture on the right.
         lay = s.eval("""(() => { const box = (e) => { const r = e.getBoundingClientRect(); return {l: Math.round(r.left), r: Math.round(r.right), t: +r.top.toFixed(1), b: Math.round(r.bottom)}; };
             const hide = document.querySelector('#hide .feature-body'); const left = [...hide.querySelectorAll('figure.left')]; const right = hide.querySelector('figure.right');
             const rules = document.querySelector('#rules .feature-body');
@@ -2303,7 +2345,7 @@ def scenario_site(env):
         s.__exit__(None, None, None)
     check('desktop: every row of the home page leads to its feature, which stands right under the toolbar (or at the end of the page)', not bad, json.dumps(bad))
 
-    # ---- ?month= chooses the painting, and stays in the links; ?lift= puts the characters in front of the window
+    # ---- ?month= selects the painting and stays in the links; ?lift= puts the characters in front of the window
     s = desktop()
     got = {}
     for q in ('?month=3', '?month=03', '?month=mar', '?month=March', '?month=mär', '?month=oct', '?month=12', '?month=13', '?month=x', ''):
@@ -2317,7 +2359,7 @@ def scenario_site(env):
     check('?month=7: the painting of July, and every link of the site carries it, so the months can be looked at page by page', 'months/07.avif' in pic and links and all(m == '7' for m in links), json.dumps([pic[-30:], links]))
     check('the download is not touched by it', s.eval("[...document.querySelectorAll('a[href$=\".zip\"]')].every((a) => !a.search)") is True)
     s.goto(base + '?month=3', wait=0.8)
-    check('in a month the owner did not choose (March) the characters stay behind the window', s.eval("!document.documentElement.dataset.stage && !document.querySelector('.ms-stage')") is True)
+    check('in a month that is not listed for it (March) the characters stay behind the window', s.eval("!document.documentElement.dataset.stage && !document.querySelector('.ms-stage')") is True)
     s.goto(base + '?month=3&lift=overlap', wait=2.0)
     got = wait_for(s, "!!document.querySelector('.ms-stage')", timeout=8)
     check('?lift=overlap loads the stage with the characters that reach into the window', bool(got) and s.eval("document.documentElement.dataset.stage") == 'overlap')
@@ -2326,7 +2368,7 @@ def scenario_site(env):
         got = wait_for(s, "!!document.querySelector('.ms-stage')", timeout=8)
         check(f'month {m} has the characters in front of the window by default', bool(got) and s.eval("document.documentElement.dataset.stage") == 'overlap')
     shot(s, 'site-desktop-lift')
-    # the same page shrinks to a phone: the characters go; it grows again: they come back
+    # When the window shrinks to phone width the characters go; when it grows again they return.
     s.call('Emulation.setDeviceMetricsOverride', {'width': 390, 'height': 844, 'deviceScaleFactor': 1, 'mobile': False})
     time.sleep(1.0)
     check('when the window becomes as narrow as a phone the characters step back behind it', s.eval("!document.documentElement.dataset.stage && !document.querySelector('.ms-stage')") is True)
@@ -2344,7 +2386,7 @@ def scenario_site(env):
     check('a phone has none, not even when ?lift=overlap asks for them', t.eval("!document.documentElement.dataset.stage && !document.querySelector('.ms-stage')") is True)
     t.__exit__(None, None, None)
 
-    # ---- the links into the extension: the ID is the one the browser really gave it (the key in manifest.json pins it), and a click opens Activity
+    # ---- Links into the extension: the ID is pinned by the key in manifest.json; a click opens Activity
     ids = {}
     s = desktop()
     s.goto(base + 'install.html', wait=1.4)
@@ -2372,7 +2414,7 @@ def scenario_site(env):
         print(f'   (the manifest of {EXT_DIR} does not name {u.scheme}://{u.hostname}/*: the clicks on the links into the extension are skipped; see the docstring)')
 
 
-    # ---- the language of the site: ?lang= and the browser's languages choose, a choice is remembered, and every language has its pages
+    # ---- Site language: ?lang= or the browser languages choose it, the choice is remembered, every language has pages
     print('   -- languages')
     import re
     from urllib.parse import urlparse as _up
@@ -2421,8 +2463,9 @@ def scenario_site(env):
     s.__exit__(None, None, None)
 
 
-# Counts the frames in which a card with the searched words was really painted: it samples in a timeout that runs right after
-# each frame (so after every requestAnimationFrame callback, ours included, and after the paint).
+# Page script that counts the frames in which a card with the searched words was really painted. It samples in a
+# timeout queued from each requestAnimationFrame callback, so it runs after every callback of that frame (the
+# extension's included) and after the paint.
 FLASH_RECORDER_JS = """(() => {
   const RE = /\\b(omg|oh my god)\\b/i;
   const rec = window.__rec = { frames: 0, bad: 0, maxStreak: 0, streak: 0, firstBad: null, lastBad: null, t0: performance.now(), samples: [] };
@@ -2448,7 +2491,9 @@ FLASH_RECORDER_JS = """(() => {
 
 
 def search_like_a_person(env, query, cpu_rate=1.0, record_seconds=8):
-    """Home page, type into YouTube's own search box, press Enter; returns the page session and what the recorder saw."""
+    """Search from YouTube's own search box on the home page (type, press Enter).
+
+    Returns the page session and the data of the frame recorder."""
     p = Session().__enter__()
     p.call('Emulation.setDeviceMetricsOverride', {'width': 1440, 'height': 900, 'deviceScaleFactor': 1, 'mobile': False})
     if cpu_rate > 1:
@@ -2459,7 +2504,7 @@ def search_like_a_person(env, query, cpu_rate=1.0, record_seconds=8):
     p.eval("""(() => { const i = document.querySelector('input[name="search_query"]') || document.querySelector('input#search'); i.focus(); i.value = ''; })()""")
     p.call('Input.insertText', {'text': query})
     time.sleep(0.8)
-    p.eval(FLASH_RECORDER_JS)           # from here on, every painted frame is looked at
+    p.eval(FLASH_RECORDER_JS)           # from here on every painted frame is sampled
     for kind in ('keyDown', 'keyUp'):
         p.call('Input.dispatchKeyEvent', {'type': kind, 'key': 'Enter', 'code': 'Enter', 'windowsVirtualKeyCode': 13, 'text': '\r' if kind == 'keyDown' else ''})
     time.sleep(record_seconds)
@@ -2477,7 +2522,7 @@ def scenario_searchflow(env):
         check(f'cpu x{rate}: cards whose title has the searched words are hidden', len([x for x in cmd(p, 'snapshot')['feed']['states'] if x['state'] == 'hide']) >= 5)
         limit = 1 if rate == 1 else 4
         check(f'cpu x{rate}: at most {limit} painted frames of {rec["frames"]} showed a matching card (before this fix: seconds of them)', rec['bad'] <= limit, f"{rec['bad']} frames, first at {rec['firstBad']} ms, last at {rec['lastBad']} ms, longest run {rec['maxStreak']}")
-        # nothing that was hidden comes back when the mouse moves over the page
+        # Hidden cards must not come back when the pointer moves over the page.
         before = len([x for x in cmd(p, 'snapshot')['feed']['states'] if x['state'] == 'hide'])
         target = p.eval("""(() => { const a = [...document.querySelectorAll('a[href*="/watch?v="] img, img[src*="ytimg.com/vi"]')].find(i => { const r = i.getBoundingClientRect(); return r.width > 150 && r.top > 80 && r.bottom < innerHeight; }); if (!a) return null; const r = a.getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; })()""")
         if target:
@@ -2488,7 +2533,7 @@ def scenario_searchflow(env):
         leftover = p.eval("""[...document.querySelectorAll('a[href*="/watch?v="][title]')].filter(a => { if (!/\\b(omg|oh my god)\\b/i.test(a.getAttribute('title') || '')) return false; if (a.closest('[data-vianney-state="hide"]')) return false; const r = a.getBoundingClientRect(); return r.width > 0 && r.height > 0; }).length""")
         after = len([x for x in cmd(p, 'snapshot')['feed']['states'] if x['state'] == 'hide'])
         check(f'cpu x{rate}: hovering over results changes nothing (no matching card appears, none is hidden only now)', leftover == 0 and after >= before - 3, f'visible matching {leftover}, hidden {before} -> {after}')
-        # and results that load while scrolling are filtered without any hover
+        # Results that load while scrolling are filtered without any hover.
         p.eval('window.scrollTo(0, document.documentElement.scrollHeight)')
         time.sleep(4)
         p.eval('window.scrollTo(0, document.documentElement.scrollHeight)')
@@ -2527,7 +2572,7 @@ def scenario_hoverpreview(env):
             p.call('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': pos['x'] + dx, 'y': pos['y'], 'buttons': 0})
             time.sleep(0.15)
         time.sleep(settle)
-        if need_playing:   # an unfiltered preview must really be showing frames before its pixels mean anything
+        if need_playing:   # an unfiltered preview must be playing before its pixels are meaningful
             wait_for(p, "(() => { const v = document.querySelector('ytd-video-preview video'); return !!v && !v.paused && v.readyState >= 3 && v.currentTime > 0.3; })()", 12, 0.3)
         info = p.eval("""(() => { const pv = document.querySelector('ytd-video-preview'); if (!pv) return null; const r = pv.getBoundingClientRect(); const v = pv.querySelector('video'); return {x: r.left, y: r.top + scrollY, w: r.width, h: r.height, attr: pv.dataset.vianneyPreview || null, filter: getComputedStyle(pv).filter, opacity: getComputedStyle(pv).opacity, playing: !!v && !v.paused && v.readyState >= 3}; })()""")
         if info and info['w'] > 40:
@@ -2536,28 +2581,29 @@ def scenario_hoverpreview(env):
         p.call('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': 3, 'y': 300, 'buttons': 0})
         return info
 
-    # a clean card whose hover preview really starts: ordinary video results do, Shorts shelves show none here
+    # A clean card whose hover preview starts: ordinary video results do, Shorts shelves do not.
     ordinary = p.eval("""[...document.querySelectorAll('ytd-video-renderer img[src*="ytimg.com/vi"]')].map(i => (i.getAttribute('src').match(/\\/vi(?:_webp|_lc)?\\/([\\w-]{11})\\//) || [])[1]).filter(Boolean)""")
     clean = next((i for i in ordinary if i != bad), both[2])
     check('there is an ordinary video result to use as the clean example', bool(ordinary), str(ordinary[:3]))
-    # 1. blackout: the preview is black
+    # 1. Action blackout: the preview is black.
     env.settings(debug=True, media=media_on, actions={'nsfw_pictures': {'thumbnail': 'blackout'}})
     wait_for(p, f"document.querySelector('[data-vianney-thumb=\"blackout\"]') ? 1 : 0", 30)
     info = hover_and_look(bad)
     check('a blacked-out result: the hover preview is black too (it used to show the real video)', bool(info) and info.get('attr') == 'black' and info.get('px') and info['px']['max'] <= 8, json.dumps(info))
-    # 2. blur
+    # 2. Action blur
     env.settings(debug=True, media=media_on, actions={'nsfw_pictures': {'thumbnail': 'blur'}})
     wait_for(p, "document.querySelector('[data-vianney-thumb=\"blur\"]') ? 1 : 0", 20)
     info = hover_and_look(bad)
     check('a blurred result: the hover preview is blurred (the preview element carries the blur)', bool(info) and info.get('attr') == 'blur' and 'blur(28px)' in info['filter'], json.dumps(info))
-    # 3. a clean result is left alone
+    # 3. A clean result is untouched.
     info = hover_and_look(clean, need_playing=True)
-    for _ in range(2):                 # the shared preview is moved by YouTube after the mouse has arrived; under load it can still sit over the card that was hovered before: look again
+    # YouTube moves the shared preview after the pointer arrives; under load it can still be over the previous card: retry
+    for _ in range(2):
         if info and info.get('attr') is None:
             break
         info = hover_and_look(clean, need_playing=True)
     check('a clean result: the hover preview is untouched', bool(info) and info.get('attr') is None and info['filter'] == 'none' and info.get('px') and info['px']['std'] > 10, json.dumps(info))
-    # 4. revealed by the user: the preview is shown
+    # 4. After the user chooses Show, the preview plays normally.
     env.settings(debug=True, media=media_on, actions={'nsfw_pictures': {'thumbnail': 'blackout'}})
     wait_for(p, "document.querySelector('[data-vianney-thumb=\"blackout\"]') ? 1 : 0", 20)
     p.eval("document.querySelector('[data-vianney-thumb=\"blackout\"] .vianney-thumb-badge button').click()")
@@ -2566,8 +2612,8 @@ def scenario_hoverpreview(env):
     check('after "Show" the user sees the preview', bool(info) and info.get('attr') is None and info.get('px') and info['px']['std'] > 10, json.dumps(info))
     p.eval("document.querySelector('[data-vianney-thumb=\"revealed\"] .vianney-thumb-badge button').click()")
     time.sleep(0.6)
-    # 5. still unchecked (a model that takes long): the preview is black as well as the thumbnail
-    env.fake("__fake.hang = true")      # the model never answers (and the real listener of the worker is held up, so that its answer cannot come first)
+    # 5. Picture not judged yet (a slow model): the preview is black, like the thumbnail.
+    env.fake("__fake.hang = true")      # the model never answers; the real listener is delayed so that its answer cannot come first
     env.ctrl.eval("chrome.storage.local.remove('mediaCache')")
     env.settings(debug=True, media=dict(media_on, thumbnails=dict(media_on['thumbnails'], holdSeconds=0)), actions={})
     time.sleep(1.0)
@@ -2579,9 +2625,9 @@ def scenario_hoverpreview(env):
     both2 = [i for i in p.eval(THUMB_ID_JS) if i in ids2]
     pending = p.eval("document.querySelectorAll('[data-vianney-pending]').length")
     info = hover_and_look(both2[0]) if both2 else None
-    # the held thumbnail behind it is invisible and a paused preview has no frame, so what is left is a plain area: no picture, no video
+    # The held thumbnail is invisible and a paused preview has no frame, so the area is uniform: no picture, no video.
     check('a result that has not been judged yet is marked, and its hover preview shows no picture (uniform area, nothing of the video)', pending >= 1 and bool(info) and info.get('attr') == 'black' and info.get('px') and info['px']['std'] < 3, f'pending {pending}, {json.dumps(info)}')
-    # 6. a dimmed card (a title rule): the preview is dimmed
+    # 6. A dimmed card (a title rule): the preview is dimmed.
     env.settings(debug=True, media={'enabled': False}, ruleEnabled={'oaths': True}, sensitivity={'oaths': 0.5})
     p.eval('location.href = "https://www.youtube.com/results?search_query=i+swear+to+god"')
     time.sleep(6)
@@ -2598,19 +2644,25 @@ def scenario_hoverpreview(env):
     p.__exit__(None, None, None)
 
 
-# ---------------------------------------------------------------------------------------------------------------- the local model (Kev-0.6B)
+# ---- Local model (Kev-0.6B)
 def scenario_kev(env):
-    """The local model, for real: the pinned files are downloaded into the browser's private file system, the download is cut half way and resumed,
-    a corrupted byte is refused by the SHA-256, the model answers a question about a real YouTube title through the content script, the service worker
-    and the offscreen document, and everything is deleted again.
+    """The local model Kev-0.6B, for real.
+
+    The pinned files are downloaded into the browser's private file system, the download is cut half way and resumed,
+    a corrupted byte is refused by the SHA-256 check, the model answers a question about a real YouTube title through
+    the content script, the service worker and the offscreen document, and everything is deleted again.
 
     Needs the weights on disk and a copy of the extension that may talk to the test server:
-      python3 tools/kev-test-ext.py <folder>                          (a copy of the extension that also names http://127.0.0.1/*)
-      KEV_FILES=<folder holding config.json, tokenizer.json, ..., onnx/model_q4f16.onnx, ...>  E2E_EXT_DIR=<folder>  python3 tools/e2e.py kev
-    Restart Chrome first (tools/e2e-chrome.sh); keep the display awake (caffeinate -d), a headless Chrome stops answering on a sleeping Mac.
-    With --disable-gpu (the default of tools/e2e-chrome.sh) Chrome has no WebGPU and the 383 MB WebAssembly files are used; with E2E_GPU_FLAG=" " the
-    346 MB WebGPU files are. KEV_REAL=1 (and `tools/kev-test-ext.py <folder> --hf`) downloads from huggingface.co instead of the test server: no cut, no
-    corrupted byte. KEV_SKIP_CHECK=1 leaves out the run over all rule examples (it takes minutes on the processor)."""
+      python3 tools/kev-test-ext.py <folder>     (a copy of the extension that also names http://127.0.0.1/*)
+      KEV_FILES=<folder holding config.json, tokenizer.json, ..., onnx/model_q4f16.onnx, ...>  E2E_EXT_DIR=<folder>
+        python3 tools/e2e.py kev
+    Restart Chrome first (tools/e2e-chrome.sh) and keep the display awake (caffeinate -d): a headless Chrome stops
+    answering on a sleeping Mac.
+    - With --disable-gpu (the default of tools/e2e-chrome.sh) Chrome has no WebGPU and the 383 MB WebAssembly files
+      are used; with E2E_GPU_FLAG=" " the 346 MB WebGPU files are.
+    - KEV_REAL=1 (and `tools/kev-test-ext.py <folder> --hf`) downloads from huggingface.co instead of the test
+      server, so there is no cut and no corrupted byte.
+    - KEV_SKIP_CHECK=1 skips the run over all rule examples (it takes minutes on the CPU)."""
     import re, socket, subprocess, urllib.request
     print('\n== kev: the local model Kev-0.6B: download, resume, hash check, answer, delete')
     real = os.environ.get('KEV_REAL') == '1'
@@ -2642,7 +2694,7 @@ def scenario_kev(env):
     mirror = {'port': None, 'proc': None}
 
     def mirror_call(path, body=None):
-        req = urllib.request.Request(f"http://127.0.0.1:{mirror['port']}{path}", data=json.dumps(body).encode() if body is not None else None, method='POST' if body is not None else 'GET')   # /__clear and /__fault are POSTs: pass {}
+        req = urllib.request.Request(f"http://127.0.0.1:{mirror['port']}{path}", data=json.dumps(body).encode() if body is not None else None, method='POST' if body is not None else 'GET')   # /__clear and /__fault are POST requests: pass {}
         return json.load(urllib.request.urlopen(req, timeout=10))
 
     def start_mirror(rate):
@@ -2665,11 +2717,11 @@ def scenario_kev(env):
         o = Session().__enter__()
         o.call('Emulation.setDeviceMetricsOverride', {'width': 1100, 'height': 1200, 'deviceScaleFactor': 1, 'mobile': False})
         o.goto(f'chrome-extension://{env.ext}/src/options/options.html#ai', wait=2)
-        o.eval("chrome.runtime.sendMessage({type: 'kev-delete'})")        # a clean start: nothing from an earlier run
+        o.eval("chrome.runtime.sendMessage({type: 'kev-delete'})")        # clean start: remove files left by a previous run
         o.eval('location.reload()'); time.sleep(2)
         wait_row(o, 'not-downloaded', 30)
 
-        # ---- 1. the row, before anything is downloaded
+        # ---- 1. Model row before any download
         r = row(o)
         check('the row of the local model is the first one in the panel and carries its name', bool(r) and r['index'] == 0 and r['title'] == 'Kev-0.6B', json.dumps(r))
         m = re.match(r'Download Kev-0\.6B \((346|383) MB\)$', (r['buttons'][0][1] if r and r['buttons'] else ''))
@@ -2683,7 +2735,7 @@ def scenario_kev(env):
         if not real:
             check('nothing is stored yet', not (opfs(o) or {}), json.dumps(opfs(o)))
 
-        # ---- 2. a corrupted byte in the tokenizer: the SHA-256 refuses the file, it is deleted, the error says which one
+        # ---- 2. Corrupted byte in the tokenizer: the SHA-256 check refuses and deletes the file, the error names it
         if not real:
             mirror_call('/__fault', {'path': 'tokenizer.json', 'corrupt': {'at': 5000}})
             check('(the download button is clicked like a person would: with the mouse)', click(o, '[data-model="kev"] button[data-act="download"]'))
@@ -2696,7 +2748,7 @@ def scenario_kev(env):
             check('the files before it are kept and checked, the refused file is empty', folder.get('config.json') == 2267 and folder.get('tokenizer_config.json') == 9678 and folder.get('tokenizer.json') in (None, 0), json.dumps(folder))
             mirror_call('/__clear', {})
 
-        # ---- 3. pause, then resume, with the connection cut half way
+        # ---- 3. Pause, then resume, with the connection cut half way
         data_name = 'onnx/model_q4.onnx_data' if wasm else 'onnx/model_q4f16.onnx_data'
         data_flat = data_name.replace('/', '__')
         ok_click = click(o, '[data-model="kev"] button[data-act="retry"]') if not real else click(o, '[data-model="kev"] button[data-act="download"]')
@@ -2716,7 +2768,7 @@ def scenario_kev(env):
         if not real:
             pre_log = mirror_call('/__log')
             mirror_call('/__clear', {})
-            mirror_call('/__fault', {'path': data_name, 'cutAfter': 45_000_000, 'times': 1})   # the next request for the data file dies after 45 MB
+            mirror_call('/__fault', {'path': data_name, 'cutAfter': 45_000_000, 'times': 1})   # the next request for the data file is cut after 45 MB
         click(o, '[data-model="kev"] button[data-act="download"]')                          # "Resume"
         done = wait_row(o, 'ready', 300 if real else 150)
         r = row(o)
@@ -2731,7 +2783,7 @@ def scenario_kev(env):
             check('the connection that was cut after 45 MB was resumed from exactly the byte where it died', any(x['aborted'] and x['sent'] == 45_000_000 for x in big) and any(starts[i] > starts[0] for i in range(1, len(starts))), json.dumps([(x['range'], x['sent'], x['aborted']) for x in big]))
             check('every request went to the pinned address, through the redirect', all(x['path'] in [f for f in [data_name, 'config.json', 'tokenizer.json', 'tokenizer_config.json', data_name.replace('_data', '')]] for x in log), json.dumps(sorted({x['path'] for x in log})))
 
-        # ---- 4. what is on disk, and what the service worker says
+        # ---- 4. Files on disk and the service worker's status
         have = opfs(o)
         folder = next(iter(have.values()), {})
         wanted = {'config.json': 2267, 'tokenizer_config.json': 9678, 'tokenizer.json': 7031645, data_name.replace('/', '__').replace('_data', ''): 1245327 if wasm else 3338522, data_flat: 374822912 if wasm else 335357952, 'state.json': None}
@@ -2740,7 +2792,7 @@ def scenario_kev(env):
         st = o.eval("chrome.runtime.sendMessage({type: 'ai-status', force: true})")
         check('the service worker lists Kev-0.6B as an available layer, first', st and st['availability'] == 'available' and st['layers'][0]['name'] == 'kev' and st['layers'][0]['available'] is True and st['key'].startswith('kev:1'), json.dumps(st))
 
-        # ---- 5. a question, through the service worker and the offscreen document
+        # ---- 5. A question through the service worker and the offscreen document
         rules_text = open(os.path.join(EXT_DIR, 'rules', 'vianney.en.rules'), encoding='utf-8').read()
         q = re.search(r'rule lords_name\b.*?^\s*ask noul:\s*([^\n]+)', rules_text, re.S | re.M).group(1).strip()
         t0 = time.time()
@@ -2761,12 +2813,13 @@ def scenario_kev(env):
         r = row(o)
         check('after a reload of the settings page the row still says Ready and how it runs', r['pill'] == 'Ready' and ('WebAssembly, q4: slow' if wasm else 'WebGPU, q4f16') in r['facts'], json.dumps(r))
 
-        # ---- 6. the same on a real YouTube page: content script -> service worker -> offscreen document
+        # ---- 6. The same on a real YouTube page: content script -> service worker -> offscreen document
         p = env.open_page('https://www.youtube.com/results?search_query=Jesus+Christ+Superstar', SEARCH_READY)
         title = p.eval("(() => { const t = [...document.querySelectorAll('a[title], #video-title')].map((a) => (a.getAttribute('title') || a.textContent || '').trim()); return t.find((x) => /jesus christ/i.test(x)) || ''; })()") or 'Jesus Christ Superstar (1973) full movie'
         print('   a real title:', title)
         v = cmd(p, 'evaluate', {'item': {'title': title, 'channel': ''}, 'surface': 'feed-card'}, timeout=90)
-        # what the engine sends for this title: the rule's question with its nearest examples (core/shots.js), asked here by the same modules
+        # The question the engine sends for this title: the rule's question with its nearest examples (core/shots.js),
+        # built here with the same modules.
         direct_q = o.eval("(async () => { const { parseRules } = await import('/src/core/rules.js'); const { withExamples } = await import('/src/core/shots.js'); "
                           "const rule = parseRules(await (await fetch('/rules/vianney.en.rules')).text()).rules.find((r) => r.id === 'lords_name'); "
                           f"return withExamples(rule.asks[0].question, rule, {{ shots: 2, text: {json.dumps(title)} }}); }})()")
@@ -2777,9 +2830,9 @@ def scenario_kev(env):
         snap = cmd(p, 'snapshot')
         check('the page knows the model can answer', snap.get('aiEnabled') is True, str(snap.get('aiEnabled')))
 
-        # ---- 7. a content script on a web page may not look at, start, stop or delete the model
+        # ---- 7. A content script on a web page cannot query, start, stop or delete the model
         ctx = None
-        p.call('Runtime.disable')                      # so that enabling it again reports the worlds that exist
+        p.call('Runtime.disable')                      # enabling it again reports the existing execution contexts
         p._id += 1
         p._send(json.dumps({'id': p._id, 'method': 'Runtime.enable'}))
         end = time.time() + 4
@@ -2809,7 +2862,7 @@ def scenario_kev(env):
             check('while asking a question is allowed for it (that is what the page does)', isinstance(ok_ask, dict) and isinstance(ok_ask.get('p'), (int, float)), json.dumps(ok_ask))
         p.__exit__(None, None, None)
 
-        # ---- 8. the model leaves memory when idle (here: when the service worker is told so) and comes back from the files
+        # ---- 8. The model is unloaded when idle (triggered here by a message) and reloaded from the files
         o.eval("chrome.runtime.sendMessage({type: 'kev-idle'})")
         time.sleep(1.5)
         gone = o.eval("chrome.runtime.getContexts({contextTypes: ['OFFSCREEN_DOCUMENT']}).then((c) => c.length)")
@@ -2819,7 +2872,7 @@ def scenario_kev(env):
         print(f'   after the document was closed, a question loads it again: {time.time() - t0:.1f} s')
         check('the next question opens it again, loads the model from the files and answers the same', isinstance(back.get('p'), (int, float)) and isinstance(a1.get('p'), (int, float)) and abs(back['p'] - a1['p']) < 1e-9, f"{a1.get('p')} {back.get('p')}")
 
-        # ---- 9. the same questions over all the rule examples (the panel "Check on the rule examples")
+        # ---- 9. The same questions over all rule examples (the "Check on the rule examples" panel)
         if os.environ.get('KEV_SKIP_CHECK') != '1':
             o.eval('location.reload()'); time.sleep(2.5)
             wait_row(o, 'ready', 30)
@@ -2838,7 +2891,7 @@ def scenario_kev(env):
             check('every rule with a question is listed with its lines', n_rules >= 40, str(n_rules))
             shot(o, 'kev-examples')
 
-        # ---- 10. delete: two clicks, and everything is gone
+        # ---- 10. Delete: two clicks remove everything
         shot(o, 'kev-ready')
         click(o, '[data-model="kev"] button[data-act="delete"]')
         time.sleep(0.5)
@@ -2857,7 +2910,7 @@ def scenario_kev(env):
         o.eval('location.reload()'); time.sleep(2)
         check('and after a reload it is still not downloaded', wait_row(o, 'not-downloaded', 20) == 'not-downloaded')
 
-        # ---- 11. cancel, in the middle of a download, removes what was downloaded
+        # ---- 11. Cancel in the middle of a download removes the partial files
         click(o, '[data-model="kev"] button[data-act="download"]')
         wait_for(o, "(() => { const r = document.querySelector('[data-model=\"kev\"]'); return r && r.dataset.state === 'downloading' && r.querySelector('progress') && r.querySelector('progress').value > 0.03 ? 'x' : ''; })()", 90, 0.3)
         click(o, '[data-model="kev"] button[data-act="cancel"]')
@@ -2878,14 +2931,19 @@ def scenario_kev(env):
 
 
 def scenario_pictures(env):
-    """The picture models, for real: a classifier is downloaded from Hugging Face into the private file system, loaded in the offscreen document, and shown real
-    thumbnails of harmless videos through the service worker; the answers are cached and counted; the switcher, the download row and the statistics of the settings page work.
+    """The picture models, for real.
 
-    Needs a copy of the extension that is allowed to talk to Hugging Face at once (nobody can click a permission prompt here):
+    A classifier is downloaded from Hugging Face into the private file system, loaded in the offscreen document, and
+    shown real thumbnails of harmless videos through the service worker. The answers are cached and counted. The
+    switcher, the download row and the statistics of the settings page are checked as well.
+
+    Needs a copy of the extension that may talk to Hugging Face without a permission prompt (a prompt cannot be
+    clicked here):
       python3 tools/kev-test-ext.py <folder> --hf
-      E2E_EXT_DIR=<folder> python3 tools/e2e.py pictures          (restart Chrome first: tools/e2e-chrome.sh; with E2E_GPU_FLAG=" " there is WebGPU)
-    PICS_MODELS=adamcodd-vit-384,owen-xs-224 names the models to try (the default is all of them: about 150 MB in all).
-    Only harmless pictures are used (the thumbnails of famous music videos and a lecture); the rule is flagged at 0 to see the path of a flag, never by a real hit."""
+      E2E_EXT_DIR=<folder> python3 tools/e2e.py pictures
+    Restart Chrome first (tools/e2e-chrome.sh); with E2E_GPU_FLAG=" " WebGPU is available.
+    PICS_MODELS=adamcodd-vit-384,owen-xs-224 selects the models to try (default: all of them, about 150 MB in all).
+    Only harmless pictures are used (thumbnails of famous music videos)."""
     print('\n== pictures: the picture models, downloaded and run for real')
     manifest = json.load(open(os.path.join(EXT_DIR, 'manifest.json'), encoding='utf-8'))
     if 'huggingface.co' not in ' '.join(manifest.get('host_permissions', [])):
@@ -2956,8 +3014,10 @@ def scenario_pictures(env):
 
 
 def scenario_pictures_ui(env):
-    """The settings page of the picture models, for real: the switcher, one row for each model, a download by the mouse (with Pause and Resume), the model in use,
-    "Test a file", the Activity row with "This was wrong", the statistics, and Delete. Needs the same test copy of the extension as `pictures` (tools/kev-test-ext.py --hf)."""
+    """Settings page of the picture models, for real: the switcher, one row per model, a download by mouse (with Pause
+    and Resume), the model in use, "Test a file", the Activity row with "This was wrong", the statistics, and Delete.
+
+    Needs the same test copy of the extension as `pictures` (tools/kev-test-ext.py --hf)."""
     import re, urllib.request, tempfile
     print('\n== pictures-ui: the switcher, the rows, the download by mouse, test a file, "This was wrong", the statistics')
     manifest = json.load(open(os.path.join(EXT_DIR, 'manifest.json'), encoding='utf-8'))
@@ -2995,7 +3055,7 @@ def scenario_pictures_ui(env):
         o.goto(f'chrome-extension://{env.ext}/src/options/options.html#media', wait=2)
         wait_row(o, MODEL, 'not-downloaded', 30)
 
-        # ---- 1. the switcher and the rows, before anything is downloaded
+        # ---- 1. Switcher and rows before any download
         opts = o.eval("[...document.querySelectorAll('#pic-model option')].map((x) => [x.value, x.textContent, x.disabled])")
         check('the switcher offers the four small models, each with its size (and no Chrome\'s own model)', [x[0] for x in opts] == ['adamcodd-vit-384', 'falconsai-vit-224', 'marqo-vit-tiny-384', 'owen-xs-224'] and all(re.search(r'\d+ MB', x[1]) for x in opts), json.dumps(opts))
         check('it starts on AdamCodd, the default model', o.eval("document.getElementById('pic-model').value") == 'adamcodd-vit-384')
@@ -3008,7 +3068,7 @@ def scenario_pictures_ui(env):
         line = wait_for(o, "document.getElementById('media-status').textContent", 15, 0.3)
         check('the compatibility line names the model and that it is not downloaded', 'Images:' in (line or '') and 'AdamCodd ViT' in (line or '') and 'not downloaded yet' in (line or ''), str(line))
 
-        # ---- 2. choosing it
+        # ---- 2. Choosing a model
         o.eval("(() => { const s = document.getElementById('pic-model'); s.value = 'owen-xs-224'; s.dispatchEvent(new Event('change')); })()")
         time.sleep(1.0)
         saved = env.ctrl.eval("chrome.storage.local.get('settings').then((r) => r.settings.media.thumbnails.model)")
@@ -3023,7 +3083,7 @@ def scenario_pictures_ui(env):
         status_line = o.eval("document.getElementById('media-status').textContent")
         check('the compatibility line names the model and that it is not downloaded', 'AdamCodd ViT' in status_line and 'not downloaded yet' in status_line, status_line)
 
-        # ---- 3. download by the mouse, pause, resume
+        # ---- 3. Download by mouse, pause, resume
         check('(the download button is clicked like a person would: with the mouse)', click(o, f'#pic-models [data-model="{MODEL}"] button[data-act="download"]'))
         started = wait_for(o, f"(() => {{ const r = document.querySelector('#pic-models [data-model=\"{MODEL}\"]'); return r && r.dataset.state === 'downloading' && r.querySelector('progress') && r.querySelector('progress').value > 0.05 ? 'yes' : ''; }})()", 60, 0.1)
         r = row(o, MODEL)
@@ -3064,7 +3124,7 @@ def scenario_pictures_ui(env):
         check('"Test a file" shows a harmless thumbnail to the chosen model: its score and every label', bool(text) and 'AdamCodd ViT: indecent' in text and 'sfw' in text and 'nsfw' in text, str(text))
         check('and it was neither counted nor remembered', not stats(), json.dumps(stats()))
 
-        # ---- 5. what the models did, and "This was wrong"
+        # ---- 5. Model statistics and "This was wrong"
         for vid in ['dQw4w9WgXcQ', 'kJQP7kiw5Fk', '9bZkp7q19f0']:
             env.ctrl.eval(f"chrome.runtime.sendMessage({{type: 'media-ask', media: {{videoId: {json.dumps(vid)}}}, classifier: {{model: {json.dumps(MODEL)}, category: 'nsfw'}}}})")
         time.sleep(1.0)
@@ -3072,7 +3132,7 @@ def scenario_pictures_ui(env):
         check('the statistics show the model with its count, what it flags at the level of the rule now, what was marked wrong, and its speed', bool(line) and '3 checked since' in line and 'at 0.20 or more' in line and '0 marked wrong' in line and ' s on average' in line, str(line))
         bars = o.eval("document.querySelectorAll('#pic-stats [data-stats=\"adamcodd-vit-384\"] .hist i').length")
         check('with a small histogram of twenty steps', bars == 20, str(bars))
-        # an Activity row of a flagged thumbnail, as the content script writes it
+        # An Activity log entry of a flagged thumbnail, in the form the content script writes it.
         env.ctrl.eval("chrome.storage.local.set({log: [{surface: 'thumbnail', id: 'dQw4w9WgXcQ', title: 'A harmless video', channel: 'Some channel', ps: {nsfw_pictures: 0.91}, flagged: ['nsfw_pictures'], uncertain: [], action: 'blackout', via: 'classifier', model: 'adamcodd-vit-384', n: 1, t: Date.now(), t0: Date.now()}]})")
         o.goto(f'chrome-extension://{env.ext}/src/options/options.html#log', wait=2)
         item = wait_for(o, "(() => { const li = document.querySelector('#log-list li'); return li ? li.textContent : ''; })()", 20, 0.3)
@@ -3096,7 +3156,7 @@ def scenario_pictures_ui(env):
         time.sleep(1.0)
         check('and the statistics start again from nothing', not stats() and 'Nothing yet' in o.eval("document.getElementById('pic-stats').textContent"), json.dumps(stats()))
 
-        # ---- 6. delete
+        # ---- 6. Delete
         check('(Delete is clicked)', click(o, f'#pic-models [data-model="{MODEL}"] button[data-act="delete"]'))
         r = row(o, MODEL)
         check('it asks first: "Delete N MB" and "Keep"', [b[0] for b in r['buttons']] == ['delete-yes', 'delete-no'] and re.match(r'Delete \d+ MB', r['buttons'][0][1]), json.dumps(r))
@@ -3117,10 +3177,15 @@ def scenario_pictures_ui(env):
 
 
 def scenario_pictures_page(env, mobile=False):
-    """A picture model on a real YouTube page: the model is downloaded, the thumbnails of a search for a lecture are held until they were judged, and with the flag
-    level of the rule moved down to almost nothing (so that harmless pictures get flagged: the way to see the path of a flag without any real hit) they turn black,
-    and the Activity log and the statistics of the model say so. With the normal level nothing is black. Needs the test copy of the extension (tools/kev-test-ext.py --hf).
-    PICS_PAGE_MODEL names the model (default owen-xs-224, the quickest). With mobile=True ('pictures-mobile') the page is the mobile site in a phone emulation."""
+    """A picture model on a real YouTube page: desktop, or the mobile site in a phone emulation with mobile=True.
+
+    The model is downloaded and the thumbnails of a search page are held until they are judged. With the flag level
+    of the rule lowered to almost zero, so that harmless pictures get flagged and the path of a flag can be seen
+    without a real hit, they turn black, and the Activity log and the statistics of the model record it. With the
+    normal level no picture is black.
+
+    Needs the test copy of the extension (tools/kev-test-ext.py --hf). PICS_PAGE_MODEL names the model (default
+    owen-xs-224)."""
     print('\n== pictures-%s: thumbnails on a real page, judged by a picture model: black frames, the log, the statistics' % ('mobile (the mobile site, a phone emulation)' if mobile else 'page'))
     manifest = json.load(open(os.path.join(EXT_DIR, 'manifest.json'), encoding='utf-8'))
     if 'huggingface.co' not in ' '.join(manifest.get('host_permissions', [])):
@@ -3182,7 +3247,7 @@ def scenario_pictures_page(env, mobile=False):
         stats = env.ctrl.eval("chrome.runtime.sendMessage({type: 'pic-stats'})")['stats'].get(f'{model}|nsfw')
         check('the statistics counted each picture once', bool(stats) and stats['checked'] >= 3 and sum(stats['hist']) == stats['checked'], json.dumps(stats))
         asked = stats['checked']
-        # the level goes back to the rule's own (0.20 since the first release): the same answers, no new questions, no black frames
+        # The level goes back to the rule's own (0.20): the same answers, no new questions, no black frames.
         env.settings(sensitivity={})
         end = time.time() + 30
         sn, blacked = black()
@@ -3192,7 +3257,8 @@ def scenario_pictures_page(env, mobile=False):
         check('at the rule\'s own level (0.20) the same thumbnails are shown again, judged by what the model said before', not blacked and len([c for c in sn['cards'] if c['state'] == 'done']) >= 3, f"{len(blacked)} black; {json.dumps(sn['counts'])}")
         stats2 = env.ctrl.eval("chrome.runtime.sendMessage({type: 'pic-stats'})")['stats'].get(f'{model}|nsfw')
         check('and the model was not asked again for them (the answers are remembered)', stats2['checked'] == asked or stats2['checked'] <= asked + 3, f"{asked} -> {stats2['checked']}")
-        # a model that is not downloaded (the first of the list that is not this one): the guard has nothing to judge with, so it is off, and no picture is held or black
+        # Another model that is not downloaded (the first of the list that is not this one): the guard has nothing to
+        # judge with, so it is off and no picture is held or black.
         other = 'adamcodd-vit-384' if model != 'adamcodd-vit-384' else 'owen-xs-224'
         env.settings(media={**media_on, 'thumbnails': {**media_on['thumbnails'], 'model': other}})
         time.sleep(3)
@@ -3204,8 +3270,10 @@ def scenario_pictures_page(env, mobile=False):
 
 
 def scenario_defaults(env):
-    """What a new install has (2026-12-14): every rule on, Images on with the picture model AdamCodd (not downloaded yet, so nothing is judged and nothing is held),
-    every switch of Clean up on except the music videos. Nothing stored but the debug switch."""
+    """The settings of a new install.
+
+    Every rule is on, Images is on with the picture model AdamCodd (not downloaded yet, so no picture is judged or
+    held), and every switch of Clean up is on except music videos. Only the debug switch is stored."""
     print('\n== defaults: a new install has every rule on, pictures judged by AdamCodd once it is downloaded, and music videos the one switch of Clean up that is off')
     env.reset(shipped=True)
     st = env.ctrl.eval("chrome.storage.local.get('settings').then(r => r.settings || {})")
@@ -3241,8 +3309,10 @@ def scenario_defaults(env):
 
 
 def scenario_i18n(env):
-    """The extension in every language: the settings page (words, direction, no sideways overflow on a phone), the popup, the break reminder on YouTube, and the choice of
-    the language. Needs the catalogs (extension/src/i18n/<code>.js) to be complete: a text without a translation is a failed check."""
+    """The extension in every language: the settings page (words, direction, no sideways overflow on a phone), the
+    popup, the break reminder on YouTube, and the choice of the language.
+
+    Needs complete catalogs (extension/src/i18n/<code>.js): a text without a translation fails a check."""
     print('\n== i18n: the settings page, the pop-up and the break reminder in each of the 17 languages')
     LANGS = [('de', 'de', 'ltr'), ('fr', 'fr', 'ltr'), ('pl', 'pl', 'ltr'), ('br', 'pt-BR', 'ltr'), ('es', 'es', 'ltr'), ('it', 'it', 'ltr'), ('ru', 'ru', 'ltr'), ('tr', 'tr', 'ltr'),
              ('el', 'el', 'ltr'), ('ar', 'ar', 'rtl'), ('tl', 'tl', 'ltr'), ('zh', 'zh-Hans', 'ltr'), ('ko', 'ko', 'ltr'), ('ja', 'ja', 'ltr'), ('ro', 'ro', 'ltr'), ('pt', 'pt-PT', 'ltr')]
@@ -3266,7 +3336,7 @@ def scenario_i18n(env):
                         check(f'{code}: the sidebar is on the right of a right-to-left page', side is True)
             finally:
                 o.__exit__(None, None, None)
-    # the texts of the pages against the catalog: nothing that the page shows is missing from it
+    # Page texts against the catalog: every text the page shows has an entry.
     o = Session().__enter__()
     o.call('Emulation.setDeviceMetricsOverride', {'width': 1100, 'height': 900, 'deviceScaleFactor': 1, 'mobile': False})
     try:
@@ -3288,7 +3358,7 @@ def scenario_i18n(env):
             check(f'{code}: every text of the settings page has a translation, and the page shows them', k['total'] > 60 and k['missCount'] == 0 and k['changed'] >= 0.8 * k['total'], json.dumps(k))
     finally:
         o.__exit__(None, None, None)
-    # the pop-up
+    # Popup
     env.reset()
     env.settings(language='de')
     o = Session().__enter__()
@@ -3300,7 +3370,7 @@ def scenario_i18n(env):
         check('and its page is German', o.eval("document.documentElement.lang") == 'de')
     finally:
         o.__exit__(None, None, None)
-    # the language is chosen on the settings page: it is stored, and the page is drawn again in it
+    # The language is chosen on the settings page: it is stored and the page is redrawn in it.
     env.reset()
     o = Session().__enter__()
     o.call('Emulation.setDeviceMetricsOverride', {'width': 1100, 'height': 900, 'deviceScaleFactor': 1, 'mobile': False})
@@ -3317,7 +3387,7 @@ def scenario_i18n(env):
         check('and "automatic" goes back to the language of the browser', o.eval("document.documentElement.lang") == 'en')
     finally:
         o.__exit__(None, None, None)
-    # YouTube: the break reminder in German, with the channel name that no language changes
+    # YouTube: the break reminder in German; the channel name is the same in every language.
     env.reset()
     env.settings(language='de')
     p = env.open_page('https://www.youtube.com/watch?v=dQw4w9WgXcQ', "!!document.querySelector('video') && document.querySelectorAll('#related yt-lockup-view-model').length > 4")
@@ -3346,7 +3416,7 @@ if __name__ == '__main__':
     env = Env()
     print('extension id:', env.ext)
     env.reset()
-    env.settings(language='en')   # the language is never reset (a person's choice survives "Reset to defaults"): a profile that an earlier run left in German would make every text check fail
+    env.settings(language='en')   # "Reset to defaults" keeps the language, so a profile left in German by a previous run would fail every text check
     try:
         for name in wanted:
             SCENARIOS[name](env)

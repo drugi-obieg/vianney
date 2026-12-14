@@ -1,11 +1,13 @@
-/* Calmet UI: a face traced from the 1732 print of Calmet's commentary (CC0 1.0, see fonts/LICENSE-font.txt). Regular and italic only. */
+/* Calmet UI font, traced from the 1732 print of Calmet's commentary (CC0 1.0, see fonts/LICENSE-font.txt).
+   Regular and italic only. */
 @font-face { font-family: "Calmet UI"; src: url("fonts/CalmetUI-Regular.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: "Calmet UI"; src: url("fonts/CalmetUI-Italic.ttf") format("truetype"); font-weight: 400; font-style: italic; font-display: swap; }
-/* The asterisk of Calmet UI is a tiny raised mark, as in the 1732 print: it reads as an apostrophe where words are masked ("f***"). Only that character comes from a system face. */
+/* The asterisk of Calmet UI is a small raised mark that reads as an apostrophe in masked words ("f***").
+   U+002A therefore comes from a system font. */
 @font-face { font-family: "Calmet UI"; src: local("Helvetica Neue"), local("HelveticaNeue"), local("Arial"), local("Segoe UI"), local("Liberation Sans"), local("DejaVu Sans"); font-weight: 400; font-style: normal; unicode-range: U+002A; }
 @font-face { font-family: "Calmet UI"; src: local("Helvetica Neue"), local("HelveticaNeue"), local("Arial"), local("Segoe UI"), local("Liberation Sans"), local("DejaVu Sans"); font-weight: 400; font-style: italic; unicode-range: U+002A; }
 
-/* The settings page, in the style of macOS System Settings: a sidebar with search and coloured icon tiles, grouped rows
+/* Settings page styled after macOS System Settings: a sidebar with search and colored icon tiles, grouped rows
    with switches, chevrons and popup buttons. Light and dark follow the system. Icons: Lucide (ISC), see LICENSE-icons.txt. */
 
 :root {
@@ -28,10 +30,10 @@
 }
 
 * { box-sizing: border-box; }
-[hidden] { display: none !important; }   /* a class that sets display (.pill) must not win over the hidden attribute */
+[hidden] { display: none !important; }   /* the hidden attribute wins over classes that set display (.pill) */
 html, body { height: 100%; }
 body { margin: 0; background: var(--desktop); color: var(--text); font: 15px/1.42 var(--font); -webkit-font-smoothing: antialiased; font-synthesis: none; font-variant-ligatures: common-ligatures; text-rendering: optimizeLegibility; }
-/* the old "ct" and "st" ligatures of the print only where a title is set large; in small labels they only get in the way of reading */
+/* Discretionary ligatures ("ct", "st") only in large titles; in small labels they hurt readability */
 .pane-head h2, .detail-head h2, .toolbar-title, .credits-title { font-variant-ligatures: common-ligatures discretionary-ligatures; }
 a { color: var(--link); text-decoration: none; }
 a:hover { text-decoration: underline; }
@@ -50,7 +52,9 @@ a:hover { text-decoration: underline; }
 .nav-btn { all: unset; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px; color: var(--muted); cursor: pointer; }
 .nav-btn:hover:not(:disabled) { background: var(--hover); color: var(--text); }
 .nav-btn:disabled { opacity: .35; cursor: default; }
-.pane { margin-inline: auto; scroll-margin-top: 240px; } /* Chrome scrolls to the section a #address names, often after the page has run; with this margin that lands at the top of the window */
+/* Chrome scrolls to the section named by the URL fragment, often after the page script has run;
+   this margin makes it land at the top of the window. */
+.pane { margin-inline: auto; scroll-margin-top: 240px; }
 .pane[hidden] { display: none; }
 
 /* ------------------------------------------------------------ sidebar */
@@ -114,7 +118,7 @@ button.small { padding: 2px 9px; font-size: 12px; }
 select { padding: 3px 9px; padding-inline-end: 24px; border-radius: 7px; border: 1px solid var(--button-line); background: var(--button) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='14' viewBox='0 0 10 14' fill='none' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='m2 5 3-3 3 3M2 9l3 3 3-3'/></svg>") no-repeat right 7px center; appearance: none; -webkit-appearance: none; max-width: 100%; }
 select:dir(rtl) { background-position: left 7px center; }
 input[type="number"] { width: 4.8em; padding: 3px 6px; border-radius: 7px; border: 1px solid var(--button-line); background: var(--field); text-align: end; }
-input[type="number"].narrow { width: 3.7em; }   /* a number of seconds with two decimals: "0.12" */
+input[type="number"].narrow { width: 3.7em; }   /* seconds with two decimals, e.g. "0.12" */
 input[type="text"], textarea { width: 100%; padding: 6px 9px; border-radius: 7px; border: 1px solid var(--button-line); background: var(--field); }
 textarea { font-family: var(--mono); font-size: 12px; line-height: 1.45; resize: vertical; }
 #test-text, #brk-message { font-family: var(--font); font-size: 14.5px; line-height: 1.4; }
@@ -124,7 +128,7 @@ label.check { display: inline-flex; align-items: center; gap: 6px; padding: 8px 
 label.inline { display: inline-flex; align-items: center; gap: 8px; }
 progress { width: 160px; height: 8px; accent-color: var(--accent); }
 
-/* a switch, as on macOS */
+/* Switch, macOS style */
 .switch { position: relative; display: inline-block; width: 38px; height: 22px; flex: none; }
 .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; width: 100%; height: 100%; }
 .switch .knob { position: absolute; inset: 0; border-radius: 11px; background: var(--switch-off); transition: background .15s; }
@@ -134,14 +138,14 @@ progress { width: 160px; height: 8px; accent-color: var(--accent); }
 .switch input:checked + .knob:dir(rtl)::after { transform: translateX(-16px); }
 .switch input:focus-visible + .knob { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* a segmented control */
+/* Segmented control */
 .seg { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--hover); border: 1px solid var(--line); }
 .seg button { all: unset; padding: 3px 12px; border-radius: 6px; cursor: pointer; font-size: 12.5px; }
 .seg button[aria-selected="true"] { background: var(--card); box-shadow: 0 1px 2px rgba(0, 0, 0, .18);  }
 
 input[type="range"] { accent-color: var(--accent); }
 
-/* ------------------------------------------------------------ the rule list */
+/* ------------------------------------------------------------ rule list */
 .rule-group { margin-top: 14px; }
 .rule-row { cursor: pointer; padding-block: 5px; }
 .rule-row:hover { background: var(--hover); }
@@ -157,7 +161,7 @@ input[type="range"] { accent-color: var(--accent); }
 .no-match { padding: 24px; text-align: center; color: var(--muted); }
 mark { background: color-mix(in srgb, #ffd60a 55%, transparent); color: inherit; border-radius: 3px; }
 
-/* one rule */
+/* detail view of one rule */
 .detail-head { display: flex; align-items: center; gap: 14px; padding: 4px 0 6px; }
 .detail-head h2 { margin: 0; font-size: 22px; font-weight: 400; }
 .detail-head h2 .pill { margin-inline-start: 8px; vertical-align: 3px; }
@@ -211,7 +215,7 @@ button.danger { background: var(--bad); color: #fff; border-color: transparent; 
 .group-title .help, .pane-head h2 .help { margin-inline-start: 5px; }
 summary .help { margin-inline-start: 5px; }
 
-/* ------------------------------------------------------------ the rest */
+/* ------------------------------------------------------------ other components */
 details { margin: 12px 0; }
 summary { cursor: pointer;  padding: 4px 2px; }
 .problems { border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
@@ -264,7 +268,7 @@ dl#ai-machine .note { display: block; color: var(--muted); font-size: 12px; }
 details.advanced, details.machine, details.examples { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px 14px 8px; }
 .credits { margin: 28px 0 0; text-align: center; font-size: 11.5px; }
 
-/* ------------------------------------------------------------ a narrow window: the sidebar becomes a strip on top */
+/* ------------------------------------------------------------ narrow window: the sidebar becomes a strip on top */
 @media (max-width: 600px) {
   .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; width: auto; margin: 0; min-height: 100vh; border: 0; border-radius: 0; box-shadow: none; }
   .sidebar-inner { position: static; max-height: none; }
@@ -275,5 +279,5 @@ details.advanced, details.machine, details.examples { background: var(--card); b
   .toolbar { margin-inline: -14px; padding-inline: 14px; }
 }
 
-/* a right-to-left page (Arabic): the arrows that mean "forward" and "back" turn round */
+/* Right-to-left pages (Arabic): the forward and back arrows are mirrored */
 .nav-btn:dir(rtl) [data-icon], .rule-row .chev:dir(rtl), .back-link:dir(rtl) [data-icon] { transform: scaleX(-1); }

@@ -5,11 +5,11 @@ import { parseRules } from '../extension/src/core/rules.js';
 import { parseLexicon } from '../extension/src/core/lexicon.js';
 import { Engine } from '../extension/src/core/engine.js';
 
-// The belief rules (the group "belief") and the rules that the rule author put in the group "anticatholic" (called "faith" until 2026-11-26, when he renamed it
-// "Anti-Catholicism" and moved Freemasonry into it; the rules that he added to it the same day, part two, are pinned in tests/anticatholic-rules.test.js).
-// They decide what a Catholic viewer sees, so the tests pin down what the rule author decided (where, how sure, what happens), the
-// policy of the word lists (no names of persons, no derogatory names, the flat statement alone flags and a question or a Catholic reply does not),
-// and that rules.md says the same as the pack.
+// Tests for the group "belief" and for the older rules of the group "anticatholic"; Communism, Modernism, Spiritism
+// and the book categories are pinned in tests/anticatholic-rules.test.js.
+// These rules decide what a Catholic viewer sees, so the tests pin their settings (where, how sure, what happens),
+// the policy of the word lists (no names of persons, no derogatory names, the flat statement alone flags and a
+// question or a Catholic reply does not), and that rules.md says the same as the pack.
 const ROOT = new URL('../extension/', import.meta.url);
 const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');
 const readRoot = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -19,7 +19,8 @@ for (const f of readdirSync(new URL('lexicon/', ROOT))) lexicons[f.replace(/\.tx
 const byId = Object.fromEntries(rules.map((r) => [r.id, r]));
 
 const BELIEF = ['denial_of_god', 'naturalism', 'indifferentism', 'protestantism', 'islam', 'judaism', 'eastern_religions', 'sects'];
-// freemasonry sits in the group "anticatholic" since 2026-11-26 (part two): an ideology and a society, not a religion. The older rules of the group, then the new ones.
+// rules of the group "anticatholic" in the order rules.md documents;
+// freemasonry belongs here because it is an ideology and a society, not a religion
 const ANTICATHOLIC = ['mockery_of_faith', 'anti_catholic', 'divination', 'occult', 'freemasonry', 'communism', 'modernism', 'spiritism', 'index_freethinkers', 'index_jesus_critics',
   'index_modernists', 'index_philosophers', 'index_historians', 'index_novelists'];
 const NEW_RULES = ['naturalism', 'indifferentism', 'protestantism', 'islam', 'judaism', 'eastern_religions', 'sects', 'freemasonry', 'anti_catholic', 'occult'];
@@ -40,12 +41,12 @@ test('the settings page lists the groups in the order the rule author chose (lew
   for (const r of rules) assert.ok(ids.includes(r.group), `${r.id}: group ${r.group}`);
 });
 
-test('the rules of the two groups come in the order the rule author gave (Freemasonry moved to the group "anticatholic" on 2026-11-26, part two)', () => {
+test('the rules of the two groups come in the order the rule author gave (Freemasonry belongs to the group "anticatholic")', () => {
   assert.deepEqual(rules.filter((r) => r.group === 'belief').map((r) => r.id), BELIEF);
   assert.deepEqual(rules.filter((r) => r.group === 'anticatholic').map((r) => r.id), ANTICATHOLIC);
 });
 
-test('the new rules have the settings the rule author decided on 2026-11-26', () => {
+test('the new rules have the settings the rule author chose', () => {
   for (const id of NEW_RULES) {
     const r = byId[id];
     assert.ok(r, id);
@@ -57,16 +58,16 @@ test('the new rules have the settings the rule author decided on 2026-11-26', ()
     assert.deepEqual(r.lexicon, [`${id}_cues`], `${id}: its own word list`);
     assert.equal(r.band, null, `${id}: the usual model band`);
     assert.ok(r.name !== r.title, `${id}: a plain name that differs from the title`);
-    // Freemasonry has more: on 2026-11-26 (part two) the rule author asked for several examples of promotion and several Catholic warnings that are spared
+    // Freemasonry has more examples (promotion) and more spared titles (Catholic warnings)
     if (id === 'freemasonry') {
       assert.ok(r.examples.length >= 4 && r.examples.length <= 6, `${id}: 4 to 6 examples`);
-      assert.ok(r.spared.length >= 4 && r.spared.length <= 12, `${id}: 4 to 12 spared titles (the owner added real titles of Catholic channels on 2026-11-26)`);
+      assert.ok(r.spared.length >= 4 && r.spared.length <= 12, `${id}: 4 to 12 spared titles (real titles of Catholic channels)`);
     } else {
       assert.ok(r.examples.length >= 2 && r.examples.length <= 3, `${id}: 2 to 3 examples`);
-      assert.ok(r.spared.length >= 1 && r.spared.length <= 12, `${id}: 1 to 12 spared titles (the owner added real titles of Catholic channels on 2026-11-26)`);
+      assert.ok(r.spared.length >= 1 && r.spared.length <= 12, `${id}: 1 to 12 spared titles (real titles of Catholic channels)`);
     }
   }
-  // atheism keeps its reach (comments and captions as well) and is now on
+  // atheism also looks at comments and captions, and is on
   const d = byId.denial_of_god;
   assert.deepEqual(d.where, ['feed-card', 'related', 'comment', 'watch-meta', 'subtitles']);
   assert.equal(d.enabled, true);
@@ -74,10 +75,10 @@ test('the new rules have the settings the rule author decided on 2026-11-26', ()
   assert.equal(d.group, 'belief');
   assert.equal(d.action.subtitles, 'skip-segment');
   assert.equal(d.action['watch-meta'], 'warn-overlay');
-  // the two older rules of the group "anticatholic" shipped off; every rule is on since 2026-12-14
+  // mockery_of_faith and divination are enabled by default
   assert.equal(byId.mockery_of_faith.enabled, true);
   assert.equal(byId.divination.enabled, true);
-  // Judaism and Freemasonry were added the same day, at the rule author's instruction: after Islam, and last (Freemasonry then moved to "anticatholic")
+  // names and titles of Judaism and Freemasonry
   assert.deepEqual([byId.judaism.name, byId.freemasonry.name], ['Judaism', 'Freemasonry']);
   assert.equal(byId.freemasonry.group, 'anticatholic');
   assert.deepEqual([byId.judaism.title, byId.freemasonry.title], ['Jewish religious teaching and worship', 'Freemasonry and secret societies']);
@@ -98,7 +99,8 @@ test('every new rule asks one yes/no question and names what the question must n
 test('every text rule names a sermon of the Curé that rules.md quotes, or says that it is the choice of the rule author, or names the Church texts it rests on; and rules.md says so too', () => {
   const md = readRoot('rules.md');
   const section = (id) => { const m = md.match(new RegExp(`^### ${id}:[\\s\\S]*?(?=^### |^## )`, 'm')); assert.ok(m, `rules.md has a section for ${id}`); return m[0]; };
-  // the rules that say only "Choice of the rule author": the nine of the first round, minus protestantism (a sermon) and freemasonry (which since part two names its documents)
+  // rules whose source line is only "Choice of the rule author": the new rules except protestantism (cites a sermon)
+  // and freemasonry (cites documents)
   const ONLY_CHOICE = NEW_RULES.filter((id) => id !== 'protestantism' && id !== 'freemasonry');
   for (const r of textRules) {
     if (r.source === CHOICE) assert.ok(ONLY_CHOICE.includes(r.id), `${r.id}: only the eight new rules without a sermon and without a document say so`);
@@ -113,14 +115,14 @@ test('every text rule names a sermon of the Curé that rules.md quotes, or says 
     assert.match(s, /2026-11-26/, `${id}: and gives the date`);
     assert.match(s, /not traced to a sermon/i, `${id}: and that it is not traced to a sermon`);
   }
-  // Freemasonry names canon 1399, 8 and two documents; the rule author's choice is to apply them to videos
+  // Freemasonry cites canon 1399, 8 and two documents; its source line states that applying them to videos is a choice
   assert.match(byId.freemasonry.source, /Canon 1399, 8.*Humanum genus.*Declaration of 26 November 1983.*choice of the rule author/);
   assert.match(section('freemasonry'), /not traced to a sermon/i);
 });
 
 test('no word list of these rules names a person, and none uses a derogatory name for a religion or a group', () => {
-  // Persons: reformers, preachers, writers against religion, founders. ("prophet muhammad" is a religious title that the rule author asked for;
-  // the bare name is left out, and so is every other name below.)
+  // Persons: reformers, preachers, writers against religion, founders. "prophet muhammad" is a religious title and is
+  // allowed; the bare name is not, and neither is any other name below.
   const PERSONS = ['luther', 'calvin', 'zwingli', 'knox', 'wesley', 'wycliffe', 'melanchthon', 'spurgeon', 'osteen', 'copeland', 'graham', 'hinn', 'jakes', 'hagee', 'swaggart', 'bakker',
     'macarthur', 'piper', 'robertson', 'dawkins', 'hitchens', 'dennett', 'darwin', 'nietzsche', 'voltaire', 'hubbard', 'brigham', 'mohammed', 'mohammad', 'dalai', 'tenzin', 'nanak',
     'maimonides', 'rashi', 'hillel', 'shammai', 'schneerson', 'pike', 'hiram', 'abiff', 'smith', 'russell'];
@@ -139,7 +141,8 @@ test('no word list of these rules names a person, and none uses a derogatory nam
   }
 });
 
-// The cue itself, without the lookbehinds and lookaheads that guard it: a guard may name "Jesus the Jew", a cue may not name a people.
+// The cue itself, without the lookbehinds and lookaheads (guards) around it.
+// A guard may name "Jesus the Jew"; a cue may not name a people.
 const withoutGuards = (raw) => {
   let out = '';
   for (let i = 0; i < raw.length; i++) {
@@ -168,10 +171,10 @@ test('the lists on Judaism and Freemasonry hold no word for a people, a state, a
       assert.ok(!/new world order/.test(e.raw), `${name}: "${e.raw}"`);
     }
   }
-  // (a spared title may say "Jesus the Jew": it is the Catholic phrase that the rule must leave alone)
+  // spared titles are not checked: one may say "Jesus the Jew", a Catholic phrase that the rule must leave alone
   const texts = ['judaism', 'freemasonry'].flatMap((id) => [byId[id].title, byId[id].name, byId[id].plain, byId[id].asks[0].question, ...byId[id].examples]).join(' ').toLowerCase().match(/[a-z']+/g);
   for (const w of texts) assert.ok(!BANNED.includes(w), `the rule texts hold "${w}"`);
-  // a title about a people, a country or a trade is not even handed to the model
+  // titles about a people, a country or a trade are not sent to the model
   for (const t of ['Jewish history in Poland: a documentary', 'Jewish comedians: stand-up compilation', 'Israeli election news', 'Jews and the Holocaust: a lecture', 'A Jewish deli in New York: the best pastrami']) {
     assert.equal(stage('judaism', t).pLex, 0, `"${t}" holds a cue of the Judaism list`);
   }
@@ -207,7 +210,7 @@ test('"pastor" and "reverend" flag a title, except the Catholic styles and docum
     'Pastor Alemán: cómo entrenar a un cachorro', 'Pastoral letter on the family']) {
     assert.ok(stage('protestantism', t).pLex < 0.8, `"${t}" must not be flagged`);
   }
-  // the abbreviation: every candidate pattern for "Rev. Name" also matches these, so none is a cue
+  // the abbreviation "Rev." is not a cue: any pattern for "Rev. Name" also matches these titles
   for (const t of ['Rev up your engine: how a car starts', 'Rev counter explained', 'Rev. Fr. Smith on the Mass', 'Revenue growth for investors', 'Rev. 21:4: a homily on the Book of Revelation']) {
     assert.equal(stage('protestantism', t).pLex, 0, `"${t}" holds a cue`);
   }
@@ -248,8 +251,8 @@ test('every new word list has 20 to 45 entries in the four tiers, with a flat st
   assert.ok(d.some((e) => /atheist/.test(e.raw) && e.weight === 0.95) && d.some((e) => /new atheism/.test(e.raw)) && d.some((e) => /believe in/.test(e.raw)), 'the stance phrases were added');
 });
 
-// What a Catholic viewer must still see: sermons, replies, history and news. None of these may be flagged by a word list alone.
-// (Some hold a 0.75 cue and wait for the on-device model; the questions exclude exactly these cases.)
+// Titles a Catholic viewer must still see: sermons, replies, history and news. No word list may flag them alone.
+// Some hold a 0.75 cue and wait for the on-device model; the rule questions exclude these cases.
 const CATHOLIC_AND_NEUTRAL = [
   'Holy Mass in the Extraordinary Form: Sunday after Pentecost', 'St. John the Baptist: the Forerunner of the Lord', 'The Baptistery of Florence: a tour',
   'Pentecost Sunday homily: the gifts of the Holy Spirit', 'Does God exist? Five ways of St. Thomas Aquinas', 'Rosary meditation: the Joyful Mysteries',
@@ -381,7 +384,7 @@ test('rules.md says what the pack says: the counts, the enabled and disabled lis
   assert.equal(Number(enabledLine[1]), on.length);
   assert.equal(Number(disabledLine[1]), off.length);
   assert.deepEqual(enabledLine[2].split(', ').sort(), [...on].sort());
-  assert.deepEqual(disabledLine[2] === 'none' ? [] : disabledLine[2].split(', ').sort(), [...off].sort());   // "none" when nothing ships off
+  assert.deepEqual(disabledLine[2] === 'none' ? [] : disabledLine[2].split(', ').sort(), [...off].sort());   // reads "none" when no rule is disabled
   for (const r of text) {
     const state = r.enabled ? 'enabled' : 'disabled';
     assert.ok(md.includes(`\n### ${r.id}: ${r.title} (${state}) {#${r.id}}\n`), `${r.id}: heading with its title and "${state}"`);

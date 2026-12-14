@@ -8,8 +8,9 @@ import { optionsViewCss, titleBlock, usage, NO_STYLE } from '../tools/make-optio
 import { parseRules } from '../extension/src/core/rules.js';
 import { en, english } from './site-english.js';
 
-// The settings page and the website are drawn the same way (a window with a sidebar of coloured icon tiles, Calmet UI type, Lucide icons).
-// Neither has a build step, so a misspelt icon or colour would only show as a missing picture. These tests read the sources.
+// The settings page and the website share one look: a window with a sidebar of colored icon tiles, Calmet UI type,
+// Lucide icons. Neither has a build step, so a misspelled icon or color would only show as a missing picture.
+// These tests read the sources.
 const root = new URL('../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
 const has = (p) => existsSync(new URL(p, root));
@@ -21,7 +22,7 @@ const siteCss = read('assets/site.css');
 const siteJs = read('assets/site.js');
 const layout = read('_layouts/default.html');
 const iconInclude = read('_includes/icon.html');
-// The pages are includes whose texts are in the catalog: the tests read the English page (tests/site-english.js).
+// Pages are includes whose texts live in the catalog; the tests read the English version (tests/site-english.js).
 const creditsInclude = english(read('_includes/credits.html'));
 const index = english(read('_includes/pages/home.html'));
 const indexRoot = read('index.html');
@@ -32,7 +33,7 @@ const install = english(read('_includes/pages/install.html'));
 const manifestText = read('extension/manifest.json');
 const manifest = JSON.parse(manifestText);
 
-// The files in _data are flat lists of "- key: value" items; this reads just that shape ("[a, b]" values become arrays)
+// Reads the flat "- key: value" lists in _data; "[a, b]" values become arrays.
 function readList(path, first) {
   return read(path).split(new RegExp(`\\n(?=- ${first}:)`)).filter((b) => b.startsWith(`- ${first}:`)).map((block) => {
     const item = {};
@@ -48,7 +49,8 @@ function readList(path, first) {
 const nav = readList('_data/nav.yml', 'id');
 const features = readList('_data/features.yml', 'id');
 const shots = JSON.parse(read('_data/shots.json'));
-const options = JSON.parse(read('_data/options/en.json'));   // the option blocks of the Features page: HTML of the real settings page (tools/make-feature-options.py)
+// Option blocks of the Features page: HTML taken from the settings page (tools/make-feature-options.py).
+const options = JSON.parse(read('_data/options/en.json'));
 const rulesData = JSON.parse(read('_data/rules.json'));
 const extension = Object.fromEntries(read('_data/extension.yml').split('\n').filter((l) => /^[a-z]+:/.test(l)).map((l) => [l.split(':')[0], l.slice(l.indexOf(':') + 1).trim()]));
 
@@ -85,7 +87,7 @@ test('the website only names icons and colours that exist', () => {
 test('the sidebar is Idea, Features, Install and Source: nothing about rules, sermons, the plan or Chrome\'s own model', () => {
   assert.deepEqual(nav.map((n) => en.nav[n.id].title), ['Idea', 'Features', 'Install', 'Source']);
   assert.deepEqual(nav.map((n) => n.page || n.url), ['home', 'features', 'install', 'https://github.com/drugi-obieg/vianney']);
-  for (const gone of ['nano.html', 'assets/nano', '_data/nano.json', 'tools/make-site-nano.mjs']) assert.ok(!has(gone), `${gone} went with Gemini Nano (2026-12-14)`);
+  for (const gone of ['nano.html', 'assets/nano', '_data/nano.json', 'tools/make-site-nano.mjs']) assert.ok(!has(gone), `${gone} belonged to the removed Gemini Nano checklist`);
   for (const item of nav) {
     assert.ok(en.nav[item.id].title && item.icon && item.color, `${item.id}: title, icon and colour`);
     if (item.external === 'true') continue;
@@ -105,7 +107,8 @@ test('the type, the icons and the pictures the pages refer to are in the reposit
     assert.equal(readFileSync(new URL(`assets/fonts/${f}`, root)).compare(readFileSync(new URL(`extension/src/options/fonts/${f}`, root))), 0, `${f}: the site and the extension carry the same file`);
     assert.ok(siteCss.includes(`fonts/${f}`) && optionsCss.includes(`fonts/${f}`), `${f} is declared in both stylesheets`);
   }
-  // the font is the traced face only (version 0.2): dedicated to the public domain, with nothing of Source Serif 4 in it. The CC0 text travels with every copy.
+  // The font is the traced face (version 0.2), dedicated to the public domain and not derived from Source Serif 4.
+  // The CC0 text ships with every copy.
   for (const dir of ['assets/fonts', 'extension/src/options/fonts']) {
     assert.match(read(`${dir}/CC0-1.0.txt`), /CC0 1\.0 Universal/, `${dir}: the CC0 text`);
     assert.match(read(`${dir}/LICENSE-font.txt`), /CC0 1\.0 Universal[\s\S]*CC0-1\.0\.txt/, `${dir}: says the font is CC0 and where the text is`);
@@ -117,7 +120,7 @@ test('the type, the icons and the pictures the pages refer to are in the reposit
       assert.ok(!has16('Source Serif') && !has16('SIL OFL'), `${f}: the name table names no other font`);
     }
   }
-  // the traced face has no accents, so the stylesheets must not count on them: the stack carries a font for the characters it lacks
+  // The traced face has no accented characters, so the font stack must supply a fallback font for them.
   assert.match(siteCss, /--font: "Calmet UI", "Iowan Old Style"/);
   for (const f of ['icon-512.png', 'favicon-32.png', 'apple-touch-icon.png']) assert.ok(has(`assets/${f}`) && layout.includes(f), f);
   for (const f of ['icon16.png', 'icon32.png', 'icon48.png', 'icon128.png']) assert.ok(has(`extension/icons/${f}`), f);
@@ -136,7 +139,7 @@ test('on a desktop the window keeps still and its page scrolls, not the document
   assert.match(siteCss, /\.content\s*\{[^}]*overflow-y:\s*auto/, 'the page scrolls inside the window');
   assert.match(siteCss, /\.sidebar-inner\s*\{[^}]*overflow-y:\s*auto/, 'and so does the sidebar');
   assert.match(siteCss, /\.toolbar\s*\{[^}]*position:\s*sticky/, 'the toolbar stays on top of the page');
-  // a phone has no window: the page is the screen and scrolls itself, and printing has no frame
+  // On a phone the page fills the screen and scrolls itself; printing has no frame.
   const phone = siteCss.slice(siteCss.indexOf('@media (max-width: 640px)'), siteCss.indexOf('@media (prefers-reduced-motion: reduce)'));
   assert.match(phone, /body\s*\{[^}]*height:\s*auto/);
   assert.match(phone, /\.sidebar-inner,\s*\.content\s*\{[^}]*overflow:\s*visible/);
@@ -147,7 +150,7 @@ const platformBlock = (html, name) => (html.match(new RegExp(`<div class="platfo
 
 test('the install page says little: a download, a checksum button, five steps, and nothing about how the build is made', () => {
   const desktopAll = platformBlock(install, 'desktop');
-  // the word about Brave is shown to Brave only (the layout sets <html data-brave>): it is counted by itself
+  // The Brave note is shown to Brave only (the layout sets <html data-brave>), so it is counted separately.
   const braveNote = (desktopAll.match(/<p class="note brave-note brave-desktop">([\s\S]*?)<\/p>/) || [])[1] || '';
   const desktop = desktopAll.replace(/<p class="note brave-note brave-desktop">[\s\S]*?<\/p>/, '');
   assert.ok(desktop.length > 500, 'the block of a computer');
@@ -186,7 +189,8 @@ test('the install page shows the device that opens it: a computer, Android or an
   assert.ok(android && ios, 'both blocks are found');
   assert.ok(visibleWords(android) <= 150, `the Android block has ${visibleWords(android)} words`);
   assert.ok(visibleWords(ios) <= 40, `the iPhone block has ${visibleWords(ios)} words`);
-  // Brave on Android comes first: the flag that switches extensions on, how the file is put in, what Brave does by itself, and what is not known
+  // Brave on Android comes first: the flag that enables extensions, how to load the file, what Brave blocks by itself,
+  // and what has not been verified.
   assert.ok(android.indexOf('Brave for Android') < android.indexOf('Firefox for Android'), 'Brave first');
   assert.match(android, /brave:\/\/flags\/#brave-android-extensions/, 'the flag, as the Brave developers name it (github.com/brave/brave-browser/issues/59354)');
   assert.match(android, /Brave Beta or Nightly/);
@@ -197,11 +201,11 @@ test('the install page shows the device that opens it: a computer, Android or an
   assert.match(install, /\{%- assign store_chrome = site\.data\.stores\.chrome \| default: "" %\}/, 'empty or missing: no link (an empty string is true in Liquid, so it is compared)');
   assert.match(android, /\{%- if store_chrome != "" %\}[\s\S]*href="\{\{ store_chrome \}\}"[\s\S]*\{%- endif %\}/, 'the Chrome Web Store is offered only when there is a link');
   assert.match(platformBlock(install, 'desktop'), /\{%- if store_chrome != "" %\}[\s\S]*href="\{\{ store_chrome \}\}"[\s\S]*\{%- endif %\}/, 'on a computer too');
-  // the Firefox add-on is offered only when there is a signed file; until then the page says so
+  // The Firefox add-on is offered only when a signed file exists; otherwise the page says "Not published yet".
   assert.match(android, /\{%- if site\.data\.release\.firefox %\}[\s\S]*Add to Firefox[\s\S]*\{%- else %\}[\s\S]*Not published yet[\s\S]*\{%- endif %\}/);
   assert.match(android, /Chrome for Android has no extensions\./);
   assert.ok(!/Desktop site/.test(android + ios), 'the mobile site of YouTube is supported: nobody is sent to the desktop page');
-  // the iPhone app is offered only when there is one (a link in _data/stores.yml, which `npm run release` does not rewrite)
+  // The iPhone app is offered only when _data/stores.yml has a link (`npm run release` does not rewrite that file).
   assert.match(ios, /\{%- if store_ios != "" %\}[\s\S]*href="\{\{ store_ios \}\}"[\s\S]*\{%- else %\}[\s\S]*The app is not in the App Store yet[\s\S]*\{%- endif %\}/);
   assert.match(ios, /The picture check is not in the iPhone version yet\./, 'the Safari build has no picture model, and the page says so');
   assert.ok(!/site\.data\.release\.ios/.test(install), 'nothing of the stores is read from release.json: a release rewrites that file');
@@ -259,7 +263,8 @@ test('the Features page: the options of every feature are HTML of the real setti
   assert.deepEqual(Object.keys(options).sort(), [...blocks].sort(), 'no block without a feature');
   assert.ok(files.reduce((n, f) => n + statSync(new URL(`assets/features/${f}`, root)).size, 0) <= 1500 * 1024, 'the pictures stay modest');
   assert.ok(Buffer.byteLength(read('_data/options/en.json')) <= 160 * 1024, 'and so do the blocks');
-  // the page: one section per feature; the options one under the other on the left, the first picture on the right, the others under the options
+  // Page layout: one section per feature, options stacked on the left, the first picture on the right,
+  // further pictures under the options.
   assert.match(featuresRoot, /options_css: true/, 'the page asks for the CSS of the blocks');
   assert.match(layout, /\{%- if page\.options_css %\}\s*<link rel="stylesheet" href="\{\{ '\/assets\/options-view\.css' \| relative_url \}\}">/);
   assert.match(featuresPage, /<section class="feature" id="\{\{ f\.id \}\}">/);
@@ -293,7 +298,7 @@ test('the option blocks hold only what the settings page itself shows: no ids, n
     assert.ok(!/>\s+</.test(o.html), `${slug}: no space between tags`);
     assert.ok(o.alt.length <= 300 && !/<|>/.test(o.alt), `${slug}: the description is text`);
   }
-  // the state it shows is a real one: a switch that is on has `checked`, a popup shows one entry
+  // The state shown matches the settings page: a switch that is on has `checked`, a popup shows one entry.
   assert.equal((options.scope.html.match(/<input type="checkbox" checked=""/g) || []).length, 5, 'Scope: five switches, all on in the shipped settings');
   assert.ok(!/<option[^>]*>[^<]*<\/option><option/.test(options.sensitivity.html), 'a popup shows its one entry');
   assert.match(options.subtitles.html, /class="narrow"[^>]*value="0\.12"[\s\S]*class="narrow"[^>]*value="0\.18"/, 'the two fields for seconds are the narrow ones, with the shipped values');
@@ -307,7 +312,8 @@ test('assets/options-view.css is what `node tools/make-options-css.mjs` writes f
   const { classes } = usage(Object.values(options).map((o) => o.html).join('\n'));
   assert.ok(classes.size >= 20, `${classes.size} classes`);
   for (const c of classes) assert.ok(NO_STYLE.has(c) || new RegExp(`\\.${c}\\b`).test(css), `class "${c}" is used by a block and has no rule in options.css`);
-  // every rule is under .xopt (nothing leaks into the site), none is a state of a live control, and the font and the page are not redefined
+  // Every rule is scoped under .xopt so no style leaks into the site; none styles a state of a live control;
+  // the font and the page are not redefined.
   const selectors = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{[^{}]*\}/g, '{}').split(/[{}]/).map((x) => x.trim()).filter((x) => x && !x.startsWith('@media'));
   for (const sel of selectors.flatMap((x) => x.split(','))) assert.ok(sel.trim().startsWith('.xopt') || sel.trim() === ':root', `${sel.trim()} is under .xopt (or is :root, which holds the height of a heading)`);
   assert.equal(Number(css.match(/:root \{ --title-block: ([\d.]+)px/)[1]), titleBlock(optionsCss), 'the height of a heading is the settings page\'s own: its line and its bottom margin');
@@ -372,11 +378,12 @@ test('the home page is short: a sentence about the extension, one quotation, one
   assert.match(index, /<div class="group-title">What it does<\/div>/);
   assert.match(index, /href="\{\{ features_url \| relative_url \}\}#\{\{ f\.id \}\}"/, 'every row leads to its feature');
   assert.match(index, /\{\{ t\.features\[f\.id\]\.home \| replace: /);
-  // the rows sit under "What it does": each is a verb phrase that finishes "It ..." (Hides ..., Applies ..., Lets you ...)
+  // The rows sit under "What it does": each is a verb phrase that completes "It ..." (Hides ..., Applies ...).
   for (const f of features) assert.match(en.features[f.id].home, /^[A-Z][a-z]+s\b/, `${f.id}: "${en.features[f.id].home}" must start with a verb that follows "It"`);
   assert.ok(features.some((f) => /Removes Shorts/.test(en.features[f.id].home)));
   for (const w of ['Pictures and sound', 'Gemini Nano', 'Try it', 'Where it looks', 'Rules', 'Plan']) assert.ok(!(index + install).includes(w), w);
-  // the name and the icon are in the sidebar of a desktop, so the block with them is there for a phone only (and for readers without the layout)
+  // A desktop shows the name and icon in the sidebar, so this block is for phones only
+  // (and for readers without the layout).
   assert.match(layout, /<header class="pane-head hero">\s*<img class="app-icon"[^>]*>\s*<h1>\{\{ site\.title \}\}<\/h1>\s*<\/header>/, 'the hero is the icon and the name: no line under it');
   assert.match(siteCss, /\.pane-head\.hero \{ position: absolute; width: 1px;/, 'hidden on a desktop');
   const phone = siteCss.slice(siteCss.indexOf('@media (max-width: 640px)'), siteCss.indexOf('@media (prefers-reduced-motion: reduce)'));
@@ -396,7 +403,7 @@ test('a phone opens the home page on the Idea page, with the list one step back,
   assert.match(phone, /\.group, \.status-card, figure\.quote, figure\.rule-card pre, html\[data-screen\] #nav \{ background: color-mix\(in srgb, var\(--card\) \d+%, transparent\)/);
 });
 
-test('the characters of the painting stand in front of the window only on a tablet and a desktop, in the months the owner chose', () => {
+test('the characters of the painting stand in front of the window only on a tablet and a desktop, in the months listed in wallpaper.yml', () => {
   const lift = (read('_data/wallpaper.yml').match(/^lift_months: \[([0-9, ]*)\]$/m) || [])[1];
   assert.equal(lift, '1, 2, 6, 7, 9, 10', 'January, February, June, July, September and October');
   assert.match(siteJs, /if \(!lift \|\| lift === 'none' \|\| mobile\.matches \|\| stage \|\| stageLoading\) return;/, 'never on a phone');
@@ -435,7 +442,8 @@ test('the desktop behind the window is the painting of the month: twelve picture
   const credits = JSON.parse(read('assets/months/credits.json'));
   assert.equal(credits.length, 12);
   assert.ok(credits.every((c) => c.licence === 'Public domain' && /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(c.commons_file_page)), 'every plate names its Commons page and a public-domain licence');
-  // the cut-out characters, for lifting some of them in front of the window: every file in the manifest is there, every month has its plate
+  // Cut-out characters that can be lifted in front of the window: every file in the manifest exists
+  // and every month has a plate.
   const layers = JSON.parse(read('assets/months/layers.json'));
   assert.equal(layers.months.length, 12);
   const lifted = [1, 2, 6, 7, 9, 10];
@@ -460,7 +468,7 @@ test('on a phone the sidebar is the list and the page slides over it', () => {
   for (const k of ['startViewTransition', 'pagereveal', 'popstate', 'data-copy']) assert.ok(siteJs.includes(k), k);
 });
 
-// ---- the pages at the foot of a page on a phone
+// Messages from the website to the extension.
 
 test('the website may ask the extension for one thing: whether it is there; and the manifest, the worker and the site name the same origins', () => {
   const worker = read('extension/src/background/service-worker.js');

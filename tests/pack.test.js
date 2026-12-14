@@ -14,8 +14,8 @@ test('the layout check accepts files at the root and rejects a wrapper folder or
   assert.throws(() => checkZipLayout(['readme.txt', 'icons/a.png']), /no entry named manifest\.json/);
 });
 
-// Chrome's zip installer (extensions/browser/zipfile_installer.cc) unzips only an entry whose whole path equals
-// "manifest.json" and fails with "Could not unzip extension for install." when there is none. This is that test.
+// Chrome's zip installer (extensions/browser/zipfile_installer.cc) requires an entry named exactly "manifest.json"
+// and otherwise fails with "Could not unzip extension for install." This test checks the packed zip against that.
 test('the packed zip has manifest.json at its root, holds exactly the extension folder, and unzips to a loadable extension', { skip: !hasZip }, () => {
   const { out, version } = pack();
   const entries = zipEntries(out);

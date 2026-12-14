@@ -1,9 +1,10 @@
-"""Render the icons from the bust in assets/vianney-bust.png (needs ImageMagick: `magick`).
+"""Renders the app icons from the bust in assets/vianney-bust.png (needs ImageMagick: `magick`).
 
-The bust is a black-and-white cut of the well-known portrait of St. Jean-Marie Vianney (public domain, via Wikimedia
-Commons: https://commons.wikimedia.org/wiki/File:Jean-Marie_Vianney.png). The outline of head and shoulders was traced by hand
-(assets/vianney-bust-outline.png is that outline alone, as a plain silhouette); inside it the picture is cut to two tones, so that
-the dark stole, the eyes and the smile stay. White on a black rounded square, in the way macOS draws its app icons.
+The bust is a black-and-white cut of the portrait of St. Jean-Marie Vianney (public domain, via Wikimedia Commons:
+https://commons.wikimedia.org/wiki/File:Jean-Marie_Vianney.png).
+- The outline of head and shoulders was traced by hand; assets/vianney-bust-outline.png is that outline as a silhouette.
+- Inside the outline the picture is reduced to two tones, which keeps the dark stole, the eyes and the smile.
+- The icon is white on a black rounded square, in the style of macOS app icons.
 
 Run: python3 tools/make-icons.py
 Writes extension/icons/icon{16,32,48,128}.png and assets/{icon-512,apple-touch-icon,favicon-32}.png
@@ -15,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BUST = ROOT / 'assets' / 'vianney-bust.png'     # 500 x 739, white figure on black
 
 
-def render(size: int, out: Path, scale: float = 1.0, top: float = 0.085, radius: float = 0.225) -> None:   # scale > 1: the shoulders run off the sides
+def render(size: int, out: Path, scale: float = 1.0, top: float = 0.085, radius: float = 0.225) -> None:   # scale > 1 lets the shoulders run off the sides
     w = round(size * scale)
     r = size * radius
     cmd = [

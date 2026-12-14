@@ -10,8 +10,9 @@ import { SPARE_DROP } from '../extension/src/core/sensitivity.js';
 const root = new URL('../extension/', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
 
-// The owner's reading (2026-11-26): a video about an error from a channel that is itself Catholic ("Apostolic", "apostolado", "Ascent of Mount Carmel") is most
-// likely a warning against it. The channel name lowers a strong word-list hit into the band where a model decides; with no model nothing is flagged.
+// A video about an error from a Catholic channel ("Apostolic", "apostolado", "Ascent of Mount Carmel") is most likely
+// a warning against it. A matching channel name lowers a strong word-list hit into the band where a model decides;
+// without a model the item is not flagged.
 const RULES = `
 rule spiritism
   name: Spiritism
@@ -88,12 +89,12 @@ test('the key is checked when the rules are read: it names a word list and needs
   assert.match(parseRules(RULES.replace('spare channel: chans', 'spare channel: Not A Name')).errors[0].message, /names a word list/);
 });
 
-// ------------------------------------------------------------------ the shipped list and rules
+// ------------------------------------------------------------------ Shipped word lists and rules
 const shippedLex = {};
 for (const f of readdirSync(new URL('lexicon/', root))) shippedLex[f.replace(/\.txt$/, '')] = parseLexicon(read(`lexicon/${f}`), f);
 const shipped = parseRules(['vianney.en.rules', 'vianney.media.en.rules'].map((f) => read(`rules/${f}`)).join('\n\n')).rules;
 
-test('the list of Catholic channel names hits the channels the owner named and not the look-alikes', () => {
+test('the list of Catholic channel names hits the Catholic channels in the test set and not the look-alikes', () => {
   assert.deepEqual(shippedLex.catholic_channels.errors, []);
   const m = makeMatcher({ catholic_channels: shippedLex.catholic_channels });
   const hit = (name) => m.match(tokenize(name), ['catholic_channels']).length > 0;
@@ -110,18 +111,18 @@ test('the rules about an error spare Catholic channels, and the rules about book
   assert.equal(shipped.filter((r) => r.spareChannel).length, 16);
 });
 
-test('the real titles of the four channels the owner named: none is flagged by the word lists of the shipped rules, with every rule on', () => {
+test('the real titles of the four Catholic channels in the test set: none is flagged by the word lists of the shipped rules, with every rule on', () => {
   const all = Object.fromEntries(shipped.map((r) => [r.id, true]));
   const e = new Engine({ rules: shipped, lexicons: shippedLex, settings: { ruleEnabled: all }, backend: null });
   const lines = shipped.flatMap((r) => r.spared.map((l) => ({ rule: r.id, line: l }))).filter((x) => / @ (Ascent of Mount Carmel|Apostolic Majesty|Apostolado Gl)/.test(x.line));
-  assert.ok(lines.length >= 24, `${lines.length} lines of the owner's channels in the rules`);
+  assert.ok(lines.length >= 24, `${lines.length} lines of the test channels in the rules`);
   for (const { rule, line } of lines) {
     const v = e.evaluateQuick(splitLine(line), 'feed-card');
     assert.ok(!v.flagged.some((f) => f.ruleId === rule), `${rule}: "${line}" is not flagged by the words`);
   }
 });
 
-// ------------------------------------------------------------------ the life of an author is not his books
+// ------------------------------------------------------------------ Spared words: an author's life versus his books
 const LIFE_RULES = `
 rule philosophers
   name: Philosophers
@@ -166,7 +167,8 @@ test('the words of a life hit the titles of lives and never a title of a book on
   const hit = (t) => m.match(tokenize(t), ['life_words']).length > 0;
   for (const t of ["David Hume's Influence on John Henry Newman", 'The life of David Hume: a short biography', 'Victor Hugo in exile on Guernsey', 'Spinoza was born in Amsterdam', 'Alfred Loisy: his life and his excommunication']) assert.ok(hit(t), t);
   for (const t of ["Ernest Renan's Life of Jesus: a summary", 'Hume on miracles: a lecture', "Voltaire's Candide: summary and analysis", "Gibbon's Decline and Fall: the audiobook", 'Draper: History of the Conflict between Religion and Science']) assert.ok(!hit(t), t);
-  // no plain entry (a name or the title of a book) of the six lists is hit: a book called "History of ..." or "Life of ..." must stay a strong cue
+  // no plain entry (a name or a book title) of the six lists matches life_words;
+  // a book titled "History of ..." or "Life of ..." stays a strong cue
   for (const name of ['index_freethinkers', 'index_jesus_critics', 'index_modernists', 'index_philosophers', 'index_historians', 'index_novelists']) {
     for (const e of shippedLex[name].entries) {
       if (e.kind === 'regex' || String(e.raw).startsWith('/')) continue;

@@ -1,7 +1,9 @@
-// Where the files of the picture models live: the extension's private file system (OPFS), as for Kev-0.6B (kev-store.js), one folder for each model and commit
-// (`pic-<model id>-<8 letters of the commit>/`), the files under flat names (`onnx/model_q4.onnx` is `onnx__model_q4.onnx`) and `state.json`, which records which
-// files were verified against their SHA-256. A file counts as present only when state.json says it was verified AND its size is the pinned size; a partial file
-// stays on disk (a resumed download continues it) but is never loaded.
+// Storage of the picture model files in the extension's private file system (OPFS), like kev-store.js does for Kev-0.6B.
+// - One folder per model and commit: `pic-<model id>-<first 8 characters of the commit>/`.
+// - Files have flat names (`onnx/model_q4.onnx` is stored as `onnx__model_q4.onnx`).
+// - `state.json` records which files were verified against their SHA-256.
+// A file counts as present only when state.json lists it as verified and its size equals the pinned size. A partial
+// file stays on disk so a resumed download can continue it, but it is never loaded.
 import { PIC_MODELS, STORE_PREFIX, filesFor, storeDirFor, totalBytes } from '../core/picmodels.js';
 
 export const STATE_FILE = 'state.json';
@@ -9,7 +11,7 @@ export const flatName = (path) => path.replace(/\//g, '__');
 
 const root = () => navigator.storage.getDirectory();
 
-/** The folder of a model's pinned commit; `create` makes it. Null when it does not exist. */
+/** Returns the folder of a model's pinned commit, creating it when `create` is set. Null when it does not exist. */
 export async function storeDir(model, create = false) {
   try {
     return await (await root()).getDirectoryHandle(storeDirFor(model), { create });
@@ -43,7 +45,7 @@ async function sizeOf(dir, path) {
   }
 }
 
-/** What is stored for one set of one model's files. */
+/** Reports which files of one set of a model are stored and verified. */
 export async function inspect(model, setId) {
   const dir = await storeDir(model, false);
   const state = await readState(model, dir);
@@ -59,7 +61,7 @@ export async function inspect(model, setId) {
   return { model: model.id, set: setId, files, complete, bytesHave, bytesTotal: totalBytes(model, setId), partial: !complete && bytesHave > 0 };
 }
 
-/** The first complete set of the model (in the order of its `setOrder`), or null. */
+/** Returns the first complete set of the model in the order of `setOrder`, or null. */
 export async function completeSet(model) {
   for (const id of model.setOrder) {
     const s = await inspect(model, id);
@@ -68,7 +70,10 @@ export async function completeSet(model) {
   return null;
 }
 
-/** The set with the most bytes on disk (to show a partial download); `prefer` wins a tie, and without one the set that runs everywhere (the last of the order). */
+/**
+ * Returns the set with the most bytes on disk (to show a partial download).
+ * `prefer` wins a tie; by default it is the last set of the order, the one that runs everywhere.
+ */
 export async function mostDownloaded(model, prefer = model.setOrder[model.setOrder.length - 1]) {
   let best = null;
   for (const id of model.setOrder) {
@@ -78,7 +83,7 @@ export async function mostDownloaded(model, prefer = model.setOrder[model.setOrd
   return best;
 }
 
-/** One stored file as a File, or null. */
+/** Returns one stored file as a File, or null. */
 export async function openFile(model, path) {
   const dir = await storeDir(model, false);
   if (!dir) return null;
@@ -89,7 +94,10 @@ export async function openFile(model, path) {
   }
 }
 
-/** Delete the files of one model (every commit of it), or of all picture models. Throws when a file is in use. */
+/**
+ * Deletes the files of one model (every commit), or of all picture models when `model` is empty.
+ * Throws when a file is in use.
+ */
 export async function removeFiles(model) {
   const r = await root();
   const names = [];
@@ -100,7 +108,7 @@ export async function removeFiles(model) {
   return names.length;
 }
 
-/** The size on disk of every picture model that has files. */
+/** Returns the size on disk of every picture model that has files. */
 export async function sizesOnDisk() {
   const out = {};
   for (const m of PIC_MODELS) {

@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-// The service worker, with a stand-in for the `chrome` object: it checks who may control the local model, and what the status messages answer.
-// (The real thing, in a real browser, is the `kev` scenario of tools/e2e.py.)
+// Loads the service worker with a stub `chrome` object and checks who may control the local model and what the status
+// messages return. The run in a real browser is the `kev` scenario of tools/e2e.py.
 const BASE = 'chrome-extension://abcdefghijklmnopabcdefghijklmnop/';
 const calls = [];
 const store = {};
@@ -29,7 +29,7 @@ globalThis.chrome = {
   action: { setBadgeText: async () => {} },
   tabs: { create: async (o) => { calls.push(['tabs.create', o.url]); return { id: 1 }; }, query: async () => [] },
 };
-// no private file system here: reading the model's folder finds nothing, as on a computer where nothing was downloaded
+// Stub of the origin private file system: the model folder does not exist, as when nothing is downloaded.
 Object.defineProperty(globalThis.navigator, 'storage', { configurable: true, value: {
   getDirectory: async () => ({ getDirectoryHandle: async () => { throw Object.assign(new Error('no folder'), { name: 'NotFoundError' }); }, entries: async function* () {}, removeEntry: async () => {} }),
   estimate: async () => ({ usage: 0, quota: 1e10 }),
@@ -98,7 +98,7 @@ test('the end of a download is announced to the tabs once, through the storage',
   assert.equal(calls.filter((c) => Array.isArray(c) && c[0] === 'storage.set' && c[1].includes('kevEpoch')).length, 1);
 });
 
-// ---- the website may ask the extension whether it is there
+// Messages from the website, which asks whether the extension is installed.
 const sendSite = (msg, sender) => new Promise((resolve) => external(msg, sender, resolve));
 const SITE = { id: 'abcdefghijklmnopabcdefghijklmnop', origin: 'https://vianney.cc', url: 'https://vianney.cc/install.html' };
 
@@ -111,7 +111,8 @@ test('the worker listens for messages of the website, and says who it is', async
 test('only the website is answered: another site, another origin spelling, or no sender at all gets "not allowed" and nothing happens', async () => {
   for (const sender of [undefined, {}, { origin: 'https://evil.example' }, { origin: 'https://vianney.cc.evil.example' }, { origin: 'http://vianney.cc' }, { origin: 'https://www.youtube.com' }, { origin: 'https://sub.vianney.cc' }]) {
     calls.length = 0;
-    for (const msg of [{ type: 'hello' }, { type: 'open', url: 'chrome://on-device-internals' }, { type: 'nano-facts' }]) {   // the last two are gone: they stay "not allowed" for a stranger all the same
+    // The last two types are unsupported; a stranger still gets "not allowed".
+    for (const msg of [{ type: 'hello' }, { type: 'open', url: 'chrome://on-device-internals' }, { type: 'nano-facts' }]) {
       assert.deepEqual(await sendSite(msg, sender), { ok: false, error: 'not allowed' }, `${msg.type} from ${JSON.stringify(sender)}`);
     }
     assert.deepEqual(calls, [], 'no tab was opened');
@@ -129,7 +130,7 @@ test('the website can ask for nothing but "hello": no page is opened, no facts a
 test('a browser without the event for messages of a website still starts the worker (Safari): the listener is added only where the event exists', async () => {
   const text = (await import('node:fs')).readFileSync(new URL('../extension/src/background/service-worker.js', import.meta.url), 'utf8');
   assert.match(text, /if \(chrome\.runtime\.onMessageExternal\) \{\s+chrome\.runtime\.onMessageExternal\.addListener/);
-  // every other event that the file listens for at load time is one that every browser has
+  // All other events registered at load time exist in every browser.
   const events = [...text.matchAll(/^chrome\.([a-zA-Z.]+)\.addListener/gm)].map((m) => m[1]);
   assert.deepEqual(events.sort(), ['runtime.onInstalled', 'runtime.onMessage']);
 });

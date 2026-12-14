@@ -1,6 +1,7 @@
-// The pages of the website in the other languages: /de/, /de/features.html, /de/install.html, ... Each is a stub that names its language and its page and includes the
-// page itself (_includes/pages/<page>.html), whose texts come from _data/i18n/<language>.json. English is the root of the site (index.html, features.html, install.html)
-// and is written by hand. Run: node tools/make-site-pages.mjs   (node tools/make-site-pages.mjs --check says whether the files are as they should be)
+// Writes the website pages of the other languages: /de/, /de/features.html, /de/install.html, ...
+// Each file is a stub that sets its language and page and includes _includes/pages/<page>.html, whose texts come from
+// _data/i18n/<language>.json. English is the site root (index.html, features.html, install.html) and is maintained by hand.
+// Run: node tools/make-site-pages.mjs   (--check reports whether the files are up to date)
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -11,7 +12,7 @@ export const PAGES = [
   { id: 'install', file: 'install.html', extra: [] },
 ];
 
-/** the languages of the site, from _data/languages.yml: [{code, tag, name, dir}] */
+/** Languages of the site from _data/languages.yml: [{code, tag, name, dir}]. */
 export function siteLanguages() {
   return readFileSync(new URL('_data/languages.yml', root), 'utf8').split('\n').filter((l) => l.startsWith('- {')).map((l) => {
     const item = {};
@@ -26,7 +27,7 @@ export function stub(code, page) {
     `{% include pages/${page.id}.html %}`, ''].join('\n');
 }
 
-/** every file the stubs should be: path (relative to the site) -> text */
+/** Every stub file the site should have: path (relative to the site) -> text. */
 export function wanted() {
   const out = {};
   for (const l of siteLanguages()) {
@@ -50,7 +51,7 @@ function main() {
     mkdirSync(new URL(`${path.split('/')[0]}/`, root), { recursive: true });
     writeFileSync(url, text);
   }
-  // a folder of a language that is no longer in the list goes
+  // remove the folder of a language that is not in the list, if it holds only stubs
   for (const name of readdirSync(root)) {
     if (!/^[a-z]{2}$/.test(name) || folders.has(name) || name === 'en') continue;
     const dir = new URL(`${name}/`, root);

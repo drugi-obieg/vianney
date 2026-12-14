@@ -2,17 +2,21 @@
 //
 // File format (one entry per line, '#' starts a comment line):
 //   weight | entry
-// weight  confidence 0..1 that a hit breaks the rule (placeholder tiers until calibrated on a labelled set)
-// entry   words matched on normalised tokens; a trailing * on a word means prefix match;
-//         several words match consecutive tokens; /regex/ is tested on the normalised text;
+// weight  confidence 0..1 that a hit breaks the rule (tiers chosen, not yet calibrated on a labeled set)
+// entry   words matched on normalized tokens; a trailing * on a word means prefix match;
+//         several words match consecutive tokens; /regex/ is tested on the normalized text;
 //         <censored> matches YouTube's auto-caption marker for a bleeped word.
-//         The entry may be stored as `b64:<base64 of the UTF-8 text>` (core/stored.js), so that the repository does not show the words in plain sight; the shipped
-//         word lists are stored that way, and tools/samples.mjs decodes and encodes them. A plain entry works the same.
+//         An entry may be stored as `b64:<base64 of the UTF-8 text>` (core/stored.js), so the repository does not
+//         hold the words in plain text. The shipped word lists use this form; tools/samples.mjs decodes and
+//         encodes them. A plain entry works the same.
 
 import { tokenize, normalizeWord, CENSORED } from './text.js';
 import { readSample, isStored } from './stored.js';
 
-/** @returns {{entries: object[], errors: {line:number,message:string}[]}} */
+/**
+ * Parses lexicon text into entries; malformed lines are reported in `errors`.
+ * @returns {{entries: object[], errors: {line:number,message:string}[]}}
+ */
 export function parseLexicon(text, name = '') {
   const entries = [];
   const errors = [];
@@ -67,7 +71,7 @@ export function parseLexicon(text, name = '') {
 }
 
 /**
- * Build a matcher over several named lexicons.
+ * Builds a matcher over several named lexicons.
  * @param {Record<string, {entries: object[]}>} lexicons
  */
 export function makeMatcher(lexicons) {
@@ -99,7 +103,7 @@ export function makeMatcher(lexicons) {
   }
 
   /**
-   * Find lexicon hits in a token array (see tokenize()).
+   * Finds lexicon hits in a token array (see tokenize()).
    * @returns {{lexicon:string,entry:string,weight:number,from:number,to:number}[]} sorted by position
    */
   function match(tokens, names) {
@@ -148,7 +152,7 @@ export function makeMatcher(lexicons) {
     return [...best.values()].sort((a, b) => a.from - b.from || a.to - b.to);
   }
 
-  /** Convenience: tokenise a string and match it. */
+  /** Tokenizes a string and matches it. */
   function matchText(text, names) {
     const tokens = tokenize(text);
     return { tokens, hits: match(tokens, names) };

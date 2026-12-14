@@ -1,17 +1,19 @@
-// The activity log keeps one row for each thing that was checked, not one for each time it was checked.
+// Activity log merge: keeps one row per checked item, not one row per check.
 //
-// YouTube redraws its page all the time, a scan looks at the same card again after every change of the settings, and the same video comes back
-// in the next list: each of those used to add a row, so one flagged video could fill the page. Rows are now joined by (surface, id). The row says how many
-// times it was seen (`n`), when it was first seen (`t0`) and last seen (`t`, the time the list is ordered by).
+// YouTube redraws its page constantly, a scan revisits the same card after every settings change,
+// and the same video returns in the next list. Each repeat would add a row, so one flagged video could fill the page.
+// Rows are joined by (surface, id). A row records how many times the item was seen (`n`), when it was first
+// seen (`t0`) and last seen (`t`, the sort key of the list).
 //
-// The latest verdict wins, because it comes from the rules and settings in force now. The surface that logs once for each passage (subtitles)
-// is different: what they found in one passage does not replace what they found in another, so their findings are added up.
+// The latest verdict wins, because it comes from the rules and settings now in force.
+// The subtitles surface logs once per passage, and what one passage found does not replace what another found,
+// so its findings are added up.
 // Pure functions, no extension API; tested in tests/logmerge.test.js.
 
-const ADDS_UP = new Set(['subtitles']);
-const HITS_CAP = 30;       // the passages one row remembers
+const ADDS_UP = new Set(['subtitles']);   // surfaces whose findings are added up instead of replaced
+const HITS_CAP = 30;       // maximum number of passages one row keeps
 
-/** What makes two entries the same thing: the same kind of place and the same video (or comment). */
+/** Key that identifies an item: its surface plus the item id (title and channel when there is no id). */
 export function logKey(e) {
   const id = e && e.id ? String(e.id) : `${(e && e.title) || ''}|${(e && e.channel) || ''}`;
   return `${(e && e.surface) || ''}|${id}`;
@@ -35,7 +37,7 @@ function mergeHits(a = [], b = []) {
   return out;
 }
 
-/** The row `old` and the new `entry` of the same thing as one row. */
+/** Merges the existing row `old` and a new `entry` for the same item into one row. */
 export function mergeEntry(old, entry) {
   const base = { ...old, ...entry };
   base.n = (old.n || 1) + (entry.n || 1);
@@ -56,20 +58,22 @@ export function mergeEntry(old, entry) {
 }
 
 /**
- * Add an entry: into the row of the same thing when there is one (that row moves to the end, as the newest), else as a new row.
- * Returns a new array, at most `max` rows long (the oldest go first).
+ * Adds an entry: into the row of the same item when there is one (that row moves to the end, as the newest),
+ * else as a new row.
+ * Returns a new array of at most `max` rows; the oldest rows are dropped first.
  */
 export function addToLog(log, entry, max = Infinity) {
   const rows = Array.isArray(log) ? [...log] : [];
   const key = logKey(entry);
   let at = -1;
-  for (let i = rows.length - 1; i >= 0; i--) if (logKey(rows[i]) === key) { at = i; break; }   // the same thing is usually near the end
+  // search from the end: the same item is usually near it
+  for (let i = rows.length - 1; i >= 0; i--) if (logKey(rows[i]) === key) { at = i; break; }
   if (at >= 0) rows.push(mergeEntry(rows.splice(at, 1)[0], entry));
   else rows.push({ ...entry, n: entry.n || 1, t0: entry.t0 || entry.t });
   return rows.length > max ? rows.slice(rows.length - max) : rows;
 }
 
-/** A log from before rows were joined, as one row for each thing. Rows keep the order of their last sighting. */
+/** Compacts a log that has repeated entries into one row per item. Rows keep the order of their last sighting. */
 export function compactLog(log, max = Infinity) {
   const sorted = [...(Array.isArray(log) ? log : [])].sort((a, b) => (a.t || 0) - (b.t || 0));
   let out = [];

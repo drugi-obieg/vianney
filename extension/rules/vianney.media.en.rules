@@ -1,20 +1,19 @@
-# Experimental: pictures. These rules are judged by a small picture model that runs on this computer (the settings page downloads it;
-# core/picmodels.js lists the models).
+# Experimental picture rules. A small picture model that runs on this computer judges each thumbnail. The settings
+# page downloads the model; core/picmodels.js lists the models. The rules are on by default but have no effect until
+# a model is downloaded. The default model, AdamCodd, is about 50 MB and is fetched from the settings page.
+# This file has no pack header, so the extension can join it to vianney.en.rules (shared/config.js).
 #
-# They are on by default (the owner's decision of 2026-12-14: the first version has to block things), but they do nothing until a
-# picture model is downloaded: the default model, AdamCodd, is chosen, but its 50 MB are fetched from the settings page.
-# This file has no pack header on purpose: the extension joins it to vianney.en.rules.
+# A picture model returns, for each picture, the probability that it belongs to a category (nsfw, gore). A rule with
+# `classifier: nsfw` or `classifier: gore` uses that probability as its score (0 to 1) and flags when the score
+# reaches `flag at`. A model without the category (only Owen's has gore) leaves the rule inactive.
+# AdamCodd's scores are not close to 0 or 1 for "too much skin". In a blind look at 295 thumbnails
+# (research/picture-models-first-look.md) a bikini picture scored 0.20 at the median. At 0.50 the model caught 25 of
+# 91 clearly immodest pictures; at 0.20 it caught 43 of 91 and flagged 6 of 135 clean ones. nsfw_pictures therefore
+# flags at 0.20, a strict value chosen from that look; the slider moves it.
 #
-# A picture model does not answer questions: it gives, for each picture, the probability that it belongs to a category (nsfw, gore).
-# The rule carries `classifier: nsfw` or `classifier: gore`, and the model's score is the rule's score, a number between 0 and 1:
-# it flags when the score reaches `flag at`. A model that has no such category (only Owen's has gore) leaves the rule silent.
-# AdamCodd's scores are NOT near 0 or 1 for "too much skin": in a first blind look at 295 thumbnails (research/picture-models-first-look.md)
-# a bikini picture scored 0.20 at the median, so at 0.50 only 25 of 91 clearly immodest pictures were caught and at 0.20 43 of 91, with
-# 6 of 135 clean ones. The owner wants it strict, so nsfw_pictures flags at 0.20 [choice, from that look; the slider moves it].
-#
-# There is no word list here, so these rules cannot work from lexicons alone, and a rule cannot mix text with pictures.
-# Pictures are the only thing judged here: the sound of a video is not (the model that could take sound, Chrome's, was removed on 2026-12-14);
-# the subtitle rules in vianney.en.rules cover spoken words where captions exist.
+# These rules have no word list, and a rule cannot combine text with pictures.
+# Only pictures are judged here, not the sound of a video; the subtitle rules in vianney.en.rules cover spoken
+# words where captions exist.
 
 # ---------------------------------------------------------------
 # The eyes: thumbnails (Sur la Pénitence on the eyes; Sur l'Impureté)

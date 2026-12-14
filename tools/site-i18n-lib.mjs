@@ -1,4 +1,5 @@
-// The texts of the website in each language: _data/i18n/<language>.json, shaped like en.json (the English one is the original). This checks a catalog against it.
+// Checks the website's translation catalogs (_data/i18n/<language>.json) against en.json, the English original.
+// Each catalog has the same shape as en.json.
 import { existsSync, readFileSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
@@ -6,7 +7,7 @@ export const SITE_CODES = ['de', 'fr', 'pl', 'br', 'es', 'it', 'ru', 'tr', 'el',
 export const catalogUrl = (code) => new URL(`_data/i18n/${code}.json`, root);
 export const readSiteCatalog = (code) => (existsSync(catalogUrl(code)) ? JSON.parse(readFileSync(catalogUrl(code), 'utf8')) : null);
 
-/** every text of a catalog by its path: {"install.step1": "...", ...} */
+/** Every text of a catalog keyed by its path: {"install.step1": "...", ...}. */
 export function flatten(obj, prefix = '', out = {}) {
   for (const [k, v] of Object.entries(obj)) {
     if (v && typeof v === 'object') flatten(v, `${prefix}${k}.`, out);
@@ -18,7 +19,7 @@ export function flatten(obj, prefix = '', out = {}) {
 const placeholders = (s) => [...String(s).matchAll(/\{[a-z_]+\}/g)].map((m) => m[0]).sort();
 const tags = (s) => [...String(s).matchAll(/<\/?[a-z][^>]*>/gi)].map((m) => m[0]).sort();
 
-/** The problems of a catalog against the English one: [] when it is right. */
+/** Problems of a catalog compared with the English one; an empty array means the catalog is valid. */
 export function validateSiteCatalog(code, cat, en = readSiteCatalog('en')) {
   const problems = [];
   if (!cat) return [`no file _data/i18n/${code}.json`];
@@ -32,14 +33,14 @@ export function validateSiteCatalog(code, cat, en = readSiteCatalog('en')) {
     if (!text.trim()) { problems.push(`${k}: empty`); continue; }
     if (text !== text.trim()) problems.push(`${k}: space at the start or the end`);
     if (placeholders(english).join() !== placeholders(text).join()) problems.push(`${k}: placeholders ${placeholders(english).join(' ') || '(none)'} in English, ${placeholders(text).join(' ') || '(none)'} here`);
-    // tags with their attributes stay exactly as they are (an address, a data-copy, a placeholder): only the words between them are translated
+    // HTML tags keep their attributes unchanged (address, data-copy, placeholder); only the text between tags is translated
     if (tags(english).join('\n') !== tags(text).join('\n')) problems.push(`${k}: the HTML tags differ from the English ones`);
     if (code !== 'en' && text === english && english.length > 25 && !/^(https?:|chrome|brave)/.test(english)) problems.push(`${k}: the same as English (a long text is translated)`);
   }
   return problems;
 }
 
-/** how many of the texts are still the English ones */
+/** Paths of the texts that are identical to the English ones. */
 export function untranslated(cat, en = readSiteCatalog('en')) {
   const a = flatten(en);
   const b = flatten(cat);

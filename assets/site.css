@@ -1,10 +1,11 @@
-/* The website, in the manner of macOS System Settings: one window, centred, at most 800 px wide, with a sidebar of icon tiles and
-   grouped rows. The type is Calmet UI (CC0 1.0, see fonts/LICENSE-font.txt), a face traced from a print of 1732, so that the structure is modern and the letters are not.
-   Light and dark follow the system. The settings page of the extension is drawn the same way (extension/src/options/options.css). */
+/* Website styles in the manner of macOS System Settings: one centered window, at most 800 px wide, with a sidebar of icon
+   tiles and grouped rows. The type is Calmet UI (CC0 1.0, see fonts/LICENSE-font.txt), a face traced from a print of 1732.
+   Light and dark follow the system. The settings page of the extension is styled the same way (extension/src/options/options.css). */
 
 @font-face { font-family: "Calmet UI"; src: url("fonts/CalmetUI-Regular.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: "Calmet UI"; src: url("fonts/CalmetUI-Italic.ttf") format("truetype"); font-weight: 400; font-style: italic; font-display: swap; }
-/* The asterisk of Calmet UI is a tiny raised mark, as in the 1732 print: it reads as an apostrophe where words are masked ("f***"). Only that character comes from a system face. */
+/* The asterisk glyph of Calmet UI is a tiny raised mark and reads as an apostrophe in masked words ("f***"),
+   so the two faces below take U+002A from a system font. */
 @font-face { font-family: "Calmet UI"; src: local("Helvetica Neue"), local("HelveticaNeue"), local("Arial"), local("Segoe UI"), local("Liberation Sans"), local("DejaVu Sans"); font-weight: 400; font-style: normal; unicode-range: U+002A; }
 @font-face { font-family: "Calmet UI"; src: local("Helvetica Neue"), local("HelveticaNeue"), local("Arial"), local("Segoe UI"), local("Liberation Sans"), local("DejaVu Sans"); font-weight: 400; font-style: italic; unicode-range: U+002A; }
 
@@ -29,10 +30,13 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 56px; }   /* a jump to a heading stops below the sticky toolbar (on a phone the page scrolls; on a desktop .content does) */
-/* The desktop behind the window is a plate of the calendar of the Très Riches Heures du duc de Berry, the one of the current month (assets/months/NN.avif, 16:9,
-   cut from the folios; the month is set on <html> by the script in the layout). It covers the whole window and follows its size. Without it the desktop stays grey.
-   assets/months also holds cut-out characters and stage.js, to lift some of them in front of the page later: open any page with ?lift=overlap to see it. */
+/* A jump to a heading stops below the sticky toolbar (the page scrolls on a phone, .content on a desktop). */
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 56px; }
+/* The desktop behind the window is a plate of the Tres Riches Heures du duc de Berry calendar for the current month
+   (assets/months/NN.avif, 16:9, cut from the folios). The script in the layout sets the month on <html>.
+   The plate covers the whole viewport and follows its size; without it the desktop stays gray.
+   assets/months also holds cut-out characters and stage.js, which draw some of them in front of the page
+   (html[data-stage]). Open any page with ?lift=overlap to see them. */
 html[data-stage] body::before, html[data-stage] body::after { display: none; }
 html[data-stage] .app { position: relative; z-index: 10; }
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--wallpaper, none) center / cover no-repeat; }
@@ -43,7 +47,7 @@ html[data-month="07"] { --wallpaper: url("months/07.avif"); } html[data-month="0
 html[data-month="10"] { --wallpaper: url("months/10.avif"); } html[data-month="11"] { --wallpaper: url("months/11.avif"); } html[data-month="12"] { --wallpaper: url("months/12.avif"); }
 
 body {
-  margin: 0; height: 100vh; height: 100dvh; padding-block: 26px;       /* the page is as high as the screen and never scrolls: the window inside it does */
+  margin: 0; height: 100vh; height: 100dvh; padding-block: 26px;       /* the body does not scroll; the window inside it does */
   background: var(--desktop); color: var(--text); font: 16px/1.5 var(--font);
   -webkit-font-smoothing: antialiased; font-synthesis: none; font-variant-ligatures: common-ligatures; text-rendering: optimizeLegibility;
 }
@@ -57,7 +61,7 @@ a:hover { text-decoration-thickness: .1em; }
 .icon { display: block; flex: none; }
 
 /* ------------------------------------------------------------ the window */
-/* The window is as high as the screen (less its margin) and keeps still; the sidebar and the page scroll inside it, each on its own. */
+/* The window is as high as the screen (less its margin) and stays fixed; the sidebar and the page scroll inside it separately. */
 .app {
   display: grid; grid-template-columns: 212px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); width: min(800px, calc(100% - 32px)); height: 100%; min-height: 360px; margin: 0 auto;
   background: var(--window); border: 1px solid var(--line-strong); border-radius: 12px; overflow: clip; box-shadow: 0 24px 70px rgba(0, 0, 0, .28);
@@ -95,8 +99,9 @@ a:hover { text-decoration-thickness: .1em; }
 .nav-item .go, .back-label { display: none; }
 .nav-item.dim { display: none; }
 .no-hit { padding: 6px 8px; color: var(--muted); font-size: 13px; }
-/* the list of languages (_includes/language-list.html): a plain <details>, each language in its own words; on a computer a row under the pages, on a phone built like them
-   (the list in the sidebar, the same at the foot of a page). The language of the page is marked. */
+/* Language list (_includes/language-list.html): a plain <details> with each language in its own words. On a computer it is
+   a row under the pages; on a phone it is styled like the page list, in the sidebar and at the foot of a page.
+   The current language is marked. */
 .langs summary { display: flex; align-items: center; gap: 10px; padding: 5px 8px; border-radius: 8px; color: var(--text); font-size: 14.5px; cursor: pointer; list-style: none; }
 .langs summary::-webkit-details-marker { display: none; }
 .langs summary:hover { background: var(--hover); }
@@ -128,8 +133,8 @@ a:hover { text-decoration-thickness: .1em; }
 .pane-head { display: flex; align-items: center; gap: 14px; padding: 6px 0 14px; }
 .pane-head h1 { margin: 0; font-size: 27px; line-height: 1.15; font-weight: 400; font-variant-ligatures: common-ligatures discretionary-ligatures; }
 .pane-head p { margin: 3px 0 0; color: var(--muted); font-size: 14px; line-height: 1.35; max-width: 56ch; }
-/* the name and the icon on top of the home page. A desktop has them in the sidebar, so there the block is only for readers that do not see it;
-   a phone shows the Idea page without the sidebar, so there it is the page's first thing */
+/* Name and icon at the top of the home page. A desktop shows them in the sidebar, so the block is visually hidden there
+   (the markup stays for screen readers). A phone shows the Idea page without the sidebar, so the block is visible there. */
 .pane-head.hero { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .group-title { margin: 20px 4px 6px; font-size: 13px; color: var(--muted); }
 .group { background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; margin: 8px 0; }
@@ -148,7 +153,7 @@ a.row:hover { background: var(--hover); text-decoration: none; }
 .pill { display: inline-block; font-size: 11px; letter-spacing: .02em; padding: 1px 7px; border-radius: 9px; background: var(--hover); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; vertical-align: 1px; }
 .pill.exp { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
 .note { color: var(--muted); font-size: 13.5px; margin: 8px 4px; }
-/* the install page: the steps of the device that opens it (the layout sets <html data-platform>); without a script all of them show */
+/* Install page: show only the steps for the visitor's device (the layout sets <html data-platform>). Without a script all steps show. */
 html[data-platform="desktop"] .platform:not([data-for="desktop"]), html[data-platform="android"] .platform:not([data-for="android"]), html[data-platform="ios"] .platform:not([data-for="ios"]) { display: none; }
 .platform-other { margin-top: 18px; }
 .brave-desktop { display: none; }
@@ -174,28 +179,32 @@ details.group li { margin: 5px 0; }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 .btn.small { padding: 2px 11px; font-size: 13.5px; border-radius: 7px; }
 
-/* the face has no bold: a synthesised one is used for emphasis (letter-spacing would switch the ligatures off) */
+/* The font has no bold weight, so bold is synthesized for emphasis (letter-spacing would turn ligatures off). */
 strong, b { font-weight: 700; font-synthesis: weight; }
 .status-text strong { font-weight: 400; }
 
-/* the sentence at the top of the home page */
+/* Introductory sentence at the top of the home page. */
 .intro { margin: 6px 4px 12px; font-size: 17px; line-height: 1.5; }
 
-/* a quotation: a card of its own */
+/* Quotation card. */
 figure.quote { margin: 8px 0; padding: .9rem 1.1rem .8rem; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }
 figure.quote blockquote { margin: 0; padding: 0; border: 0; font-size: 17px; line-height: 1.5; font-style: italic; }
 figure.quote figcaption { margin-top: .7rem; font-size: 13px; line-height: 1.45; color: var(--muted); }
 
-/* ------------------------------------------------------------ the end of the window */
+/* ------------------------------------------------------------ credits at the end of the window */
 .credits { flex: none; margin: 36px 0 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12.5px; line-height: 1.5; color: var(--muted); }
 .credits p { margin: 0; }
 
-/* the Features page: a block per feature, its heading, and under it the options on the left (pieces of the real settings page, as HTML: assets/options-view.css)
-   and a preview on the right (a picture of YouTube once a filter has worked). The options stand one under the other, never side by side. When a feature has a second
-   picture it goes under the options, so that the left column is as high as the first picture and no room is left empty; the preview spans the rows of the left column.
-   What stands beside a block that begins with a heading is lowered by the height of that heading (.drop, --title-block of options-view.css), so that the tops of the
-   boxes are level, not the tops of the headings. The Rules block is a waterfall: its rule is as wide as the block and its groups fall into two columns under it as they
-   fit (CSS columns; native masonry, `display: grid-lanes`, is in no browser that could be tested here). On a phone everything stacks, the pictures first. */
+/* The Features page has one block per feature: a heading, then the options on the left (pieces of the real settings page as
+   HTML, styled by assets/options-view.css) and a preview on the right (a screenshot of YouTube after a filter has run).
+   - The options stack in one column.
+   - A second picture goes under the options, so the left column is as high as the first picture and no space stays empty.
+     The preview spans the rows of the left column.
+   - What stands beside a block that starts with a heading is lowered by the height of that heading (.drop, --title-block of
+     options-view.css), so the box tops align instead of the heading tops.
+   - The Rules block is a waterfall: its rule is as wide as the block and its groups flow into two CSS columns below it.
+     Native CSS masonry (display: grid-lanes) is not used because no browser available for testing supported it.
+   - On a phone everything stacks, the pictures first. */
 .feature { margin: 30px 0 0; }
 .feature:first-child { margin-top: 6px; }
 .feature-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
@@ -209,28 +218,29 @@ figure.quote figcaption { margin-top: .7rem; font-size: 13px; line-height: 1.45;
 .feature-body .drop { margin-top: var(--title-block, 23px); }
 .feature-body.waterfall { display: block; columns: 2; column-gap: 14px; }
 .feature-body.waterfall > figure { break-inside: avoid; margin: 0 0 14px; display: flow-root; }
-.feature-body.waterfall > figure.rule-card { column-span: all; }      /* the rule is the first thing, as wide as the block; the groups fall into two columns under it */
+.feature-body.waterfall > figure.rule-card { column-span: all; }      /* the rule comes first, full width; the groups flow into two columns below */
 figure.shot { margin: 0; }
 figure.shot img { display: block; width: 100%; height: auto; }
-/* how it looks on YouTube once a filter has worked: at its own size at most, with an edge so that a white page does not run into the window */
+/* Screenshot of YouTube after a filter has run: at most its own size, with an outline so a white page does not blend into the window. */
 figure.scene img { width: 100%; height: auto; border-radius: 10px; box-shadow: 0 0 0 1px var(--line-strong); }
-/* one rule in its own format: plain text, a key and its value on each line; a long value wraps under itself, not under its key */
+/* One rule in the rule format: plain text with a key and a value on each line; a long value wraps under itself, not under its key. */
 figure.rule-card pre { margin: 0; padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); overflow-x: auto; font: 12px/1.7 var(--mono); color: var(--text); }
 figure.rule-card code { font: inherit; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 1ch; }
-/* the rule is written in the rule language, left to right, on a right-to-left page too */
+/* The rule language is left to right, also on a right-to-left page. */
 figure.rule-card pre { direction: ltr; text-align: left; }
 figure.rule-card .head { grid-column: 1 / -1; }
 figure.rule-card .k { color: var(--muted); }
 figure.rule-card .v { white-space: pre-wrap; overflow-wrap: anywhere; }
 figure.rule-card .id { color: var(--accent); }
 
-/* ------------------------------------------------------------ the pages again at the foot of a page (a phone: see below) */
+/* ------------------------------------------------------------ page links at the foot of a page (shown on a phone, see below) */
 .foot-nav { display: none; }
 .copy-hint { color: var(--muted); font-size: 13px; line-height: 1.35; margin-top: 3px; display: block; }
 .copy-hint:empty { display: none; }
 .copy-hint kbd { font: 12px var(--mono); padding: 0 4px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--hover); }
 
-/* ------------------------------------------------------------ a phone: as in iOS Settings, the sidebar is the list and the page slides over it */
+/* ------------------------------------------------------------ phone layout */
+/* As in iOS Settings, the sidebar is the list and the page slides over it. */
 @view-transition { navigation: auto; }
 @keyframes slide-in-right { from { transform: translateX(100%); } }
 @keyframes slide-out-left { to { transform: translateX(-30%); opacity: .55; } }
@@ -240,8 +250,8 @@ figure.rule-card .id { color: var(--accent); }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 @media (max-width: 640px) {
-  /* a phone has no window: the page fills the screen and the page itself scrolls. The painting of the month is still there, blurred, and shows
-     through the page a little, as the desktop does through a macOS window: the page and its cards are only partly opaque */
+  /* A phone has no window: the page fills the screen and scrolls itself. The painting of the month stays, blurred, and shows
+     through the page slightly, as the desktop does through a macOS window: the page and its cards are partly transparent. */
   body { font-size: 16px; background: var(--desktop); height: auto; padding-block: 0; }
   body::before { filter: blur(20px) saturate(1.3); transform: scale(1.12); }
   .app { grid-template-columns: 1fr; grid-template-rows: none; width: auto; height: auto; margin: 0; min-height: 100vh; min-height: 100dvh; border: 0; border-radius: 0; box-shadow: none; overflow: visible;
@@ -249,7 +259,7 @@ figure.rule-card .id { color: var(--accent); }
   .group, .status-card, figure.quote, figure.rule-card pre, html[data-screen] #nav { background: color-mix(in srgb, var(--card) 80%, transparent); }
   .pane-head.hero { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip-path: none; white-space: normal; flex-direction: column; align-items: flex-start; gap: 14px; padding-block: 12px 8px; }
   .pane-head.hero h1 { font-size: 31px; }
-  /* grey text on a page that lets the painting through needs a little more contrast */
+  /* gray text on a page that shows the painting through needs a little more contrast */
   .group-title, .pane-head p, figure.quote figcaption, .note { color: color-mix(in srgb, var(--muted) 80%, var(--text)); }
   .pane-head.hero .app-icon { width: 72px; height: 72px; box-shadow: 0 2px 10px rgba(0, 0, 0, .25); }
   .sidebar-inner, .content { height: auto; overflow: visible; }
@@ -261,13 +271,13 @@ figure.rule-card .id { color: var(--accent); }
   .feature-body .drop { margin-top: 0; }
   .feature-body.waterfall { columns: 1; }
 
-  /* without script the sidebar sits on top of the page */
+  /* without script the sidebar is shown above the page */
   html:not([data-screen]) .sidebar { border-inline-end: 0; border-bottom: 1px solid var(--line); }
   html:not([data-screen]) .sidebar-inner { flex-direction: row; flex-wrap: wrap; align-items: center; }
   html:not([data-screen]) .search, html:not([data-screen]) .status-card { flex: 1 1 100%; }
   html:not([data-screen]) #nav { flex-direction: row; flex-wrap: wrap; }
 
-  /* with script: one screen at a time. The list is the sidebar, the page is the content */
+  /* with script: one screen at a time; the list is the sidebar and the page is the content */
   html[data-screen="list"] .content { display: none; }
   html[data-screen="page"] .sidebar { display: none; }
   html[data-screen] .sidebar { background: transparent; border: 0; }
@@ -279,7 +289,8 @@ figure.rule-card .id { color: var(--accent); }
   html[data-screen] .nav-item .tile.sm { width: 30px; height: 30px; border-radius: 7px; }
   html[data-screen] .nav-item .go { display: grid; margin-inline-start: auto; color: var(--faint); }
   html[data-screen] .nav-item.dim { display: none; }
-  /* the pages at the foot of a page, built like the list: a phone reaches the list only through "< Vianney", which nobody is told to press */
+  /* Page links at the foot of the page, styled like the list. The list is otherwise reached only through "< Vianney",
+     which is easy to miss. */
   html[data-screen="page"] .foot-nav { display: block; margin: 30px 0 6px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: color-mix(in srgb, var(--card) 80%, transparent); }
   html[data-screen] .langs { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: color-mix(in srgb, var(--card) 80%, transparent); }
   html[data-screen] .langs summary { padding: 11px 14px; border-radius: 0; font-size: 17px; }
@@ -297,7 +308,7 @@ figure.rule-card .id { color: var(--accent); }
   .toolbar-title { flex: 1; text-align: center; margin-inline-start: 0; }
   .toolbar .spacer { display: none; }
 
-  /* the page slides in from the right, and out to the right (the list moves a little, as in iOS) */
+  /* the page slides in from the right and out to the right; the list moves a little, as in iOS */
   @media (prefers-reduced-motion: no-preference) {
     ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .36s; animation-timing-function: cubic-bezier(.22, .8, .24, 1); mix-blend-mode: normal; }
     html[data-nav="forward"]::view-transition-old(root) { animation-name: slide-out-left; }
@@ -317,7 +328,8 @@ figure.rule-card .id { color: var(--accent); }
   .sidebar, .toolbar, .skip, .foot-nav { display: none !important; }
 }
 
-/* ------------------------------------------------------------ right to left (Arabic): arrows turn round, and a phone's page slides in from the left */
+/* ------------------------------------------------------------ right to left (Arabic) */
+/* Arrows are mirrored, and on a phone the page slides in from the left. */
 html[dir="rtl"] .nav-item .go svg, html[dir="rtl"] .row .chev svg, html[dir="rtl"] .nav-btn svg { transform: scaleX(-1); }
 html[dir="rtl"] .langs .go svg { transform: scaleX(-1); }
 html[dir="rtl"][data-screen] .langs[open] .go { transform: rotate(-90deg); }

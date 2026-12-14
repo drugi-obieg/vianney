@@ -2,9 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 
-// .github/workflows/deploy.yml puts the website on Cloudflare with a token in a secret, and this repository is public. A workflow is code that anybody can read and that
-// runs with the secrets of the repository, so what keeps the secrets safe is checked here, in the text of the file (there is no YAML parser in this project, and the file is
-// written so that these lines can be read as they are), together with the agreement between the workflow, the site's address and the manifest of the extension.
+// .github/workflows/deploy.yml publishes the website to Cloudflare with a token stored as a secret, and the repository
+// is public. A workflow is readable by anyone and runs with the repository's secrets, so these tests check the text of
+// the file for what keeps the secrets safe (the project has no YAML parser, and the file is written so that each line
+// can be read as it is). They also check that the workflow, the site address and the extension manifest agree.
 const root = new URL('../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
 const raw = read('.github/workflows/deploy.yml');
@@ -45,7 +46,7 @@ test('the two secrets are used by the steps that need them, and by no other', ()
   assert.ok(!head.includes('secrets.'), 'not in the environment of the whole workflow');
   assert.ok(!jobs.test.includes('secrets.'), 'the job that runs the repository\'s tests has no secret');
   assert.ok(!/^    env:/m.test(jobs.deploy), 'not in the environment of the whole job either');
-  // every step that has a secret is one of the five that talk to Cloudflare
+  // Every step that uses a secret is one of the five that call Cloudflare.
   const steps = jobs.deploy.split(/\n      - name: /).slice(1);
   const withSecret = steps.filter((s) => s.includes('secrets.')).map((s) => s.split('\n')[0]);
   assert.deepEqual(withSecret, ['Check what the token can reach', 'Make sure the Pages project exists', 'Upload the site', 'Custom domains and DNS records', 'Check the live site']);

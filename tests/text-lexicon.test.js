@@ -52,7 +52,8 @@ test('every way of masking a swear word that people write in captions, titles an
 });
 
 test('what censor.js shows is read back as the same word (the page and the matcher agree)', () => {
-  // two words of the same length that start with the same letter look alike when masked ("s***" is shit or slut, "w****" is whore): the first of the list is the reading
+  // Two words of the same length and first letter look alike when masked ("s***" is "shit" or "slut"); the reading is
+  // the first one in the list, and `alike` records the exceptions.
   const alike = { slut: 'shit' };
   for (const word of ['fuck', 'fucking', 'bullshit', 'shit', 'cunt', 'bitch', 'bastard', 'asshole', 'motherfucker', 'dickhead', 'whore', 'slut', 'twat', 'wanker', 'piss', 'douche', 'pussy', 'jackass']) {
     const shown = censor(word);
@@ -181,7 +182,7 @@ test('shipped coarse-word and Lord-name lexicons catch the intended forms and sp
   assert.equal(w('well-known R&B, 50% of $5', ['coarse']), 0);
   assert.ok(w('oh my god that is awful', ['strong']) >= 0.9);
   assert.ok(w('I swear to God I did not', ['strong']) >= 0.75);
-  assert.equal(w('We pray to God for mercy and thank Jesus Christ our Lord', ['strong']), 0.75); // "jesus christ" stays a context question
+  assert.equal(w('We pray to God for mercy and thank Jesus Christ our Lord', ['strong']), 0.75); // "jesus christ" alone is ambiguous
   assert.equal(w('Praise the Lord', ['strong']), 0);
   assert.equal(w('the lord is my shepherd', ['bare']), 0.15);
   assert.equal(w('Gregorian chant for evening prayer', ['coarse', 'strong', 'bare']), 0);

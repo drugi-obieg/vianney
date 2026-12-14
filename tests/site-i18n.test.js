@@ -6,7 +6,8 @@ import { LANGUAGES } from '../extension/src/shared/i18n.js';
 import { siteLanguages, wanted, PAGES } from '../tools/make-site-pages.mjs';
 import { SITE_CODES, readSiteCatalog, validateSiteCatalog, flatten } from '../tools/site-i18n-lib.mjs';
 
-// The website is in the 17 languages of dubia.cc, like the extension: English at the root, every other language in a folder of its own.
+// The website has the same 17 languages as the extension (those of dubia.cc): English at the root,
+// each other language in its own folder.
 const root = new URL('../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
 const en = readSiteCatalog('en');
@@ -27,7 +28,7 @@ test('every language but English has its three pages in a folder named for it, m
     assert.deepEqual(readdirSync(new URL(`${name}/`, root)).sort(), PAGES.map((p) => p.file).sort(), `${name}/: the three pages, nothing else`);
     assert.ok(existsSync(new URL(`_data/i18n/${name}.json`, root)), `${name}/ has pages but _data/i18n/${name}.json does not exist: a page without its words`);
   }
-  // the English pages: the root, the language written out, the page named
+  // English pages sit at the root and declare `lang` and `page_id`.
   for (const page of PAGES) {
     const text = read(page.file);
     assert.match(text, /^lang: en$/m, page.file);
@@ -52,7 +53,7 @@ test('the templates ask only for texts that the English catalog has', () => {
     for (const m of text.matchAll(/\b(?:t|here_t)\.([a-z_]+)\.([a-z_]+)\b/g)) if (m[0].startsWith('t.')) assert.ok(nested(`${m[1]}.${m[2]}`) !== undefined, `${file}: t.${m[1]}.${m[2]} is not in en.json`);
     for (const m of text.matchAll(/\bti\.([a-z_0-9]+)\b/g)) assert.ok(typeof en.install[m[1]] === 'string', `${file}: ti.${m[1]} is not in en.json`);
   }
-  // every text of the catalog is used somewhere (a text nobody asks for is a text somebody translates for nothing)
+  // Every catalog text is used by a template or script; an unused text would be translated for no purpose.
   const used = sources.map(read).join('\n') + read('_data/nav.yml') + read('_data/features.yml');
   for (const k of Object.keys(keys)) {
     const [group, ...rest] = k.split('.');
@@ -65,7 +66,7 @@ test('the templates ask only for texts that the English catalog has', () => {
   assert.deepEqual(Object.keys(en.pages).sort(), PAGES.map((p) => p.id).sort(), 'a description for each page');
 });
 
-// ---- which language a visitor gets: the script of _includes/lang-script.html, run against a page of its own
+// Language selection: runs the script of _includes/lang-script.html against a stub page.
 
 function run({ here = 'en', languages = ['en-US'], search = '', saved = '', hash = '', alternates } = {}) {
   const text = read('_includes/lang-script.html').replace(/\{%-? comment -?%\}[\s\S]*?\{%-? endcomment -?%\}/g, '');

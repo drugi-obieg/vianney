@@ -1,6 +1,7 @@
-# Naturalism and rationalism: the claim that nature or matter is all there is, or that science rules out God, miracles or the soul.
-# A choice of the rule author (2026-11-26), see rules.md. 0.95 = a flat claim; 0.75 = a topic word that a Catholic reply or a philosophy talk also uses;
-# 0.50 = a broader word; 0.15 = an ambiguous bare word. No names of persons, no derogatory names.
+# Naturalism and rationalism: the claim that nature or matter is all there is,
+# or that science rules out God, miracles or the soul. The cues are chosen by the project, see rules.md.
+# 0.95 = a flat claim. 0.75 = a topic word that a Catholic reply or a philosophy talk also uses.
+# 0.50 = a broader word. 0.15 = an ambiguous bare word. No names of persons, no derogatory names.
 0.95 | b64:L1xidGhlcmUgaXMgbm8gKD86c3VjaCB0aGluZyBhcyApPyg/OnRoZSApPyg/OnN1cGVybmF0dXJhbHxzb3VsfGFmdGVybGlmZXxzcGlyaXQgd29ybGQpXGIv
 0.95 | b64:L1xiKD86dGhlICk/KD86c3VwZXJuYXR1cmFsfHNvdWx8c3Bpcml0IHdvcmxkKSAoPzpkb2VzIG5vdHxkb2Vzbic/dCkgZXhpc3RcYi8=
 0.95 | b64:L1xiKD86dGhlICk/c291bCBpcyAoPzphfGFuKSAoPzpteXRofGlsbHVzaW9ufGZpY3Rpb258ZmFpcnkgP3RhbGUpXGIv

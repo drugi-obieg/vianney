@@ -1,12 +1,14 @@
-// Fetch the runtime that reads the local model (Kev-0.6B) into extension/vendor/, and refuse anything that does not match its pin.
+// Fetches the runtime of the local model (Kev-0.6B) into extension/vendor/ and rejects anything that does not match its pin.
 //
-//   node tools/vendor-kev.mjs            download what is missing or wrong, verify, write extension/vendor/README.md
-//   node tools/vendor-kev.mjs --check    only verify the files that are there (no network)
+//   node tools/vendor-kev.mjs            downloads missing or wrong files, verifies them, writes extension/vendor/README.md
+//   node tools/vendor-kev.mjs --check    verifies the files that are there (no network)
 //
-// Why vendored: an extension may not run code that it loads from somewhere else (Manifest V3), so the model's runtime (Transformers.js and the
-// ONNX Runtime WebAssembly files) ships inside the extension. Only the weights, which are data, are downloaded later, on the user's click.
-// Every file is pinned twice: the npm tarball by the sha512 `integrity` that the registry publishes, and each extracted file by its SHA-256.
-// Needs Node 20 or newer and network access; nothing is installed and no script of those packages is run.
+// The runtime (Transformers.js and the ONNX Runtime WebAssembly files) ships inside the extension because Manifest V3
+// forbids running code loaded from elsewhere. Only the model weights, which are data, are downloaded later, on the
+// user's click.
+// Every file is pinned twice: the npm tarball by the sha512 `integrity` the registry publishes, and each extracted
+// file by its SHA-256.
+// Needs Node 20 or newer and network access. Nothing is installed and no script of those packages runs.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -25,7 +27,8 @@ export const PINS = {
       { from: 'package/LICENSE', to: 'transformers/LICENSE', size: 11358, sha256: 'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30' },
     ],
   },
-  // Transformers.js 4.3.2 depends on exactly this development build of ONNX Runtime Web; the JavaScript inside its bundle and these WebAssembly files must come from the same build.
+  // Transformers.js 4.3.2 depends on this exact development build of ONNX Runtime Web. The JavaScript inside its bundle
+  // and these WebAssembly files must come from the same build.
   ort: {
     name: 'onnxruntime-web', version: '1.31.0-dev.20260914-8d85527a0', licence: 'MIT',
     tarball: 'https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-1.31.0-dev.20260914-8d85527a0.tgz',
@@ -33,14 +36,16 @@ export const PINS = {
     files: [
       { from: 'package/dist/ort-wasm-simd-threaded.asyncify.mjs', to: 'ort/ort-wasm-simd-threaded.asyncify.mjs', size: 53057, sha256: '0966b6105cd936744498aa60df7a22cbd47af3374dbc64a9ab561c08a71e3611' },
       { from: 'package/dist/ort-wasm-simd-threaded.asyncify.wasm', to: 'ort/ort-wasm-simd-threaded.asyncify.wasm', size: 26861777, sha256: '49871f5a4409519797e127440868a6d1923339d9185907f301a5b2a1d90af082' },
-      // the plain processor build: the WebGPU build above has no processor kernel for GatherBlockQuantized (measured: "Could not find an
-      // implementation for GatherBlockQuantized(1)"), which the model's 4-bit embedding table needs, so the WebAssembly path uses this one
+      // Plain processor build. The WebGPU build above has no processor kernel for GatherBlockQuantized (measured error:
+      // "Could not find an implementation for GatherBlockQuantized(1)"), which the model's 4-bit embedding table needs,
+      // so the WebAssembly path uses this one.
       { from: 'package/dist/ort-wasm-simd-threaded.mjs', to: 'ort/ort-wasm-simd-threaded.mjs', size: 24381, sha256: 'c57ca56328877353a575e51bbca6f18450027d6c9bf2307a2cb2c41363b4de9f' },
       { from: 'package/dist/ort-wasm-simd-threaded.wasm', to: 'ort/ort-wasm-simd-threaded.wasm', size: 14264838, sha256: '06ba057753da3847e4c24f02d91ab133455b0817c69a44993a9a53a2146df9e3' },
     ],
   },
-  // The npm package of ONNX Runtime Web carries no licence file; this is the MIT text of the project repository at the tag nearest to that build
-  // (identical in the tags v1.22.0, v1.30.0, v1.31.0 and v1.31.1; the development build's own commit cannot be addressed by its short hash).
+  // The npm package of ONNX Runtime Web has no license file. This is the MIT text of the project repository at the tag nearest
+  // to that build (identical in the tags v1.22.0, v1.30.0, v1.31.0 and v1.31.1; the development build's own commit cannot be
+  // addressed by its short hash).
   ortLicense: {
     url: 'https://cdn.jsdelivr.net/gh/microsoft/onnxruntime@v1.31.0/LICENSE', to: 'ort/LICENSE', size: 1073,
     sha256: '2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c',
@@ -50,7 +55,7 @@ export const PINS = {
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 const integrityOf = (buf) => 'sha512-' + createHash('sha512').update(buf).digest('base64');
 
-/** Read the entries of a (decompressed) tar archive: [{name, data}]. Only regular files; names are taken as the archive gives them. */
+/** Reads the entries of a decompressed tar archive: [{name, data}]. Only regular files; names are kept as stored. */
 export function readTar(tar) {
   const entries = [];
   let off = 0;
@@ -81,7 +86,7 @@ async function download(url) {
 
 function describe(file) { return `${file.to} (${file.size} bytes, sha256 ${file.sha256})`; }
 
-/** The files of vendor/ that are missing or differ from their pin. */
+/** Files of vendor/ that are missing or differ from their pin. */
 export function problems() {
   const list = [...PINS.transformers.files, ...PINS.ort.files, PINS.ortLicense];
   const bad = [];

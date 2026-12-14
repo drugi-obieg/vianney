@@ -1,5 +1,5 @@
-// Settings and rule-pack loading shared by the content script, the service worker and the options page.
-// Uses extension APIs, so it is not unit-tested in Node; the pure parts live in ../core.
+// Settings defaults, merging and rule-pack loading, shared by the content script, the service worker and the options page.
+// It uses extension APIs and is not unit-tested in Node; the pure logic is in ../core.
 
 import { parseRules } from '../core/rules.js';
 import { parseLexicon } from '../core/lexicon.js';
@@ -7,26 +7,28 @@ import { DEFAULTS as BREAK_DEFAULTS } from '../core/breaktimer.js';
 import { CLEANUP_DEFAULTS } from '../core/cleanup.js';
 import { DEFAULT_MODEL, modelSetting } from '../core/picmodels.js';
 
-// The shipped rules come in two files: the text rules, and the experimental picture rules.
-// The second file has no header, so the two can be joined into one text.
+// The shipped rules: the text rules and the experimental picture rules.
+// The second file has no header, so the two files can be joined into one text.
 export const DEFAULT_PACKS = ['rules/vianney.en.rules', 'rules/vianney.media.en.rules'];
 
 export const DEFAULT_SETTINGS = {
   enabled: true,
-  language: 'auto',                // the language of the interface: 'auto' (the browser's), or a code of shared/i18n.js (de en fr pl br es it ru tr el ar tl zh ko ja ro pt)
+  language: 'auto',                // interface language: 'auto' (the browser's) or a code of shared/i18n.js (de en fr pl br es it ru tr el ar tl zh ko ja ro pt)
   rulesText: null,                 // null = the shipped pack
   sensitivity: {},                 // ruleId -> number (0..1) or level name
-  actions: {},                     // ruleId -> {surface: action}: what to do instead of what the rule says
+  actions: {},                     // ruleId -> {surface: action}: overrides the action in the rule text
   ruleEnabled: {},                 // ruleId -> boolean
   surfaces: { feed: true, related: true, comments: true, watchMeta: true, subtitles: true },   // feed: lists and search; related: recommended videos on a video page
   cleanup: { ...CLEANUP_DEFAULTS, shelfTitles: [...CLEANUP_DEFAULTS.shelfTitles] },   // hide Shorts, Games, Movies & TV and other extras
   subtitles: { autoCaptions: true, mutePre: 0.12, mutePost: 0.18, maskVisible: true },
   brk: { ...BREAK_DEFAULTS, message: '' },
-  // shots: how many of a rule's examples and spared lines (each side) go to the model beside its question (core/shots.js); 0 = none [choice: 2 of each side, examples
-  // first, was the best of 11 configurations of Kev-0.6B on the rule author's own lines, 3 and 5 were worse: research/kev-accuracy-smoke.md]
+  // shots: number of a rule's examples and spared lines (each side) sent to the model with its question
+  // (core/shots.js); 0 = none.
+  // The default of 2 per side, examples first, scored best of 11 configurations of Kev-0.6B on the rule examples;
+  // 3 and 5 scored worse (research/kev-accuracy-smoke.md).
   ai: { enabled: true, shots: 2 },
-  // Judge thumbnails with a small picture model that the settings page downloads (default: AdamCodd, 50 MB). On by default since 2026-12-14 (the owner wants the first
-  // version to block things); nothing is judged until the model is there, and a picture that cannot be judged is shown.
+  // Thumbnail judging with a small picture model that the settings page downloads (default: AdamCodd, 50 MB).
+  // On by default. No thumbnail is judged until the model is downloaded, and a picture that cannot be judged is shown.
   media: {
     enabled: true,
     // hold: keep a thumbnail invisible until it was checked; after holdSeconds it is shown anyway (0 = never show unchecked)
@@ -50,9 +52,9 @@ function mergeInto(base, extra) {
 
 export function mergeSettings(stored) {
   const merged = mergeInto(DEFAULT_SETTINGS, stored || {});
-  delete merged.brk.showBanner;   // the banner is gone (the reminder is a video or a comment now); an old stored setting would only linger
-  // Chrome's own model (Gemini Nano) and the sound check were removed on 2026-12-14: what was stored for them is dropped, so that it does not linger, and a stored
-  // `media.thumbnails.model: 'prompt'` (or any id that is not a picture classifier) becomes the default classifier.
+  delete merged.brk.showBanner;   // `showBanner` is not a setting; remove it from stored data
+  // Removes stored keys of options that do not exist (Gemini Nano backend, sound check). A stored
+  // `media.thumbnails.model` that is not a picture classifier id (for example 'prompt') becomes the default classifier.
   delete merged.ai.backend;
   for (const k of ['votes', 'refusalIsFlag', 'rememberFlagged', 'rememberedAction', 'audio']) delete merged.media[k];
   merged.media.thumbnails.model = modelSetting(merged);
@@ -82,7 +84,7 @@ export async function loadDefaultRulesText() {
   return parts.join('\n\n');
 }
 
-/** Parse the active rules and load the lexicons they name. */
+/** Parses the active rules and loads the lexicons they name. */
 export async function loadPack(settings) {
   const rulesText = settings.rulesText != null ? settings.rulesText : await loadDefaultRulesText();
   const parsed = parseRules(rulesText);

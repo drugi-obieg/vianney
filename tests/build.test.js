@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build, checkBuild, targetFileText, transformManifest, TARGETS, GECKO_ID, FIREFOX_MIN, SAFARI_MIN } from '../tools/build.mjs';
 
-// The extension for Firefox and for Safari is made from the one in extension/: the manifest differs (and one small file), the code does not.
+// The Firefox and Safari builds are derived from extension/: only the manifest and src/shared/target.js differ.
 const root = new URL('../', import.meta.url);
 const chrome = JSON.parse(readFileSync(new URL('extension/manifest.json', root), 'utf8'));
 const targetJs = readFileSync(new URL('extension/src/shared/target.js', root), 'utf8');
@@ -83,7 +83,7 @@ for (const target of TARGETS) {
       for (const s of manifest.background.scripts) assert.ok(has(s), s);
       for (const p of [manifest.options_page, manifest.action.default_popup, ...Object.values(manifest.icons)]) assert.ok(has(p), p);
       for (const c of manifest.content_scripts) for (const f of [...(c.js || []), ...(c.css || [])]) assert.ok(has(f), f);
-      // every pattern that makes files reachable matches something (a glob is a directory and an extension)
+      // each web_accessible_resources pattern matches a built file (a glob is a directory plus an extension)
       const all = (function walk(d) { return readdirSync(join(out, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)])); })('.');
       for (const r of manifest.web_accessible_resources) for (const g of r.resources) {
         const re = new RegExp('^' + g.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*') + '$');
@@ -91,11 +91,11 @@ for (const target of TARGETS) {
       }
       assert.equal(readFileSync(join(out, 'src/shared/target.js'), 'utf8').includes(`name: '${target}'`), true);
       assert.deepEqual(JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8')), manifest);
-      // what the source has that the build must keep: the rules and the word lists
+      // the build keeps the rule files and the word lists
       assert.ok(has('rules/vianney.en.rules') && has('lexicon/coarse_words.txt'));
       assert.equal(has('vendor'), target === 'firefox', 'only a build that has the local model carries its runtime');
       if (target === 'safari') assert.ok(statSync(join(out, 'manifest.json')).size > 0 && all.every((f) => !/vendor/.test(f)));
-      // nothing in the build imports from vendor/ statically (it is loaded at run time, when the model is): a build without it must still start
+      // no file imports vendor/ statically; vendor/ is loaded at run time, so a build without it still starts
       for (const f of all.filter((f) => f.endsWith('.js') && !f.includes('vendor'))) {
         assert.ok(!/^\s*import[^'"]*from\s*['"][^'"]*vendor/m.test(readFileSync(join(out, f), 'utf8')), `${f} imports vendor/ statically`);
       }

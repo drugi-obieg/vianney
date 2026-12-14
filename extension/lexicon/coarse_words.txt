@@ -1,15 +1,16 @@
-# coarse_words: "paroles grossieres" (Sur le deuxieme Commandement). DRAFT word list.
-# Format: weight | entry. Tiers are placeholders until calibrated on a labelled set:
+# coarse_words: coarse language ("paroles grossieres", Sur le deuxieme Commandement). Draft word list.
+# Format: weight | entry. The tiers are placeholders until calibrated on a labelled set:
 #   0.95 unambiguous in any context   0.75 usually a violation   0.50 needs context   0.15 bare ambiguous word
-# Slurs and insults aimed at groups are NOT listed here; add them to your own copy of this file if you want them.
+# Slurs and insults aimed at groups are not listed.
 
-# YouTube shows a bleeped word in auto-captions as [ __ ]; a caption that names the word ([expletive]) and a bleep made of symbols (@#$%) count the same
+# The entry <censored> matches a bleeped word: the "[ __ ]" that YouTube auto-captions show, a caption that
+# names the word ("[expletive]") and a word made of symbols such as "@#$%".
 0.95 | b64:PGNlbnNvcmVkPg==
 
-# Masked spellings (f***, f**k, sh*t, bulls***, a**hole, f#ck, f@#$, sh!t, f--k) are not listed: the tokenizer (core/text.js) reads them as the word they hide,
-# so an entry for the plain word catches every masking of it.
+# Masked spellings (f***, f**k, sh*t, bulls***, a**hole, f#ck, f@#$, sh!t, f--k) are not listed. The tokenizer
+# (core/text.js) resolves each one to the word it hides, so the entry for the plain word matches every masking.
 
-# the f-word family, including compounds
+# The f-word family, including compounds.
 0.95 | b64:L1xiXHcqZnVja1x3KlxiLw==
 
 0.95 | b64:Y3VudCo=
@@ -40,7 +41,7 @@
 0.50 | b64:ZGFtbg==
 0.50 | b64:ZGFtbmVk
 
-# ambiguous bare words: flag only at the most lenient setting
+# Ambiguous bare words: flagged only at the most lenient setting.
 0.15 | b64:YXNz
 0.15 | b64:aGVsbA==
 0.15 | b64:Y29jaw==

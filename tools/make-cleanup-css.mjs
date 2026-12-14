@@ -1,5 +1,6 @@
-// Write extension/src/content/cleanup.css from core/cleanup.js. The manifest loads that file at document_start, so that the extras of the
-// page never flash before the content script has started; every rule in it waits for the attribute that early.js sets on <html>.
+// Writes extension/src/content/cleanup.css from core/cleanup.js. The manifest loads that file at document_start, so
+// the page extras never flash before the content script starts; every rule in it applies only once early.js sets
+// data-vianney-clean on <html>.
 // Run: node tools/make-cleanup-css.mjs   (tests/cleanup.test.js fails when the file is out of date)
 import { writeFileSync } from 'node:fs';
 import { CLEANUP_CSS } from '../extension/src/core/cleanup.js';

@@ -1,11 +1,15 @@
-// Comment filter: finds the comments under a video, asks the engine, applies the action, logs what it did.
+// Comment filter: finds the comments under a video, asks the engine for a verdict, applies the action and logs it.
 //
-// A comment is one <ytd-comment-view-model> (an older page has <ytd-comment-renderer>): the text is in #content-text, the author in #author-text.
-// Replies are comments of their own, inside <ytd-comment-replies-renderer>. The mobile site (m.youtube.com, measured 2026-12-14) has <ytm-comment-renderer> in a
-// <ytm-comment-thread-renderer>, with the text in .YtmCommentRendererText and the author in .YtmCommentRendererTitle, in a sheet that opens over the video; and,
-// on the video page itself, the TEASER of the top comment (<comments-entry-point-teaser-view-model>), which shows that comment's text before anyone opens the sheet. The rules that apply are the ones that name the surface "comment"
-// (the rules that also judge what is said, i.e. those that apply to subtitles). The word lists decide at once, in the frame that adds the
-// comment; a model is asked only for a comment that holds a weak cue.
+// Page structure
+// - Desktop: a comment is a <ytd-comment-view-model> (older pages: <ytd-comment-renderer>) with the text in
+//   #content-text and the author in #author-text. Replies are comments of their own inside <ytd-comment-replies-renderer>.
+// - Mobile site (m.youtube.com): <ytm-comment-renderer> in a <ytm-comment-thread-renderer>, with the text in
+//   .YtmCommentRendererText and the author in .YtmCommentRendererTitle, shown in a sheet that opens over the video.
+//   The video page itself shows a teaser of the top comment (<comments-entry-point-teaser-view-model>)
+//   before the sheet opens.
+// Rules that name the surface "comment" apply (these are the rules that also judge speech, as in subtitles).
+// The word lists decide at once, in the frame that adds the comment;
+// a model is asked only for a comment with a weak cue.
 
 import { applyCommentAction, clearCard } from './actions.js';
 import { hashText } from '../core/text.js';
@@ -17,7 +21,8 @@ const TEXT = '#content-text, .YtmCommentRendererText, .ytCommentsEntryPointTease
 const AUTHOR = '#author-text, .YtmCommentRendererTitle';
 const THREAD = 'ytd-comment-thread-renderer, ytm-comment-thread-renderer';
 const REPLIES = 'ytd-comment-replies-renderer, ytm-comment-replies-renderer';
-// where new comments arrive: the desktop comments, and on the mobile site the panel that holds the sheet and the page of the video (for the teaser)
+// Elements observed for new comments: <ytd-comments> on desktop; on the mobile site the sheet panel and the
+// video page (for the teaser).
 const WATCHED = 'ytd-comments, panel-container, ytm-watch';
 const HEARTBEAT_MS = 1500;
 const CONCURRENCY = 3;
@@ -26,7 +31,10 @@ const clean = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
 export const commentText = (comment) => clean(comment.querySelector(TEXT));
 export const commentAuthor = (comment) => clean(comment.querySelector(AUTHOR));
 
-/** The element an action goes on: "hide" on a comment that starts a thread takes the whole thread with it (its replies would hang in the air). */
+/**
+ * Returns the element an action applies to.
+ * "hide" on a comment that starts a thread applies to the whole thread, so no replies are left behind.
+ */
 export function targetFor(comment, action) {
   if (action !== 'hide') return comment;
   const thread = comment.closest(THREAD);
@@ -34,8 +42,9 @@ export function targetFor(comment, action) {
 }
 
 /**
- * The action that the settings chose, or what is done instead. The teaser of the top comment on the mobile site is also the button that opens all the comments: hidden,
- * it would take the way to them, so a hidden teaser is blurred (its text cannot be read, the button works, and "Show" is there for a false alarm).
+ * Returns the action to apply for the configured one. The teaser of the top comment on the mobile site is also the
+ * button that opens all comments, so "hide" becomes "blur" for it: the text is unreadable, the button still works
+ * and "Show" is available.
  */
 export const actionFor = (comment, action) => (action === 'hide' && comment.matches(TEASER) ? 'blur' : action);
 
@@ -56,7 +65,7 @@ export class CommentFilter {
   }
 
   start() {
-    // <ytd-comments> is made when a video page opens, and stays or is made again when you go to another video: look for it now and then
+    // <ytd-comments> is created when a video page opens and may be replaced on navigation, so look for it periodically.
     this.heartbeat = setInterval(() => { this.watch(); if (document.visibilityState === 'visible') this.schedule(); }, HEARTBEAT_MS);
     onNavigated(() => { this.watch(); this.schedule(0); });
     this.watch();
@@ -71,7 +80,7 @@ export class CommentFilter {
     for (const el of now) this.observer.observe(el, { childList: true, subtree: true, characterData: true });
   }
 
-  /** Forget earlier verdicts (rules or settings changed) and judge every comment again. */
+  /** Forgets earlier verdicts (after a change of rules or settings) and judges every comment again. */
   refilter() {
     this.seen = new WeakMap();
     for (const el of document.querySelectorAll('[data-vianney-kind="comment"]')) clearCard(el);
@@ -81,7 +90,7 @@ export class CommentFilter {
   schedule(delay) {
     if (this.timer || this.raf) return;
     const run = () => { cancelAnimationFrame(this.raf); clearTimeout(this.timer); this.raf = 0; this.timer = null; this.scan(); };
-    const arm = () => { this.timer = setTimeout(run, 250); this.raf = requestAnimationFrame(run); };   // a hidden tab never gets the frame
+    const arm = () => { this.timer = setTimeout(run, 250); this.raf = requestAnimationFrame(run); };   // a hidden tab gets no animation frame, so the timer is the fallback
     if (delay === 0) arm(); else this.timer = setTimeout(() => { this.timer = null; arm(); }, 30);
   }
 
@@ -100,14 +109,14 @@ export class CommentFilter {
     try {
       const s = this.getSettings();
       const armed = !!s.enabled && s.surfaces.comments !== false;
-      document.documentElement.toggleAttribute('data-vianney-armed-comments', armed);   // off: nothing is held back
+      document.documentElement.toggleAttribute('data-vianney-armed-comments', armed);   // when off, no comment is held back
       if (!armed) return;
       const later = [];
       for (const el of document.querySelectorAll(COMMENT)) {
         const text = commentText(el);
         if (this.seen.get(el) === text) continue;
         this.seen.set(el, text);
-        if (!text) continue;                                    // not filled in yet: it is judged again when its text arrives
+        if (!text) continue;                                    // text not loaded yet: judged again when it arrives
         try { if (!this.applyQuick(el, text)) later.push({ el, text }); } catch (e) { console.warn('[vianney] comment failed', e); }
         el.setAttribute('data-vianney-seen', '');
       }
@@ -125,7 +134,7 @@ export class CommentFilter {
     }
   }
 
-  /** Put the verdict on the page: clear what an earlier verdict did to this comment (or its thread), then act. */
+  /** Applies the verdict to the page: clears what an earlier verdict did to this comment (or its thread), then acts. */
   show(el, verdict) {
     clearCard(el);
     const thread = el.closest(THREAD);
@@ -133,7 +142,10 @@ export class CommentFilter {
     if (verdict.top && verdict.action) { const action = actionFor(el, verdict.action); applyCommentAction(targetFor(el, action), action, verdict.top.title); }
   }
 
-  /** What the word lists decide, at once. @returns {boolean} true when the comment is fully decided (no model could still flag it) */
+  /**
+   * Applies the verdict of the word lists.
+   * @returns {boolean} true when the comment is fully decided (no model could still flag it)
+   */
   applyQuick(el, text) {
     const verdict = this.engine.evaluateQuick({ text }, 'comment');
     this.show(el, verdict);
@@ -144,7 +156,7 @@ export class CommentFilter {
 
   async handle(el, text) {
     const verdict = await this.engine.evaluate({ text }, 'comment');
-    if (commentText(el) !== text) return;                       // the comment changed while the model thought
+    if (commentText(el) !== text) return;                       // the comment changed while the model was running
     this.show(el, verdict);
     this.logVerdict(el, text, verdict);
   }

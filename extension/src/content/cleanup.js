@@ -1,6 +1,7 @@
-// Clean up, on the page: switches the stylesheet cleanup.css (loaded by the manifest at document_start) on and off with the settings,
-// hides the shelves whose title the user named, and opens a /shorts/ address in the normal player. The stylesheet does most of the work;
-// this file only sets the attribute that activates it, so a change in the settings needs no reload.
+// Page cleanup: switches the stylesheet cleanup.css (loaded by the manifest at document_start) on and off by settings,
+// hides shelves whose title the user listed, and opens /shorts/ URLs in the normal player.
+// The stylesheet does the hiding; this file only sets the attribute that activates it,
+// so a settings change needs no reload.
 
 import { cleanupTokens, normalizeTitles, titleMatches, shortsWatchPath, SHELF_SELECTOR, TITLE_SELECTOR } from '../core/cleanup.js';
 import { onNavigated } from '../shared/nav.js';
@@ -13,7 +14,8 @@ export function startCleanup(getSettings) {
 
   const shelfTitle = (el) => { const h = el.querySelector(TITLE_SELECTOR); return h ? h.textContent : ''; };
 
-  /** Mark the shelves with a named title (the stylesheet hides what is marked), and unmark the ones that no longer match. */
+  /** Marks shelves whose title matches a listed title (the stylesheet hides marked shelves).
+   *  Unmarks shelves that stop matching. */
   function scanShelves(titles) {
     const marked = new Set();
     if (titles.length) {
@@ -37,7 +39,7 @@ export function startCleanup(getSettings) {
     }
   }
 
-  // YouTube changes its page all the time: look again at most four times a second
+  // Re-applies at most four times a second, because YouTube changes the page continuously.
   function schedule() {
     if (queued) return;
     queued = true;

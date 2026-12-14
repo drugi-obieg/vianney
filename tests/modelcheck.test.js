@@ -24,7 +24,7 @@ test('duration and gib read naturally', () => {
   assert.equal(gib(60 * 1073741824), '60 GiB');
 });
 
-// ------------------------------------------------------------------------------------------------ the row of the local model (Kev-0.6B)
+// Status row of the local model (Kev-0.6B).
 const GPU = { webgpu: true, f16: true };
 const stored = (o = {}) => ({ set: 'q4f16', complete: false, partial: false, bytesHave: 0, bytesTotal: 345740064, ...o });
 

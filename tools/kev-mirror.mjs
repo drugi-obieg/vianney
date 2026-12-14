@@ -1,16 +1,21 @@
-// A local stand-in for huggingface.co, for the tests of the model download: it serves the pinned Kev files from a folder, with
-// Range requests, a redirect to a "signed" address like the real server's, and faults that the tests switch on.
+// Local stand-in for huggingface.co, used by the tests of the model download. It serves the pinned Kev files from a
+// folder, with Range requests, a redirect to a "signed" address like the real server's, and faults that the tests
+// switch on.
 //
-//   node tools/kev-mirror.mjs --dir <folder that holds config.json, tokenizer.json, ..., onnx/model_q4.onnx, ...> [--port 8765] [--rate 40] [--no-redirect]
+//   node tools/kev-mirror.mjs --dir <folder> [--port 8765] [--rate 40] [--no-redirect]
+//   <folder> holds config.json, tokenizer.json, ..., onnx/model_q4.onnx, ...
 //
 //   GET  /<path>            302 to /cdn/<n>/<path> (a new "signature" each time), or the file itself with --no-redirect
-//   GET  /cdn/<n>/<path>    the file; `Range: bytes=a-b` is answered with 206 and Content-Range, CORS is open
-//   POST /__fault           {"path", "cutAfter": bytes, "times": 1}   close the connection after that many body bytes, for the next `times` requests
-//                           {"path", "corrupt": {"at": offset}}        flip the bits of one byte in every response that covers the offset (until cleared)
-//                           {"path", "status": 503, "times": 2}        answer the next requests with that status
-//   POST /__clear           remove all faults and reset the log
-//   GET  /__log             [{n, path, range, status, sent, aborted}] one entry per request for a file
-//   --rate <MB/s>           slow the file responses down, so that a test can click Pause while the download runs
+//   GET  /cdn/<n>/<path>    the file; `Range: bytes=a-b` gets 206 with Content-Range; CORS is open to all origins
+//   POST /__fault           {"path", "cutAfter": bytes, "times": 1}
+//                               close the connection after that many body bytes, for the next `times` requests
+//                           {"path", "corrupt": {"at": offset}}
+//                               flip the bits of one byte in every response that covers the offset, until cleared
+//                           {"path", "status": 503, "times": 2}
+//                               answer the next `times` requests with that status
+//   POST /__clear           remove all faults and clear the log
+//   GET  /__log             [{n, path, range, status, sent, aborted}], one entry per request for a file
+//   --rate <MB/s>           throttle file responses, so a test can click Pause while the download runs
 import { createServer } from 'node:http';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { join, normalize, resolve } from 'node:path';
@@ -96,7 +101,7 @@ const server = createServer((req, res) => {
 
   const cut = takeFault(path, 'cut');
   const corrupt = faults.find((f) => f.path === path && f.kind === 'corrupt');
-  let offset = start;                                // absolute offset of the next byte that leaves the file
+  let offset = start;                                // absolute offset of the next byte to leave the file
   const shaper = new Transform({
     transform(chunk, _enc, cb) {
       if (corrupt && corrupt.at >= offset && corrupt.at < offset + chunk.length) { chunk = Buffer.from(chunk); chunk[corrupt.at - offset] ^= 0xff; }
@@ -106,7 +111,7 @@ const server = createServer((req, res) => {
         entry.sent += part.length;
         entry.aborted = true;
         this.push(part);
-        setTimeout(() => req.socket.destroy(), 20);   // the connection dies with the body half sent
+        setTimeout(() => req.socket.destroy(), 20);   // the connection closes with the body half sent
         return cb();
       }
       entry.sent += chunk.length;

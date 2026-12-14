@@ -117,7 +117,7 @@ test('the texts of the extension are all literals (nothing the tool cannot find)
   assert.deepEqual(conflicts, []);
   for (const code of CODES) {
     const cat = readCatalog(ROOT, code);
-    if (!Object.keys(cat).length) continue;       // a language that has not been written yet (CODES must all be there at the release: tests/i18n-catalogs.test.js)
-    assert.deepEqual(validateCatalog(code, cat, keys, { allowMissing: true }).slice(0, 10), [], code);   // TODO(release): strict, in tests/i18n-catalogs.test.js
+    if (!Object.keys(cat).length) continue;       // empty catalog: skipped; i18n-catalogs.test.js requires every language
+    assert.deepEqual(validateCatalog(code, cat, keys, { allowMissing: true }).slice(0, 10), [], code);   // the strict check is in i18n-catalogs.test.js
   }
 });

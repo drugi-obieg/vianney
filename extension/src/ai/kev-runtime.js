@@ -1,19 +1,21 @@
-// Kev-0.6B running in the offscreen document: loaded once from the files in OPFS, then asked questions one at a time, unloaded when idle.
+// Runs Kev-0.6B in the offscreen document: loaded once from the files in OPFS, asked one question at a time, and
+// unloaded when idle.
 //
-// What was measured in Chrome 158 on an Apple M2 with 8 GB (research/kev-progress.md, gate B):
-//  - under the extension CSP (`wasm-unsafe-eval` only) the vendored runtime loads without a console error;
-//  - WebGPU: load 1.9 s, first answer 1.4 s (shader compilation), then about 120 ms per question; the weights are in GPU memory (about 0.7 GB);
-//  - WebAssembly on the processor (the plain ONNX Runtime build; the WebGPU build lacks a processor kernel for the 4-bit embedding):
-//    load 1.5 s, about 1.8 s per question;
-//  - loading reads the 335 to 375 MB weight file into one buffer, so the offscreen renderer peaks at 1.1 to 1.5 GB while it loads.
-// The runtime of the model (Transformers.js with ONNX Runtime) is vendored; only the weights, which are data, are downloaded.
+// Measured in Chrome 158 on an Apple M2 with 8 GB (research/kev-progress.md, "Gate B"):
+//  - Under the extension CSP (`wasm-unsafe-eval` only) the vendored runtime loads without a console error.
+//  - WebGPU: load 1.9 s, first answer 1.4 s (shader compilation), then about 120 ms per question. The weights take
+//    about 0.7 GB of GPU memory.
+//  - WebAssembly on the CPU: load 1.5 s, about 1.8 s per question. It needs the plain ONNX Runtime build, because the
+//    WebGPU build has no CPU kernel for the 4-bit embedding.
+//  - Loading reads the 335 to 375 MB weight file into one buffer, so the offscreen renderer peaks at 1.1 to 1.5 GB.
+// The runtime (Transformers.js with ONNX Runtime) is vendored; only the weights, which are data, are downloaded.
 import { KEV, filesFor } from './kev-manifest.js';
 import { prepareRun, decodeAnswers, backendAnswer } from './kev-core.js';
 import { completeSet, openFile } from './kev-store.js';
 import { probeGpu } from './kev-gpu.js';
 import { configureRuntime, provideFiles } from './tf-env.js';
 
-const ASK_TIMEOUT_MS = 60000;      // CHOICE: a question that takes longer than this means the GPU or the runtime is stuck
+const ASK_TIMEOUT_MS = 60000;      // a question slower than this means a stuck GPU or runtime (chosen, not measured)
 
 export class KevRuntime {
   /** @param {{idleMs?: number, onIdle?: () => void, onState?: (s: object) => void, base?: string}} o */
@@ -47,7 +49,7 @@ export class KevRuntime {
     if (this.idleMs > 0 && this.state === 'ready') this._timer = setTimeout(() => { this.unload().then(() => this.onIdle()); }, this.idleMs);
   }
 
-  /** Load the model from OPFS. Safe to call again: a load in progress is shared, a loaded model stays. */
+  /** Loads the model from OPFS. A load in progress is shared by concurrent calls; a loaded model is kept. */
   load() {
     if (this.state === 'ready') return Promise.resolve(this.snapshot());
     if (!this._loading) {
@@ -70,7 +72,7 @@ export class KevRuntime {
       const dtype = stored.set;
       const tf = await import(chrome.runtime.getURL(KEV.runtime.transformers));
       const { AutoTokenizer, PreTrainedModel, Tensor } = tf;
-      const env = configureRuntime(tf, { device, runtime: KEV.runtime });       // one setup for every model of the page (tf-env.js)
+      const env = configureRuntime(tf, { device, runtime: KEV.runtime });       // shared by all models on the page (tf-env.js)
       provideFiles(KEV.repo, async (path) => {
         const file = filesFor(dtype).find((f) => f.path === path);
         if (!file) return null;
@@ -88,7 +90,7 @@ export class KevRuntime {
       const gpuDevice = device === 'webgpu' && env.backends.onnx.webgpu ? env.backends.onnx.webgpu.device : null;
       if (gpuDevice && gpuDevice.lost) gpuDevice.lost.then((info) => { if (this._parts && this._parts.model === model) this._broken(`the graphics device was lost (${info && info.reason}: ${info && info.message})`); });
       this._set({ device, set: stored.set });
-      // the first question pays for compiling the shaders: pay it now, so that the first real question is fast
+      // the first question compiles the shaders, so a warm-up question runs now
       await this._run({ kind: 'noul', question: 'Is this a greeting?', text: 'Hello there' });
       this.loadedMs = Math.round(performance.now() - t0);
       this._set({ state: 'ready' });
@@ -121,7 +123,7 @@ export class KevRuntime {
   }
 
   /**
-   * Answer one question about a text. Questions are answered one at a time.
+   * Answers one question about a text. Questions are queued and run one at a time.
    * @param {{kind: 'noul'|'score', question: string, levels?: string[], text: string}} msg
    * @returns {Promise<{p: number|null, error?: string}>}
    */
@@ -150,10 +152,10 @@ export class KevRuntime {
     const parts = this._parts;
     this._parts = null;
     clearTimeout(this._timer);
-    if (parts && parts.model && parts.model.dispose) { try { await parts.model.dispose(); } catch (e) { /* the session is gone either way */ } }
+    if (parts && parts.model && parts.model.dispose) { try { await parts.model.dispose(); } catch (e) { /* the session is gone regardless */ } }
   }
 
-  /** Let go of the model and its memory. A later question loads it again. */
+  /** Unloads the model and frees its memory. A later question loads it again. */
   async unload() {
     await this._drop();
     this._set({ state: 'idle', error: null });

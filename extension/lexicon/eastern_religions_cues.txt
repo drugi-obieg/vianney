@@ -1,7 +1,11 @@
-# Buddhist, Hindu, Sikh, Taoist and similar teaching and practice. A choice of the rule author (2026-11-26), see rules.md.
-# 0.95 = a chant, a hymn, a retreat, a talk or a scripture reading: content of that kind by itself.
-# 0.75 = a name of a religion or a term that news, history, travel and Catholic replies also use (it waits for the on-device model, or for a lower slider).
-# 0.50 = a broader word; 0.15 = a bare everyday word ("karma", "zen", "guru", "yoga") that only a very low slider should act on. No names of persons, no derogatory names.
+# Buddhist, Hindu, Sikh, Taoist and similar teaching and practice.
+# The scope is a choice of the rule author, see rules.md.
+# No names of persons and no derogatory names.
+# - 0.95: a chant, hymn, retreat, talk or scripture reading; content of that kind by itself.
+# - 0.75: the name of a religion, or a term that news, history, travel and Catholic replies also use.
+#   The on-device model decides, or a lower sensitivity setting flags it.
+# - 0.50: a broader word.
+# - 0.15: a bare everyday word ("karma", "zen", "guru", "yoga"); only a very low sensitivity setting acts on it.
 0.95 | b64:L1xiKD86b20gbWFuaSBwYWRtZSBodW18b20gbmFtYWggc2hpdmF5YXxnYXlhdHJpIG1hbnRyYXxoYW51bWFuIGNoYWxpc2F8bWFoYSBtYW50cmF8aGFyZSBrcmlzaG5hICg/Om1hbnRyYXxraXJ0YW58Y2hhbnR8Y2hhbnRpbmd8YmhhamFuKSlcYi8=
 0.95 | b64:L1xiKD86d2FoZWd1cnV8Z3VyYmFuaSlcYi8=
 0.95 | b64:YmhhamFuKg==

@@ -1,6 +1,9 @@
-{%- comment -%}The Idea page, in the language of the page that includes it (page.lang). The texts are in _data/i18n/<language>.json, "home" and "features".{%- endcomment -%}
+{%- comment -%}
+  The Idea (home) page, in the language given by page.lang.
+  Texts: _data/i18n/<language>.json, keys "home" and "features".
+{%- endcomment -%}
 {%- assign t = site.data.i18n[page.lang] -%}
-{%- comment -%}Liquid ends a variable at the first "}", so the placeholders of the catalog are written here once, in tags.{%- endcomment -%}
+{%- comment -%}Catalog placeholders such as {n} are held in variables here, because a "}" inside an output tag would end it.{%- endcomment -%}
 {%- assign ph_n = '{n}' -%}
 {%- capture features_url %}{% include page-url.html page='features' %}{% endcapture -%}
 <p class="intro">{{ t.home.intro }}</p>

@@ -1,19 +1,19 @@
 /*!
- * MonthStage - responsive, layered month wallpaper (Tres Riches Heures calendar plates).
+ * MonthStage - responsive, layered month wallpaper (calendar plates of the Tres Riches Heures).
  *
- * What it does
- *   - Shows the 16:9 background plate of a month so that it always COVERS the viewport (same result as CSS
- *     `object-fit: cover`), with a focus point (so portrait screens keep the characters in view) and an optional
- *     zoom >= 1 ("slightly resizable", e.g. to make the page content look embedded in the scene).
- *   - Builds a second, pointer-transparent stage with the cut-out character layers (see layers.json). Each layer lies
- *     exactly on the same pixels of the plate, so it can be stacked ABOVE the page content with z-index without any
- *     visible change; lifted characters then overlap the content ("embedded" look).
+ * - Shows the 16:9 background plate of a month so that it always covers the viewport (the same result as CSS
+ *   `object-fit: cover`), with a focus point that keeps the characters in view on portrait screens and an optional
+ *   zoom >= 1 (for example to make the page content look embedded in the scene).
+ * - Builds a second, pointer-transparent stage with the cut-out character layers (see layers.json). Each layer lies
+ *   exactly on the same pixels of the plate, so it can be stacked above the page content with z-index without any
+ *   visible change. Lifted characters then overlap the content.
  *
- * Stacking contract: back stage z-index 0, page content z-index 10 (give it `position: relative` or fixed),
- * front stage z-index 20. Override with the options zBack / zFront.
+ * Stacking contract: back stage z-index 0, page content z-index 10 (`position: relative` or fixed),
+ * front stage z-index 20. The options zBack and zFront override the two stage values.
  *
- * No dependencies. Browser: classic <script>, global `MonthStage`. Node: CommonJS `require()` returns the API; as an ES module
- * (this repo has "type": "module") `await import('./stage.js')` defines `globalThis.MonthStage` (pure geometry works without a DOM).
+ * No dependencies. Browser: classic <script>, global `MonthStage`. Node: CommonJS `require()` returns the API.
+ * As an ES module (this repository has "type": "module"), `await import('./stage.js')` defines `globalThis.MonthStage`.
+ * The pure geometry works without a DOM.
  *
  *   MonthStage.loadManifest('/assets/months/layers.json').then(function (manifest) {
  *     var stage = MonthStage.mount({ manifest: manifest, month: new Date().getMonth() + 1,
@@ -50,8 +50,8 @@
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
   /**
-   * Where the W x H plate sits in a vw x vh viewport: "cover" scale (times zoom >= 1), with the focus point
-   * (fx, fy are fractions of the plate) centred as far as the plate still covers the viewport.
+   * Position of the W x H plate in a vw x vh viewport: "cover" scale (times zoom >= 1), with the focus point
+   * (fx, fy are fractions of the plate) centered as far as the plate still covers the viewport.
    * px/py are the CSS position fractions (like object-position) that reproduce left/top.
    */
   function coverFrame(vw, vh, W, H, zoom, fx, fy) {
@@ -68,13 +68,13 @@
     };
   }
 
-  /** Rectangle of a layer (pixels of the plate) in viewport pixels for a given frame. */
+  /** Rectangle of a layer in viewport pixels for a given frame (the layer's x, y, width, height are plate pixels). */
   function layerRect(frame, layer) {
     return { left: frame.left + layer.x * frame.scale, top: frame.top + layer.y * frame.scale,
              width: layer.width * frame.scale, height: layer.height * frame.scale };
   }
 
-  /** Fraction of rectangle a that is covered by rectangle b. */
+  /** Fraction of rectangle a covered by rectangle b. */
   function overlapFraction(a, b) {
     var w = Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left);
     var h = Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top);
@@ -82,9 +82,12 @@
     return (w * h) / (a.width * a.height);
   }
 
-  var OVERLAP_MIN = 0.01; // a layer counts as "touching the content" when >= 1 % of its box is covered
+  var OVERLAP_MIN = 0.01; // a layer touches the content when at least 1 % of its box is covered
 
-  /** Which layers are lifted in front of the content. mode: 'manifest' | 'overlap' | 'all' | 'none' | id[] | fn(layer)->bool */
+  /**
+   * Returns for each layer whether it is lifted in front of the content.
+   * mode: 'manifest' | 'overlap' | 'all' | 'none' | id[] | fn(layer)->bool
+   */
   function pickLifted(mode, layers, frame, contentRect) {
     return layers.map(function (l) {
       if (typeof mode === 'function') { return !!mode(l); }
@@ -108,7 +111,7 @@
     (doc.head || doc.documentElement).appendChild(s);
   }
 
-  /** Resolves when the image has loaded (rejects on error). Waits for the load event, not for decode(), which can stall in
+  /** Resolves when the image has loaded, rejects on error. Waits for the load event because decode() can stall in
    *  background tabs and headless browsers; decode() is only started to warm the cache. */
   function whenLoaded(img) {
     return new Promise(function (resolve, reject) {
@@ -211,7 +214,8 @@
       return readyPromise;
     }
 
-    // ResizeObserver follows the stage and the content element; the window resize event is a second trigger (relayout is idempotent)
+    // ResizeObserver follows the stage and the content element. The window resize event is a second trigger
+    // (relayout is idempotent).
     var ro = null, win = doc.defaultView;
     if (typeof ResizeObserver !== 'undefined') {
       ro = new ResizeObserver(relayout);

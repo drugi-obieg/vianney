@@ -1,17 +1,17 @@
-// Break reminder arithmetic: how long has the user been watching, and is a reminder due?
-// Pure functions over a small state object so they can be tested without a browser.
+// Break reminder arithmetic: tracks the watch time and decides when a reminder is due.
+// Pure functions over a small state object, testable without a browser.
 //
-// Watch time is the time a video is actually playing, summed over all tabs by the service worker.
+// Watch time is the time a video is playing, summed over all tabs by the service worker.
 // A period is either a "session" (ends after a gap without playback) or a calendar day.
 
 export const DEFAULTS = Object.freeze({
   enabled: true,
-  afterMinutes: 120,       // N: the user sets this
+  afterMinutes: 120,       // minutes of watching until a reminder is due; set by the user
   snoozeMinutes: 15,       // "Remind me later"
   period: 'session',       // 'session' | 'day'
-  sessionGapMinutes: 30,   // M: a pause this long starts a new session
-  showCard: true,          // the reminder may appear as a video in the lists ("In video lists")
-  showComment: true,       // ... and as a comment under a video ("In comments"); both are drawn like the real thing, see content/breakcard.js
+  sessionGapMinutes: 30,   // minutes without playback that start a new session
+  showCard: true,          // may appear as a video in the lists ("In video lists")
+  showComment: true,       // may appear as a comment under a video ("In comments"); see content/breakcard.js
 });
 
 /** Local calendar day key, e.g. "2026-11-25". */
@@ -60,5 +60,6 @@ export function dismiss(state, cfg) {
   return { ...state, nextDueSeconds: state.accumSeconds + cfg.afterMinutes * 60 };
 }
 
-// Human text such as "2 hours" or "1 hour 30 minutes", in the language that is set (shared/i18n.js: the browser's own rules for units and plurals).
+// Duration text such as "2 hours" or "1 hour 30 minutes" in the language that is set.
+// Units and plurals follow the browser (see shared/i18n.js).
 export { formatDuration } from '../shared/i18n.js';

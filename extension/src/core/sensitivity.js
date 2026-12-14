@@ -1,24 +1,25 @@
 // Per-rule sensitivity: how confident a rule must be before it flags.
 //
-// Every rule has a default `flag at` level. The user may override it with a slider (yes/no rules) or a
-// dropdown (rules with levels). The setting is stored as settings.sensitivity[ruleId].
-// Nothing here learns: the same settings always give the same threshold.
+// Every rule has a default `flag at` level. The user may override it with a slider (yes/no rules) or a dropdown
+// (rules with levels). The setting is stored as settings.sensitivity[ruleId]. Deterministic: the same settings always
+// give the same threshold.
 
 import { t, N_ } from '../shared/i18n.js';
 
 export const PRESETS = Object.freeze({ strict: 0.9, balanced: 0.7, lenient: 0.5 });
 
-// [choice] The "uncertain" band starts this far below the flag threshold. It is fixed, so moving the
-// slider never needs a second setting. To be re-fitted on the labelled set.
+// Width of the "uncertain" band below the flag threshold. Fixed, so moving the slider never needs a second setting.
+// Chosen, not measured; to be fitted on the labelled set.
 export const UNCERTAIN_OFFSET = 0.2;
 
-// [choice] A word-list hit that a rule asks the model to confirm (`confirm: model`) stands unless the model answers BELOW this: it is overruled only when the model
-// is fairly sure that it is not what the rule is about (a Catholic warning about Freemasonry, say). The same bound as UNSURE_LOW in layered.js. To be re-fitted
-// on the labelled set.
+// A word-list hit that a rule asks the model to confirm (`confirm: model`) stands unless the model answers below this
+// value, that is, unless it is fairly sure the text is not what the rule is about (a Catholic warning about
+// Freemasonry, say). Same bound as UNSURE_LOW in layered.js. Chosen, not measured; to be fitted on the labelled set.
 export const VETO_BELOW = 0.35;
 
-// [choice] A strong word-list hit of a rule with `spare channel` whose card comes from a channel that hits that list (a Catholic channel) is lowered to this far under the
-// flag level, which is inside the uncertain band of every rule that has the default band (0.2): the model decides. To be re-fitted on the labelled set.
+// Distance below the flag level to which a strong word-list hit is lowered when the rule's `spare channel` or `spare
+// words` list matches the card (a Catholic channel, say). The result lies inside the uncertain band of every rule
+// with the default band (0.2), so the model decides. Chosen, not measured; to be fitted on the labelled set.
 export const SPARE_DROP = 0.05;
 
 const EPS = 1e-9;
@@ -36,9 +37,9 @@ export function flagAtFor(rule, settings) {
 }
 
 /**
- * The lowest word-list score that still asks the model. A rule may widen the band with `band: <number>`; the default is
- * UNCERTAIN_OFFSET. (A rule that flags only at its top level, such as gossip at "heavy" = 1.0, needs a wide band: its cues
- * weigh 0.75 at most, so with the default band the model was never asked and the rule could never fire.)
+ * Returns the lowest word-list score that still asks the model. A rule may widen the band with `band: <number>`; the
+ * default is UNCERTAIN_OFFSET. A rule that flags only at its top level (gossip at "heavy" = 1.0) needs a wide band:
+ * its cues weigh 0.75 at most, so with the default band the model would never be asked and the rule could never fire.
  */
 export function uncertainFloor(flagAt, width = UNCERTAIN_OFFSET) {
   const w = Number.isFinite(width) ? Math.min(1, Math.max(0, width)) : UNCERTAIN_OFFSET;
@@ -56,24 +57,25 @@ export function levelLabel(rule, flagAt) {
   return rule.levels[Math.min(rule.levels.length - 1, Math.max(0, i))];
 }
 
-// The names of the levels that the shipped rules give to a score question (`levels: none, mild, heavy` in rules/*.rules). The model and the rule file see them in English
-// (levelLabel returns that); a person reads levelName(...) or levelOrAbove(...), in the language that is set.
+// Level names the shipped rules give to a score question (`levels: none, mild, heavy` in rules/*.rules). The model
+// and the rule files use the English names (levelLabel returns them); the interface shows levelName(...) or
+// levelOrAbove(...) in the interface language.
 export const LEVEL_NAMES = [N_('none'), N_('mild'), N_('heavy')];
 const LEVELS_OR_ABOVE = { none: N_('None or above'), mild: N_('Mild or above'), heavy: N_('Heavy or above') };
 
-/** The name of a level (as levelLabel gives it) for a person: 'heavy' -> "heavy" or its translation. A name that no shipped rule uses stays as it is. */
-export const levelName = (name) => t(name);   // i18n-dynamic: one of LEVEL_NAMES
+/** Returns the translated display name of a level as levelLabel gives it (e.g. 'heavy'). Unknown names stay. */
+export const levelName = (name) => t(name);   // i18n-dynamic: the value is one of LEVEL_NAMES
 
-/** The text of a choice of level, "Heavy or above". A level that no shipped rule uses gets its name with a capital letter in front. */
+/** Returns the label of a level choice, e.g. "Heavy or above". An unknown name gets a capital first letter. */
 export function levelOrAbove(name) {
-  if (LEVELS_OR_ABOVE[name]) return t(LEVELS_OR_ABOVE[name]);   // i18n-dynamic: one of the texts above
+  if (LEVELS_OR_ABOVE[name]) return t(LEVELS_OR_ABOVE[name]);   // i18n-dynamic: the value is one of LEVELS_OR_ABOVE
   const shown = String(name);
   return t('{level} or above', { level: `${shown.slice(0, 1).toUpperCase()}${shown.slice(1)}` });
 }
 
 /**
- * Preview: how many logged items would flag more or less at another sensitivity.
- * @param {{ps?: Record<string, number>}[]} entries log entries with the probabilities per rule
+ * Counts how many logged items would newly flag (`more`) or stop flagging (`fewer`) at another sensitivity.
+ * @param {{ps?: Record<string, number>}[]} entries log entries with the probability per rule
  */
 export function wouldChange(entries, ruleId, currentFlagAt, newFlagAt) {
   let more = 0;

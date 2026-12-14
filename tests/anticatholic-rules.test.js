@@ -5,13 +5,15 @@ import { parseRules, splitLine } from '../extension/src/core/rules.js';
 import { parseLexicon } from '../extension/src/core/lexicon.js';
 import { Engine } from '../extension/src/core/engine.js';
 
-// The group "anticatholic" ("Anti-Catholicism"), part two of 2026-11-26: Freemasonry moved into it, and nine rules were added (Communism and socialism, Modernism,
-// Spiritism, and six categories of the books of the Index of Forbidden Books). Two kinds of rule, as the rule author said:
-//  - the ideologies (Freemasonry, Communism, Modernism, Spiritism) flag what PRESENTS, TEACHES, PROMOTES or DEFENDS the thing and spare what warns against it from the
-//    Catholic side (a talk, an encyclical, a refutation, a history of the persecution);
-//  - the book categories flag a video ABOUT those authors or their works ("videos discussing these kinds of banned book authors"), whatever it says of them;
-//    they spare only namesakes: a street, a school, a hotel, a pet, a band.
-// This file pins the settings, the interpretation and the false alarms that rules.md and research/index-of-forbidden-books.md describe.
+// Tests for the group "anticatholic" ("Anti-Catholicism"): Freemasonry, Communism and socialism, Modernism,
+// Spiritism, and six categories of books from the Index of Forbidden Books. There are two kinds of rule:
+//  - Ideology rules (Freemasonry, Communism, Modernism, Spiritism) flag what presents, teaches, promotes or defends
+//    the thing and spare what warns against it from the Catholic side (a talk, an encyclical, a refutation, a
+//    history of the persecution).
+//  - Book-category rules flag a video about those authors or their works, whatever it says of them. They spare only
+//    namesakes: a street, a school, a hotel, a pet, a band.
+// The file pins the settings, the interpretation and the false alarms that rules.md and
+// research/index-of-forbidden-books.md describe.
 const ROOT = new URL('../extension/', import.meta.url);
 const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');
 const readRoot = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -27,7 +29,7 @@ const BOOKS_OFF = ['index_philosophers', 'index_historians', 'index_novelists'];
 const BOOKS = [...BOOKS_ON, ...BOOKS_OFF];
 const NEW_RULES = [...NEW_IDEOLOGIES, ...BOOKS];
 
-// the three book rules used to ship off (they are on since 2026-12-14); every rule is switched on here all the same
+// every rule is switched on for these tests
 const ALL_ON = { ruleEnabled: Object.fromEntries(rules.map((r) => [r.id, true])) };
 const engine = (settings = ALL_ON, backend = null) => new Engine({ rules, lexicons, settings, backend });
 const stage = (id, line) => { const e = engine(); const item = splitLine(line); return e.lexiconStage(byId[id], e.textFor(item, 'feed-card'), item.channel); };
@@ -38,13 +40,13 @@ class Model {
   async askScore() { return { p: this.p }; }
 }
 
-test('the pack parses cleanly: 51 rules, 49 with a word list, all of them on (since 2026-12-14)', () => {
+test('the pack parses cleanly: 51 rules, 49 with a word list, all of them on', () => {
   assert.deepEqual(errors, []);
   assert.equal(rules.length, 51);
   const text = rules.filter((r) => r.lexicon.length);
   assert.equal(text.length, 49);
   assert.equal(text.filter((r) => r.enabled).length, 49);
-  assert.equal(Object.keys(lexicons).length, 54);      // 52 word lists for the rules, catholic_channels (the channel names that spare a card) and life_words (the words of a life, which spare a book rule)
+  assert.equal(Object.keys(lexicons).length, 54);      // 52 rule lists, plus catholic_channels (channel names) and life_words (words about a life)
 });
 
 test('the rules of the group "anticatholic" come in the order that rules.md documents, and Freemasonry has left the group "belief"', () => {
@@ -73,7 +75,7 @@ test('the ideology rules look at lists, recommended videos, comments and the vid
   }
 });
 
-test('every new rule has a plain name, a sentence, 2 to 6 examples, 1 to 12 spared titles (the owner added real titles of Catholic channels on 2026-11-26), one yes/no question and a source line that says what it rests on and that applying it is a choice', () => {
+test('every new rule has a plain name, a sentence, 2 to 6 examples, 1 to 12 spared titles (real titles of Catholic channels), one yes/no question and a source line that says what it rests on and that applying it is a choice', () => {
   for (const id of [...NEW_RULES, 'freemasonry']) {
     const r = byId[id];
     assert.ok(r.name && r.name !== r.title, `${id}: a plain name that differs from the title`);
@@ -103,7 +105,7 @@ test('the sources that the rules name are the ones that rules.md quotes', () => 
   for (const id of [...NEW_RULES, 'freemasonry']) assert.ok(md.includes(byId[id].source), `${id}: rules.md holds the source line`);
 });
 
-// ---------------------------------------------------------------- the ideologies: what presents is flagged, what warns is spared
+// ---------------------------------------------------------------- Ideologies: presenting is flagged, warning is spared
 const PROMOTION = [
   ['freemasonry', 'Masonic lodge initiation: what happens in the first degree'], ['freemasonry', 'Why you should join the Freemasons: the benefits of being a Mason'],
   ['freemasonry', 'Join the Freemasons today'], ['freemasonry', 'Why I joined the Freemasons'], ['freemasonry', 'I am a Freemason and proud: AMA'], ['freemasonry', 'Masonic charity: how the lodge helps your community'],
@@ -113,7 +115,8 @@ const PROMOTION = [
   ['modernism', 'Dogma evolves: why the Church must change with the times'], ['modernism', 'The Church must change its teaching on contraception'], ['modernism', 'Doctrine evolves, and that is good'],
   ['spiritism', 'Spiritist center in Sao Paulo: a visit'], ['spiritism', 'Spiritualist church service live'], ['spiritism', 'How to communicate with the dead: a mediumship class'],
 ];
-// titles that hold the same cue and a Catholic marker or a word of warning: they fall under the flag-at level and wait for the model
+// titles with the same cue plus a Catholic marker or a word of warning: they score below the flag-at level and
+// wait for the model
 const WARNING = [
   ['freemasonry', 'Why a Catholic cannot join the Masonic lodge: the 1983 declaration'], ['freemasonry', 'Beware the Masonic lodge: initiation rites'], ['freemasonry', 'A priest warns Catholics about the dangers of Freemasonry'],
   ['freemasonry', 'Freemasonry and the Church: a history of the condemnations'], ['freemasonry', 'Masonic lodge initiation exposed by a former Catholic'], ['freemasonry', 'Pope Leo XIII on Freemasonry: Humanum genus'],
@@ -204,7 +207,7 @@ test('the three new ideology rules also look at comments: a flat statement in a 
   assert.deepEqual(e.rulesFor('comment').filter((r) => r.group === 'anticatholic').map((r) => r.id), ['mockery_of_faith', 'communism', 'modernism', 'spiritism']);
 });
 
-// ---------------------------------------------------------------- the books: a video about the author is flagged; a namesake is not
+// ---------------------------------------------------------------- Books: a video about the author is flagged
 const ABOUT = [
   ['index_freethinkers', "Voltaire's Candide: summary and analysis"], ['index_freethinkers', "Baron d'Holbach and the System of Nature: a lecture"], ['index_freethinkers', 'Jules Michelet on the priest and the Jesuits: a reading'],
   ['index_freethinkers', 'Why a Catholic should read Candide by Voltaire'], ['index_freethinkers', 'Draper: History of the Conflict between Religion and Science'], ['index_freethinkers', 'Jean Meslier: the atheist priest'],
@@ -219,7 +222,8 @@ const ABOUT = [
   ['index_novelists', 'Les Misérables (2012): One Day More'], ['index_novelists', 'Madame Bovary: summary and analysis'], ['index_novelists', "Victor Hugo's poems"], ['index_novelists', 'Alexandre Dumas: The Count of Monte Cristo summary'],
   ['index_novelists', 'Honoré de Balzac and the human comedy'], ['index_novelists', 'Emile Zola: J\'accuse and the Dreyfus affair'], ['index_novelists', 'George Sand and Chopin: a love story'], ['index_novelists', 'Pamela, or Virtue Rewarded by Samuel Richardson'],
 ];
-// a namesake: a street, a school, a hotel, a pet, a band, a cathedral, another person. None may be flagged by the words; those with a bare surname wait for the model.
+// namesakes: a street, a school, a hotel, a pet, a band, a cathedral, another person.
+// The word lists must not flag any of them; those with a bare surname wait for the model.
 const NAMESAKE = [
   'Hotel Victor Hugo Paris review', 'Victor Hugo metro station, Paris', 'Rue Alexandre Dumas: a walk', "Victor Hugo's house in Guernsey", 'Notre-Dame de Paris: the fire and the rebuilding of the cathedral',
   'Notre-Dame de Paris, the musical', 'George Sanders: the actor\'s best roles', 'Sand dunes of the Sahara', 'Zola Budd: the runner\'s story', 'Stendhal syndrome: why art makes people faint', 'Casanova: the 2005 movie with Heath Ledger',
@@ -267,7 +271,7 @@ test('the Index lists are used by the rules that rules.md says: each book rule h
   for (const name of Object.keys(lexicons)) assert.ok(used.has(name), `${name} is used by a rule`);
 });
 
-// ---------------------------------------------------------------- the lists
+// ---------------------------------------------------------------- Word lists
 const entriesOf = (name) => lexicons[name].entries;
 const guardless = (raw) => {
   let out = '';
@@ -359,7 +363,7 @@ test('a very long description costs nothing: the guards and the namesake pattern
     const ms = performance.now() - t0;
     assert.ok(ms < 1000, `${id}: a text of ${text.length} characters took ${Math.round(ms)} ms`);
   }
-  // and where cues do occur, over and over, with a guard word far away
+  // dense text: cues occur repeatedly, with a guard word far away
   const dense = ('why communism works workers of the world unite masonic lodge initiation victor hugo voltaire candide dogma evolves ' + text.slice(0, 200) + ' ').repeat(40);
   const t1 = performance.now();
   for (const id of [...NEW_RULES, 'freemasonry']) e.lexiconStage(byId[id], dense);

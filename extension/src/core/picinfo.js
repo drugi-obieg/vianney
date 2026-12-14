@@ -1,5 +1,5 @@
-// What the settings page shows about the picture models: the row of each model (its state, its buttons) and the line of statistics under it.
-// Pure, so that every state can be tested (tests/picinfo.test.js); the page that draws it is options/pictures.js.
+// Texts the settings page shows about the picture models: the row of each model (state, buttons) and its statistics
+// lines. Pure, so every state can be tested (tests/picinfo.test.js). options/pictures.js draws the result.
 import { chooseSet, totalBytes, megabytes } from './picmodels.js';
 import { summarize } from './picstats.js';
 import { t, N_, language, languageTag } from '../shared/i18n.js';
@@ -7,26 +7,28 @@ import { t, N_, language, languageTag } from '../shared/i18n.js';
 const mb = (bytes) => `${Math.round(bytes / 1e6)}`;
 const seconds = (ms) => t('{n} s', { n: (ms / 1000).toFixed(ms < 1000 ? 2 : 1) });
 
-/** "123 of 346 MB · 8.4 MB/s · file 4 of 5": what is done, the speed once there is one, the file when there are several. */
+/** Progress text such as "123 of 346 MB · 8.4 MB/s · file 4 of 5". Speed and file count appear only when known. */
 const progressLine = (done, total, job) => [
   t('{done} of {total} MB', { done: mb(done), total: mb(total) }),
   job.bytesPerSecond > 0 ? t('{speed} MB/s', { speed: (job.bytesPerSecond / 1e6).toFixed(1) }) : '',
   job.files > 1 ? t('file {n} of {total}', { n: (job.fileIndex || 0) + 1, total: job.files }) : '',
 ].filter(Boolean).join(' · ');
 
-// The last part of the label of a set of files (core/picmodels.js: "WebGPU, half precision"), the part that a person reads after the name of the device.
+// Precision part of a file set label in core/picmodels.js (for "WebGPU, half precision" it is "half precision").
+// Shown after the device name.
 export const PRECISIONS = [N_('half precision'), N_('4-bit'), N_('single precision')];
 
-/** How a model runs, in a few words. */
+/** Short description of how a model runs, e.g. "WebGPU, half precision". */
 export function picWay(model, set, device) {
   const precision = model.sets[set] ? model.sets[set].label.split(', ').pop() : set;
-  return t('{device}, {precision}', { device: device === 'webgpu' ? 'WebGPU' : 'WebAssembly', precision: t(precision) });   // i18n-dynamic: one of PRECISIONS
+  return t('{device}, {precision}', { device: device === 'webgpu' ? 'WebGPU' : 'WebAssembly', precision: t(precision) });   // i18n-dynamic: the value is one of PRECISIONS
 }
 
 /**
- * The row of one picture model.
+ * Builds the row of one picture model from its known state.
  * @param {{model: object, gpu?: object|null, stored?: object|null, job?: object|null, runtime?: object|null, selected?: boolean, confirmDelete?: boolean, note?: string, unsupported?: boolean, busyWith?: string|null}} s
- *   `job`: the downloader's job when it is about THIS model (the page passes null for another model's); `busyWith`: the id of the model that is being downloaded, when it is another one
+ *   `job`: the downloader job when it belongs to this model (null for another model's job); `busyWith`: id of another
+ *   model that is being downloaded, if any
  */
 export function picStatusInfo(s) {
   const { model } = s;
@@ -36,9 +38,9 @@ export function picStatusInfo(s) {
   const set = job.set || (stored && (stored.complete || stored.partial) ? stored.set : pick.set);
   const total = totalBytes(model, set);
   const size = megabytes(total);
-  const plain = t(model.plain);       // i18n-dynamic: marked with N_() in core/picmodels.js
-  const source = t(model.source);     // i18n-dynamic: marked with N_() in core/picmodels.js
-  const license = t(model.license);   // i18n-dynamic: the long note is marked with N_() in core/picmodels.js; 'Apache-2.0' and 'MIT' are names and stay as they are
+  const plain = t(model.plain);       // i18n-dynamic: core/picmodels.js marks the text with N_()
+  const source = t(model.source);     // i18n-dynamic: core/picmodels.js marks the text with N_()
+  const license = t(model.license);   // i18n-dynamic: N_() in core/picmodels.js; plain license names stay as they are
   const base = {
     id: 'not-downloaded', title: model.name, lede: plain, set, size, progress: null, detail: '', note: s.note || '', selected: !!s.selected,
     facts: t('{license}. {size} to download. Stored in this browser; nothing is sent anywhere.', { license, size }),
@@ -83,13 +85,14 @@ export function picStatusInfo(s) {
   return { ...base, id: 'not-downloaded', label: t('Not downloaded'), tone: 'todo', buttons: [other || download] };
 }
 
-// The date in the language that is set (English: the browser's own way of writing it, as before).
+// Date in the interface language (English uses the browser's default format).
 const day = (ms) => new Date(ms).toLocaleDateString(language() === 'en' ? undefined : languageTag(), { year: 'numeric', month: 'short', day: 'numeric' });
 const share = (x) => (x === null ? '' : ` (${Math.round(x * 1000) / 10}%)`);
 
 /**
- * The lines of the statistics of one model, for the categories it has counts for.
- * @param {{model: object, stats: Record<string, object>, levels: Record<string, number>}} s `stats` by `<model>|<category>`; `levels` the flag level of the rule of each category now
+ * Builds the statistics lines of one model, one per category that has counts.
+ * @param {{model: object, stats: Record<string, object>, levels: Record<string, number>}} s
+ *   `stats` is keyed by `<model>|<category>`; `levels` holds the current flag level of the rule of each category
  * @returns {{category: string, text: string, histogram: number[], wrong: number}[]}
  */
 export function picStatsLines({ model, stats = {}, levels = {} }) {

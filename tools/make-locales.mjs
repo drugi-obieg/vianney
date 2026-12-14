@@ -1,7 +1,10 @@
 #!/usr/bin/env node
-// Writes extension/_locales/<code>/messages.json from the catalogs: the name and the description of the extension as the stores and the browser's list of extensions show them.
-// Run: node tools/make-locales.mjs   (after the catalogs changed). The manifest has "description": "__MSG_extDescription__" and "default_locale": "en"; its "name" stays the literal name.
-// The name is the name of the extension and is not translated. Chrome's own codes differ from ours: br is pt_BR, pt is pt_PT, zh is zh_CN, tl is fil.
+// Writes extension/_locales/<code>/messages.json from the catalogs: the extension's name and description as the stores
+// and the browser's extension list show them.
+// Run: node tools/make-locales.mjs   (after the catalogs change)
+// The manifest has "description": "__MSG_extDescription__" and "default_locale": "en"; its "name" is the literal name,
+// which is not translated.
+// Chrome's locale codes differ from the catalog codes: br is pt_BR, pt is pt_PT, zh is zh_CN, tl is fil.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

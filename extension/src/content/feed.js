@@ -1,4 +1,4 @@
-// Feed filter: finds cards, asks the engine, applies the action, logs what it did.
+// Feed filter: finds the cards on the page, asks the engine about them, applies the action and logs the result.
 
 import { findCards, extractMeta, cardSurface } from './discover.js';
 import { applyCardAction, clearCard, ensureStyle, setCardTags, DEFAULT_CARD_TAGS } from './actions.js';
@@ -6,16 +6,19 @@ import { listVerdict } from '../core/lists.js';
 import { onNavigated } from '../shared/nav.js';
 import { N_ } from '../shared/i18n.js';
 
-// When a scan runs. NOT a debounce: later changes join the scan that is already due instead of postponing it, because YouTube
-// changes its page continuously while it renders, and a debounce then never fires (cards that should have been hidden stayed
-// visible for seconds on a slow computer). The scan runs in requestAnimationFrame, i.e. right before the next paint, so a card
-// that the word lists flag is hidden before it is ever drawn. A scan costs time, so it waits until about three times its own
-// cost has passed since the last one: a busy page cannot make the filter use more than about a quarter of the processor.
+// Scan scheduling.
+// - A change joins the scan that is already due instead of postponing it (no debounce). YouTube changes the page
+//   continuously while it renders, so a debounce would never fire.
+// - The scan runs in requestAnimationFrame, right before the next paint, so a card flagged by the word lists is hidden
+//   before it is drawn.
+// - A scan waits until about three times its own cost has passed since the previous one, which keeps the filter under
+//   about a quarter of the CPU on a busy page.
 const HIDDEN_TAB_MS = 250; // requestAnimationFrame does not run in a hidden tab
 const HEARTBEAT_MS = 1500;
 const CONCURRENCY = 3;
 
-// The reasons that decide() gives, besides the name of a rule. They stay English in data-vianney-reason; the badge that shows one calls t() on it (actions.js). Marked here for the translation tools.
+// Reasons that decide() returns besides rule names. They stay English in data-vianney-reason; the badge that shows one
+// calls t() on it (actions.js). N_() marks them for the translation tools.
 export const REASONS = [N_('Blocked'), N_('Music video')];
 
 export class FeedFilter {
@@ -30,7 +33,7 @@ export class FeedFilter {
     this.seen = new WeakMap(); // element -> signature that was already evaluated
     this.timer = null;
     this.raf = 0;
-    this.tags = new Set(DEFAULT_CARD_TAGS);  // tag names of cards: the defaults cover the first paint, the rest is learned (see actions.js)
+    this.tags = new Set(DEFAULT_CARD_TAGS);  // tag names of cards: the defaults cover the first paint, the rest are learned (see actions.js)
     this.running = false;
     this.rerun = false;
     this.lastScanMs = 0;     // how long the last scan took, for diagnostics
@@ -39,7 +42,10 @@ export class FeedFilter {
     this.heartbeat = null;
   }
 
-  /** Cards hidden or blanked right now, by a title rule, a list or a thumbnail check. Counted live: pictures are judged later than titles. */
+  /**
+   * Counts the cards hidden or blanked right now by a title rule, a list or a thumbnail check.
+   * Counted live because pictures are judged later than titles.
+   */
   get hiddenCount() {
     return document.querySelectorAll('[data-vianney-state="hide"], [data-vianney-state="blank"], [data-vianney-thumb="hide"], [data-vianney-thumb="blank"]').length;
   }
@@ -53,14 +59,13 @@ export class FeedFilter {
         if (Array.isArray(cardTags)) { for (const t of cardTags) this.tags.add(t); setCardTags(this.tags); }
       }).catch(() => {});
     } catch (e) { /* the extension was reloaded */ }
-    // childList: cards appear. attributes/characterData: titles are often filled in after the card exists (a title attribute,
-    // or the text of a heading), and without these a card whose title arrived late was only looked at again when something
-    // else, such as the mouse resting on it, happened to change the page.
+    // childList catches new cards. attributes and characterData catch titles that are filled in after the card exists
+    // (a title attribute or the text of a heading).
     this.observer.observe(document.documentElement, {
       childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title', 'aria-label', 'href'],
     });
     onNavigated(() => this.schedule(0));
-    // a last safety net against any change that no observer reports
+    // safety net for changes that no observer reports
     this.heartbeat = setInterval(() => { if (document.visibilityState === 'visible') this.schedule(); }, HEARTBEAT_MS);
     this.schedule(0);
   }
@@ -72,7 +77,7 @@ export class FeedFilter {
     for (const el of document.querySelectorAll('[data-vianney-state]')) clearCard(el);
   }
 
-  /** Forget earlier verdicts (rules or settings changed) and evaluate again. */
+  /** Discards earlier verdicts (rules or settings changed) and evaluates every card again. */
   refilter() {
     this.seen = new WeakMap();
     for (const el of document.querySelectorAll('[data-vianney-state]')) clearCard(el);
@@ -104,27 +109,27 @@ export class FeedFilter {
     try {
       const s = this.getSettings();
       const armed = !!s.enabled && (s.surfaces.feed !== false || s.surfaces.related !== false);
-      document.documentElement.toggleAttribute('data-vianney-armed', armed); // off: nothing is held back
+      document.documentElement.toggleAttribute('data-vianney-armed', armed); // when off, no card is held back
       if (!s.enabled) return;
       const cards = findCards();
-      this.onCards(cards); // the thumbnail check has its own switch and does not depend on the title filter
+      this.onCards(cards); // the thumbnail check has its own switch, independent of the title filter
       const todo = [];
       for (const card of cards) {
-        const surface = cardSurface(card.el);       // a list or search result, or a recommendation next to the video you watch
+        const surface = cardSurface(card.el);       // a list or search result, or a recommendation next to the video being watched
         if (s.surfaces[surface === 'related' ? 'related' : 'feed'] === false) continue;
         const meta = extractMeta(card);
-        const sig = card.id + '|' + meta.title + '|' + meta.channel + '|' + surface + (meta.music ? '|music' : '');   // the badges can be drawn after the title
+        const sig = card.id + '|' + meta.title + '|' + meta.channel + '|' + surface + (meta.music ? '|music' : '');   // music badges can be drawn after the title
         if (this.seen.get(card.el) === sig) continue;
         this.seen.set(card.el, sig);
         todo.push({ card, meta, surface });
       }
-      // 1. In this very task, before the page is painted: the lists and the word lists. A card that they flag is never shown.
+      // 1. Synchronously, before the next paint: the lists and the word lists. A card they flag is never shown.
       const later = [];
       for (const job of todo) {
         try { if (!this.applyQuick(job)) later.push(job); } catch (e) { console.warn('[vianney] card failed', e); }
       }
       this.release(cards);
-      // 2. Only for the cards that a model could still flag: ask it. This can add to what step 1 did, never undo it.
+      // 2. Cards that a model could still flag are evaluated by it (handle()).
       let next = 0;
       const worker = async () => {
         while (next < later.length) {
@@ -141,17 +146,17 @@ export class FeedFilter {
     }
   }
 
-  /** Allow and block lists, and the music mark. They come before any rule. */
+  /** Applies the allow and block lists and the music mark. They take precedence over every rule. */
   decide(card, meta) {
     const s = this.getSettings();
     const listed = listVerdict(s.lists, { id: card.id, channel: meta.channel, handle: meta.handle, channelId: meta.channelId });
     if (listed === 'allow') return { skip: true };
     if (listed === 'deny') return { action: 'hide', reason: 'Blocked', via: 'list' };
-    if (s.cleanup && s.cleanup.music === true && meta.music) return { action: 'hide', reason: 'Music video', via: 'mark' };   // YouTube's own mark (Clean up: "Music videos")
+    if (s.cleanup && s.cleanup.music === true && meta.music) return { action: 'hide', reason: 'Music video', via: 'mark' };   // YouTube's own music mark (option "Music videos" under Clean up)
     return null;
   }
 
-  /** Cards that have been looked at may be shown (a flagged one is hidden by its state), and their tag names are learned. */
+  /** Marks the cards as looked at, so they may be shown (a flagged card is hidden by its state), and learns tags. */
   release(cards) {
     let grew = false;
     for (const c of cards) {
@@ -166,11 +171,11 @@ export class FeedFilter {
   }
 
   /**
-   * Everything that needs no model, applied synchronously.
+   * Applies everything that needs no model, synchronously.
    * @returns {boolean} true when the card is fully decided; false when a model could still flag it (handle() asks it)
    */
   applyQuick({ card, meta, surface }) {
-    if (!meta.title && !meta.channel) return true; // nothing to judge yet: the signature changes when the title arrives
+    if (!meta.title && !meta.channel) return true; // no text to judge yet; the signature changes when the title arrives
     const decided = this.decide(card, meta);
     if (decided && decided.skip) { clearCard(card.el); return true; }
     if (decided) {
@@ -186,11 +191,11 @@ export class FeedFilter {
     return true;
   }
 
-  /** The slow path, for cards that a model could still flag. */
+  /** The slow path for cards that a model could still flag. */
   async handle(card, meta, surface) {
     const verdict = await this.engine.evaluate(meta, surface);
-    // The model takes a while, and the lists can change in that time (a click on "Allow this channel" evaluates every card again, but this answer
-    // is still on its way). The lists win over every answer, so look at them again before this one is used.
+    // The lists can change while the model works (a click on "Allow this channel" evaluates every card again, but this
+    // answer is still on its way). The lists win over every answer, so they are checked again before it is used.
     const decided = this.decide(card, meta);
     if (decided) {
       if (decided.skip) clearCard(card.el); else applyCardAction(card.el, decided.action, decided.reason);

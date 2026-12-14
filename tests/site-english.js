@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 
-// The pages of the website are includes (_includes/pages/<page>.html) whose texts are in _data/i18n/<language>.json. Tests that look at the words of a page read the English one:
-// the include with each text put where it stands ("{{ t.home.intro }}" becomes the sentence, "{{ ti.step1 | replace: ph_hint, hint_chrome }}" the step with its hint).
+// Website pages are includes (_includes/pages/<page>.html) whose texts live in _data/i18n/<language>.json. Tests that check
+// the words of a page read the English version: the include with each text substituted ("{{ t.home.intro }}" becomes the
+// sentence, "{{ ti.step1 | replace: ph_hint, hint_chrome }}" becomes the step with its hint).
 const root = new URL('../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
 export const en = JSON.parse(read('_data/i18n/en.json'));

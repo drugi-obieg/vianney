@@ -1,16 +1,18 @@
-// The words of the break reminder when it is drawn as a video: titles in the manner of video titles, and the short captions that go on its thumbnail.
+// Titles and thumbnail captions of the break reminder when it is drawn as a video. The wording is chosen, not measured.
 //
-// Everything here is a CHOICE of the writer (nothing is measured). The owner first asked for "random-ish titles like 'You wouldn't BELIEVE what happens if you take a BREAK NOW!',
-// basically satirized clickbait titles"; on 2026-12-14 for "a bit less clickbaity, so that we don't produce un-truthful statements there, just a little bit tongue in cheek";
-// and the same day, for the strictest reading: "literally true or plain invitations", "no risk of deception in itself". So every title is one of two things:
-//   - a TRUE statement (the time watched, which is measured; that a break, water, a stretch and looking into the distance are good things), or
-//   - a plain INVITATION to take a break, to stand up, to drink water, to rest the eyes.
-// What is not here, and tests/breaktitles.test.js refuses: authorities (doctors, scientists, experts, NASA), results, numbers of people asked, "I tried", "I asked", shock words,
-// "you won't believe", and invented framings that are no statement at all but a pretence (news flashes, plot twists, a season finale, a rating, "autoplay in 3, 2, 1", "buffering").
-// Only the FORM of a video title is used, lightly: a word in capitals, a "!" or "?", brackets. Also: at most 100 characters once {time} is filled in (YouTube's own limit for a title);
-// wholesome, no swearing, nothing about the faith or about saints, no insult to the viewer, and not the words "reminder" or "extension" (nothing visible says what the card is: the
-// name of the channel, "Vianney Content Blocker", does, and the card's label for a screen reader).
-// {time} stands for how long the user has been watching ("1 hour 7 minutes"); it is filled in once, when the title is picked. The titles are translated (src/i18n): the English wording is the key.
+// Every title is either a true statement or a plain invitation:
+//   - a true statement: the watched time (which is measured), or that a break, water, a stretch or looking away is good;
+//   - an invitation to take a break, stand up, drink water or rest the eyes.
+// Only the form of a video title is borrowed, lightly: a word in capitals, a "!" or "?", brackets.
+// tests/breaktitles.test.js enforces these limits:
+//   - no authorities (doctors, scientists, NASA), results, "I tried", shock words or "you won't believe";
+//   - no invented framings such as news flashes, plot twists, ratings, "autoplay in 3, 2, 1" or "buffering";
+//   - at most 100 characters once {time} is filled in (the YouTube title limit);
+//   - no swearing, no insults to the viewer, no references to the faith or saints;
+//   - not the words "reminder" or "extension" (the channel name "Vianney Content Blocker" and the label
+//     for screen readers say what the card is).
+// {time} stands for the watched time ("1 hour 7 minutes"), filled in once when the title is picked.
+// The titles are translated (src/i18n); the English wording is the key.
 
 import { N_, t, formatDuration } from '../shared/i18n.js';
 
@@ -52,7 +54,7 @@ export const TITLES = Object.freeze([
   N_("Fun fact: blinking is FREE, and you can do it right now!"),
 ]);
 
-// Short words for the picture of the video: big, in capitals, as on a clickbait thumbnail. They are kept short because they are drawn large (at most 12 characters in any language).
+// Short words drawn large on the thumbnail, in capitals. At most 12 characters in any language.
 export const CAPTIONS = Object.freeze([
   N_('BREAK?'), N_('STAND UP!'), N_('WAIT...'), N_('GO OUTSIDE'), N_('WATER?'), N_('STRETCH!'), N_('LOOK UP!'), N_('BLINK!'), N_('PAUSE'), N_('FRESH AIR'), N_('TEA TIME'), N_('WALK?'), N_('BREAK TIME'),
   N_('SNACK TIME'), N_('HELLO?'),
@@ -60,12 +62,15 @@ export const CAPTIONS = Object.freeze([
 
 const pick = (list, rand) => list[Math.min(list.length - 1, Math.floor(rand() * list.length))];
 
-/** One title (in the language that is set), with {time} replaced by the watched time in words. @param {() => number} rand a function that gives a number in [0, 1) */
+/**
+ * Random title in the language that is set, with {time} replaced by the watched time in words.
+ * @param {() => number} rand returns a number in [0, 1)
+ */
 export function pickTitle(rand, seconds) {
-  return t(pick(TITLES, rand), { time: formatDuration(seconds) });   // i18n-dynamic: the titles are marked with N_ above
+  return t(pick(TITLES, rand), { time: formatDuration(seconds) });   // i18n-dynamic: TITLES entries are marked with N_
 }
 
-/** One caption for the thumbnail (in the language that is set). */
+/** Random thumbnail caption in the language that is set. */
 export function pickCaption(rand) {
-  return t(pick(CAPTIONS, rand));   // i18n-dynamic: the captions are marked with N_ above
+  return t(pick(CAPTIONS, rand));   // i18n-dynamic: CAPTIONS entries are marked with N_
 }

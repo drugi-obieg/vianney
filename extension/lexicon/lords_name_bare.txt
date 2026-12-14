@@ -1,6 +1,7 @@
-# lords_name_bare: the bare names. They are everywhere in reverent speech, so a hit alone proves nothing.
-# Weight 0.15 means: flag only at the most lenient setting. These entries exist so that a model can be
-# asked about the surrounding words when the user lowers the sensitivity of the rule.
+# lords_name_bare: the bare names of God, Jesus, Christ and the Lord, in each language.
+# They occur in reverent speech too, so a hit alone is no evidence.
+# Weight 0.15: flagged only at the most lenient setting. When the user lowers the rule's sensitivity, the model is
+# asked about the words around the name.
 0.15 | b64:amVzdXM=
 0.15 | b64:Y2hyaXN0
 0.15 | b64:Z29k

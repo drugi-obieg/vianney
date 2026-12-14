@@ -61,7 +61,7 @@ test('the settings page: a button per section that has settings, one for everyth
   assert.match(js, /keys: allKeys\(\), small: true, label: N_\('Reset all settings'\)/, 'one button for everything');
   assert.ok(!/Default \(/.test(js), 'no popup option and no button reads "Default (…)"');
   assert.match(js, /t\('Reset to defaults'\)\);\s*\n\s*const refresh = /, 'the Actions block has its button');
-  // what would be lost asks first
+  // Resets that would lose user data ask for confirmation first.
   for (const id of ['rules', 'lists']) assert.match(js, new RegExp(`\\n  ${id}: \\{[^\\n]*warn:`), `${id} asks before it resets`);
   assert.match(js, /keys: allKeys\(\)[^]*?warn:/, 'resetting everything asks first');
   assert.match(html, /id="toolbar-note"/, 'the note that a reset happened');

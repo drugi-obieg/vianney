@@ -1,6 +1,7 @@
-# blasphemy_terms: speech against God, His justice, or holy things.
-# The Curé's own example of a blasphemy (not an oath): "Le bon Dieu n'est pas juste de me faire souffrir ou perdre cela."
-# DRAFT. Most of these are cues that need a context question: weight 0.50 or below unless unambiguous.
+# blasphemy_terms: speech against God, His justice or holy things.
+# Example of a blasphemy (not an oath) from the Cure d'Ars:
+# "Le bon Dieu n'est pas juste de me faire souffrir ou perdre cela."
+# Draft. Most entries are cues that need a context question, so their weight is 0.50 or below unless unambiguous.
 
 0.75 | b64:aSBoYXRlIGdvZA==
 0.75 | b64:Z29kIGlzIGEgbGlhcg==

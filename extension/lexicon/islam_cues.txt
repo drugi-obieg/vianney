@@ -1,7 +1,11 @@
-# Islamic religious content. A choice of the rule author (2026-11-26), see rules.md. Neutral, descriptive vocabulary only.
-# 0.95 = a recitation, a lecture, a sermon or a call to convert: content of that kind by itself.
-# 0.75 = a term that news, history and Catholic replies also use (it waits for the on-device model, or for a lower slider).
-# 0.50 = a broader word; 0.15 = ambiguous. No names of persons (the bare name Muhammad is left out on purpose), no derogatory names.
+# Islamic religious content. The scope is a choice of the rule author, see rules.md.
+# The vocabulary is neutral and descriptive. No names of persons (the bare name Muhammad is left out) and no
+# derogatory names.
+# - 0.95: a recitation, lecture, sermon or call to convert; content of that kind by itself.
+# - 0.75: a term that news, history and Catholic replies also use.
+#   The on-device model decides, or a lower sensitivity setting flags it.
+# - 0.50: a broader word.
+# - 0.15: an ambiguous word.
 0.95 | b64:L1xiKD86cXVyYW58a29yYW58cXVyJz9hbikgcmVjaXRhdGlvbnM/XGIv
 0.95 | b64:L1xicmVjaXRhdGlvbiBvZiAoPzp0aGUgKT8oPzpob2x5ICk/KD86cXVyYW58a29yYW58cXVyJz9hbilcYi8=
 0.95 | b64:L1xidGFmcyg/Oml8ZWUpclxiLw==

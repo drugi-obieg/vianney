@@ -1,51 +1,63 @@
 // Parser for the plain-text rule format (see plan.md section 5 and extension/rules/*.rules).
 
-// feed-card: a video in a list, in search results or on the home page. related: a recommended video next to the one you watch (a card like
-// any other, but with a switch and an action of its own). comment: a comment under a video. watch-meta: the title and description of the video
-// you opened. subtitles: what is said in it. thumbnail: the picture of a video card.
+// Surfaces a rule can apply to:
+// - feed-card: a video in a list, in search results or on the home page.
+// - related: a recommended video next to the opened one (a card like any other, with its own switch and action).
+// - comment: a comment under a video.
+// - watch-meta: the title and description of the opened video.
+// - subtitles: the spoken words of the video.
+// - thumbnail: the picture of a video card.
 import { readSample, writeSample } from './stored.js';
 import { CATEGORIES } from './picmodels.js';
 export { readSample, writeSample };
 
 export const TEXT_SURFACES = ['feed-card', 'related', 'comment', 'watch-meta', 'subtitles'];
-// Experimental: judged by a picture classifier from the thumbnail picture.
+// Surfaces judged by a picture classifier (experimental).
 export const MEDIA_SURFACES = ['thumbnail'];
 export const SURFACES = [...TEXT_SURFACES, ...MEDIA_SURFACES];
 export const ACTIONS = {
   'feed-card': ['hide', 'blank', 'dim', 'label'],
   related: ['hide', 'blank', 'dim', 'label'],
-  comment: ['hide', 'blur', 'dim', 'label'], // blur: the comment stays, unreadable, with a Show button
+  comment: ['hide', 'blur', 'dim', 'label'], // blur keeps the comment, unreadable, with a Show button
   'watch-meta': ['warn-overlay', 'label'],
   subtitles: ['mute-word', 'skip-segment', 'censor-caption'],
-  thumbnail: ['blur', 'blackout', 'hide', 'blank', 'dim', 'label'], // blackout: the picture becomes pure black, the card and its title stay
+  thumbnail: ['blur', 'blackout', 'hide', 'blank', 'dim', 'label'], // blackout: black picture, card and title stay
 };
-// A rule that names no action for a surface gets this. A recommended video takes the action the rule gives a feed card, because it is
-// the same kind of thing; a comment is blurred rather than removed, so that a false alarm costs one click and the conversation stays whole.
+// Action for a surface when the rule names none. A related video takes the action of a feed card because both are
+// video cards. A comment is blurred, not removed, so a false alarm costs one click and the conversation stays whole.
 export const DEFAULT_ACTION = { 'feed-card': 'hide', related: 'hide', comment: 'blur', 'watch-meta': 'warn-overlay', subtitles: 'mute-word', thumbnail: 'blur' };
 
-// name, plain, group, example, spared: how the rule is shown to a person (settings page). They never change what a rule does.
-//   name     the plain name ("God's name in vain"); `title` stays the traditional name
-//   plain    one sentence in plain words
-//   group    which heading of the list it sits under
-//   example  a title the rule catches (repeatable; for text rules the tests check that it really does)
-//   spared   a title that looks similar but is left alone (repeatable)
-//   Both may be stored as `b64:<base64 of the UTF-8 text>` (readSample), so that the rule files do not show the sentences in plain sight. The shipped rule files
-//   hold them that way; tools/samples.mjs writes and reads that form. A line without the prefix is plain text and works the same.
-// classifier: nsfw | gore  (a thumbnail rule) which score of the picture classifier that the owner chose (core/picmodels.js; settings: media.thumbnails.model) answers this
-//          rule. The score is the probability that the picture belongs to the category, so a rule like this has no "ask" line and no lexicon. It is answered only by a
-//          classifier that offers its category (a model without a gore class leaves a gore rule silent). Every thumbnail rule needs one.
-// confirm: model  a word-list hit at or above `flag at` is not final when an on-device model is there: the model is asked the rule's question too, and a clear
-//          "no" (below VETO_BELOW in sensitivity.js) overrules the hit. For rules that flag an ideology but must spare what warns against it (Freemasonry, Communism):
-//          the words are the same on both sides, only a model can tell the invitation from the warning. Without a model the word list decides alone. Needs an "ask" line.
-// The examples and the spared lines are also shown to the model beside the question (core/shots.js), the nearest ones, so a rule teaches the model by its own lines.
-// A line may name the channel it comes from after " @ " ("Ouija Boards @ Ascent of Mount Carmel"): splitLine() gives the title and the channel, which tests, the check on the
-// rule examples and the examples for the model use as the engine does with a card (a title and a channel).
-// spare words: <word list>  when the text of the card (title and channel) hits this word list, a strong word-list hit of this rule is lowered like that: for the rules about
-//          books, a title about the LIFE or the history of the author (biography, born, died, exile, "influence on") is not about his works, which are what the Index forbade
-//          (the owner, 2026-11-26: "it's about the life of the person David Hume (historical), not 'opera omnia' (his works), that's the difficulty"); the model decides.
-// spare channel: <word list>  when the CHANNEL name of a card hits this word list (Catholic, Apostolic, Carmel, ...), a strong word-list hit of this rule is lowered to the
-//          top of the uncertain band: the model decides, and without a model the card is not flagged. A video about an error from a channel that is itself Catholic is
-//          most likely a warning against it (the owner's reading, 2026-11-26); only for rules about errors, not for rules about books ("videos that discuss these authors").
+// Display-only keys. They shape how the settings page shows a rule and never change what it does.
+// - name: plain name ("God's name in vain"); `title` stays the traditional name.
+// - plain: one sentence in plain words.
+// - group: heading of the settings list the rule appears under.
+// - example: a title the rule catches (repeatable). For text rules the tests check that it does.
+// - spared: a similar title the rule leaves alone (repeatable).
+// `example` and `spared` may be stored as `b64:<base64 of the UTF-8 text>` (see readSample). The shipped rule files
+// use that form and tools/samples.mjs writes and reads it. A line without the prefix is plain text and works the
+// same.
+// A line may name the channel after " @ " ("Ouija Boards @ Ascent of Mount Carmel"). splitLine() returns the title and
+// the channel, which the tests, the check of rule examples and the examples for the model treat like a card (title
+// and channel).
+// The examples and spared lines nearest to a card are also shown to the model beside the question (core/shots.js).
+//
+// Keys that change how a rule works:
+// - classifier: nsfw | gore (thumbnail rules). Selects the score of the picture classifier chosen in the settings
+//   (core/picmodels.js, setting media.thumbnails.model). The score is the probability that the picture belongs to the
+//   category, so the rule has no "ask" line and no lexicon. A classifier answers only the categories it offers: a
+//   model without a gore class leaves a gore rule silent. Every thumbnail rule needs one.
+// - confirm: model. A word-list hit at or above `flag at` is not final when an on-device model is available. The
+//   model is asked the rule's question too, and a clear "no" (below VETO_BELOW in sensitivity.js) overrules the hit.
+//   This suits rules that flag an ideology but must spare what warns against it (Freemasonry, Communism), where both
+//   sides use the same words. Without a model the word list decides alone. Needs an "ask" line.
+// - spare words: <word list>. When the text of the card (title and channel) hits the list, a strong word-list hit of
+//   the rule is lowered (SPARE_DROP in sensitivity.js) and the model decides. Meant for rules about books: a title
+//   about the life or history of an author (biography, born, died, exile, "influence on") is not about the works the
+//   Index forbade.
+// - spare channel: <word list>. When the channel name of a card hits the list (Catholic, Apostolic, Carmel, ...), a
+//   strong word-list hit is lowered to the top of the uncertain band: the model decides, and without a model the card
+//   is not flagged. A video about an error on a Catholic channel is most likely a warning against it. Meant for rules
+//   about errors, not about books.
 const RULE_KEYS = new Set(['title', 'name', 'plain', 'group', 'example', 'spared', 'source', 'where', 'lexicon', 'gate', 'flag at', 'band', 'action', 'enabled', 'levels', 'confirm', 'spare channel', 'spare words', 'classifier']);
 
 /** A line of examples may end in " @ <channel>": the title and the channel of the card it stands for. */
@@ -66,7 +78,7 @@ function list(v) {
 }
 
 /**
- * Parse rule text.
+ * Parses rule text.
  * @returns {{pack: object, rules: object[], errors: {line:number,message:string}[]}}
  */
 export function parseRules(text) {
@@ -155,7 +167,7 @@ export function parseRules(text) {
   for (const r of rules) {
     if (seen.has(r.id)) fail(r.line, `duplicate rule id "${r.id}"`);
     seen.add(r.id);
-    if (!r.name) r.name = r.title; // the plain name defaults to the title
+    if (!r.name) r.name = r.title; // `name` defaults to `title`
 
     if (!r.where.length) fail(r.line, `rule ${r.id}: "where" is missing`);
     for (const w of r.where) if (!SURFACES.includes(w)) fail(r.line, `rule ${r.id}: unknown surface "${w}"`);
@@ -181,7 +193,7 @@ export function parseRules(text) {
     if (r.spareWords && !r.lexicon.length) fail(r.line, `rule ${r.id}: "spare words" lowers word-list hits, so it needs a lexicon`);
     if (r.spareWords && !/^[a-z0-9_]+$/.test(r.spareWords)) fail(r.line, `rule ${r.id}: "spare words" names a word list (letters, digits and underscores)`);
 
-    // a score question without usable levels was already reported above; ignore it from here on
+    // A score question without usable levels was reported above and is ignored here.
     const scoreAsk = r.asks.find((a) => a.type === 'score' && a.levels && a.levels.length >= 2);
     r.levels = scoreAsk ? scoreAsk.levels : null;
     if (r.flagAtRaw === null) {
@@ -199,7 +211,7 @@ export function parseRules(text) {
       r.flagAtLabel = String(r.flagAt);
     }
 
-    // actions per surface
+    // Resolve the action for each surface of the rule.
     const explicit = {};
     let bare = null;
     if (r.actionRaw) {

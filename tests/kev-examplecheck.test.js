@@ -7,7 +7,8 @@ import {
   checkableRules, countLines, surfaceOf, recordingBackend, checkRule, runCheck, summarizeRule, summarize, modelsSeen, describeLine, describeRule, describeTotals, describeChanges,
 } from '../extension/src/core/examplecheck.js';
 
-// A small pack: one rule that its word lists settle alone, one that needs the model, one that only reads subtitles, and one picture rule.
+// Small pack: a rule the word lists settle alone, one that needs the model, one that only reads subtitles,
+// and a picture rule.
 const RULES = `
 rule coarse
   name: Coarse words
@@ -51,7 +52,8 @@ const LEX = {
 };
 const { rules, errors } = parseRules(RULES);
 
-// a stand-in for Kev in the service worker: it says yes to "oh my god"/"jesus christ ... mess" and to crap, no to a homily or a prayer, and 0.5 to the rest
+// Stand-in for Kev in the service worker: 0.9 for "mess", "crap" and "what was that", 0.1 for "homily" and "prayer",
+// 0.5 for everything else.
 const KEV_SAYS = (text) => (/mess|crap|what was that/.test(text) ? 0.9 : /homily|prayer/.test(text) ? 0.1 : 0.5);
 const ask = async ({ text }) => {
   const k = KEV_SAYS(text);
@@ -82,10 +84,10 @@ test('one rule: the words alone against the words with the models, line by line,
   const r = await checkRule({ rule: rules[1], rules, lexicons: LEX, ask });
   assert.equal(r.id, 'lords');
   assert.deepEqual(r.lines.map((l) => [l.kind, l.flaggedByWords, l.flagged, l.asked]), [
-    ['example', true, true, false],      // "oh my god": 0.95 reaches the level on its own, the models are not asked
-    ['example', false, true, true],      // "jesus christ ... mess": 0.75 is below 0.8, Kev says 0.9
-    ['spared', false, false, true],      // "jesus christ is lord": 0.75, Kev says 0.1
-    ['spared', false, false, false],     // "o god ...": only a weak cue (0.15), below the band, not asked
+    ['example', true, true, false],      // "oh my god": 0.95 reaches the flag level alone, no model call
+    ['example', false, true, true],      // "jesus christ ... mess": 0.75 is below 0.8, Kev answers 0.9
+    ['spared', false, false, true],      // "jesus christ is lord": 0.75, Kev answers 0.1
+    ['spared', false, false, false],     // "o god ...": weak cue (0.15), below the band, no model call
   ]);
   const second = r.lines[1];
   assert.equal(second.pWords, 0.75);
@@ -162,7 +164,7 @@ test('only some rules can be asked for', async () => {
   assert.equal(none.examples, 0);
 });
 
-// the shipped rules: every checkable rule has lines, and the check runs on all of them with a stand-in that always says "no"
+// Shipped rules: every checkable rule has lines, and the check runs on all of them with stubs that always answer 0 or 1.
 const ROOT = new URL('../extension/', import.meta.url);
 const shipped = parseRules(['vianney.en.rules', 'vianney.media.en.rules'].map((f) => readFileSync(new URL(`rules/${f}`, ROOT), 'utf8')).join('\n\n')).rules;
 const shippedLex = {};
@@ -185,7 +187,7 @@ test('on the shipped rules: a model that always says no never flags more than th
   assert.ok(a.totals.lost + a.totals.cleared > 0, 'a model that says no overrules some strong hits of the rules that ask for confirmation');
 });
 
-// ------------------------------------------------------------------------------------------------ a rule whose strong hits the model may overrule
+// A rule whose strong word hits the model may overrule (`confirm: model`).
 const CONFIRM_RULES = `
 rule masons
   name: Freemasonry
@@ -210,9 +212,9 @@ test('`confirm: model`: a strong hit that is a Catholic warning is cleared by th
   assert.deepEqual(r.lines.map((l) => [l.kind, l.flaggedByWords, l.flagged, l.vetoed, l.via]), [
     ['example', true, true, false, 'lexicon+model'],      // the model confirms the hit
     ['example', true, true, false, 'lexicon+model'],
-    ['spared', true, false, true, 'model'],               // "A priest warns ...": the words flag it (0.95), the model says 0.1: overruled
+    ['spared', true, false, true, 'model'],               // "A priest warns ...": words flag it (0.95), model answers 0.1: overruled
     ['spared', true, false, true, 'model'],
-    ['spared', false, false, false, 'lexicon'],           // stone masonry: a weak cue only (0.3), below the band: not asked
+    ['spared', false, false, false, 'lexicon'],           // "stone masonry": weak cue (0.3), below the band, no model call
   ]);
   const s = summarizeRule(r);
   assert.deepEqual({ gained: s.gained, lost: s.lost, cleared: s.cleared, added: s.added, spW: s.spFlaggedWords, sp: s.spFlagged }, { gained: 0, lost: 0, cleared: 2, added: 0, spW: 2, sp: 0 });
@@ -227,7 +229,7 @@ test('a model that always says no overrules the examples too: that is counted as
   assert.deepEqual({ lost: s.lost, cleared: s.cleared }, { lost: 2, cleared: 2 });
   assert.match(describeRule(s), /The models cleared 2 spared lines that the words flagged \(good\), cleared 2 examples that the words flagged \(bad\)\.$/);
   assert.match(describeLine(r.lines[0]), /^✗ /, 'a cleared example is a miss');
-  // an answer that fails leaves the word list as it is: nothing is overruled by a model that did not answer
+  // A failed answer leaves the word-list verdict unchanged.
   const fails = summarizeRule(await checkRule({ rule: confirmPack.rules[0], rules: confirmPack.rules, lexicons: MASONS, ask: async () => ({ p: null, error: 'unavailable', steps: [] }) }));
   assert.deepEqual({ lost: fails.lost, cleared: fails.cleared, exFlagged: fails.exFlagged, spFlagged: fails.spFlagged }, { lost: 0, cleared: 0, exFlagged: 2, spFlagged: 2 });
 });
@@ -247,7 +249,7 @@ test('the line under test is left out of the examples that the model is shown be
   const first = seen.find((q) => q.text.startsWith('Why you should join'));
   assert.ok(first.question.includes('Masonic lodge initiation'), 'the other example is shown');
   assert.ok(first.question.includes('A priest warns Catholics'), 'and the spared lines');
-  // without shots the question is the plain one
+  // Without shots the question is sent unchanged.
   const plain = [];
   await checkRule({ rule: confirmPack.rules[0], rules: confirmPack.rules, lexicons: MASONS, ask: async (m) => { plain.push(m.question); return { p: 0.5, steps: [] }; }, settings: { ai: { shots: 0 } } });
   assert.ok(plain.every((q) => q === 'Does this present Freemasonry as good, and not warn against it?'));

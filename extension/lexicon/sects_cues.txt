@@ -1,7 +1,9 @@
-# Sects and new religious movements. A choice of the rule author (2026-11-26), see rules.md. Names of groups as they name themselves; no derogatory names, no names of persons.
-# 0.95 = a place of worship, an address or a meeting that only the group itself speaks of: content of that kind by itself.
-# 0.75 = the name of the group, which news, documentaries and Catholic replies also use (it waits for the on-device model, or for a lower slider).
-# 0.50 = a broader word; 0.15 = ambiguous.
+# Sects and new religious movements. The cues are chosen by the project, see rules.md.
+# Names of groups as they name themselves; no derogatory names, no names of persons.
+# 0.95 = a place of worship, an address or a meeting that only the group itself speaks of; flags by itself.
+# 0.75 = the name of the group, which news, documentaries and Catholic replies also use (the on-device model
+#   decides, or a lower slider flags it).
+# 0.50 = a broader word. 0.15 = ambiguous.
 0.95 | b64:a2luZ2RvbSBoYWxsKg==
 0.95 | b64:ancgb3Jn
 0.95 | b64:L1xiamVob3ZhaCc/cyB3aXRuZXNzZXM/ICg/OmNvbnZlbnRpb258Y29udmVudGlvbnN8bWVldGluZ3xtZWV0aW5ncylcYi8=

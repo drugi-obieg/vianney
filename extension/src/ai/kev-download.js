@@ -1,18 +1,23 @@
-// Downloading the model files: resumable, checked against pinned SHA-256 values while they are written, and kept off the main memory.
+// Downloads the model files. Downloads resume after an interruption, are checked against pinned SHA-256 values,
+// and are streamed to disk instead of being held in memory.
 //
-// Pure logic with everything that touches the world handed in, so that it runs the same in a Worker (where the sink is an OPFS
-// synchronous access handle) and in Node (where the tests give it a file in memory and a real local server):
-//   fetchFn  a `fetch`;   sink  {size(), read(buffer, at), write(data, at), truncate(size), flush()};   sleep, now  clocks.
+// Pure logic: everything that touches the outside world is passed in, so the same code runs in a Worker (the sink
+// is an OPFS synchronous access handle) and in Node (tests pass an in-memory file and a local server). Injected parts:
+//   fetchFn  a `fetch`;   sleep, now  clocks;
+//   sink     {size(), read(buffer, at), write(data, at), truncate(size), flush()}.
 //
 // How a file is fetched
-//  - The address is the pinned `resolve` address. It answers with a redirect to a signed address that stops working after about an hour
-//    (measured on huggingface.co: `Expires` is 3,599 s after the response), so every attempt starts from the pinned address again and never
-//    keeps the signed one.
-//  - What is already on disk is kept. It is read again through the hasher (a few seconds for 335 MB), and the missing part is asked for with
-//    `Range: bytes=<size>-`. The answer must be 206 with a `Content-Range` that starts exactly there and ends at the pinned size.
-//  - A connection that dies is tried again from where the file stands, a few times, without the user (CHOICE: 3 failures in a row, 1.5 s apart);
-//    after that the download stops with an error, keeping what it has, and the "Retry" button resumes it.
-//  - At the end the SHA-256 must equal the pin. If it does not, the file is emptied and the download fails: a file that does not match is never kept.
+//  - The URL is the pinned `resolve` address. It redirects to a signed address that expires after about an hour
+//    (measured on huggingface.co: `Expires` is 3,599 s after the response), so every attempt starts from the pinned
+//    address.
+//  - Bytes already on disk are kept and re-read through the hasher (a few seconds for 335 MB). The rest is requested
+//    with `Range: bytes=<size>-`. The response must be 206 with a `Content-Range` that starts at that byte and ends at
+//    the pinned size.
+//  - A dropped connection is retried from where the file stands: at most 3 failures in a row, with a delay of 1.5 s
+//    times the failure count (chosen, not measured). After that the download stops with an error and keeps what it
+//    has; "Retry" resumes it.
+//  - At the end the SHA-256 must equal the pin. On a mismatch the file is emptied and the download fails, so a file
+//    that does not match is never kept.
 
 import { Sha256 } from './sha256.js';
 
@@ -26,14 +31,20 @@ export class DownloadError extends Error {
   }
 }
 
-// "bytes 100-199/1000" -> {start: 100, end: 199, total: 1000}; "bytes star/1000" (an unsatisfied range) -> {start: null, end: null, total: 1000}; anything else -> null
+// Parses a Content-Range value:
+//   "bytes 100-199/1000" -> {start: 100, end: 199, total: 1000}
+//   "bytes */1000" (unsatisfied range) -> {start: null, end: null, total: 1000}
+//   anything else -> null
 export function parseContentRange(value) {
   const m = /^\s*bytes\s+(?:(\d+)-(\d+)|\*)\/(\d+|\*)\s*$/i.exec(String(value || ''));
   if (!m) return null;
   return { start: m[1] === undefined ? null : Number(m[1]), end: m[2] === undefined ? null : Number(m[2]), total: m[3] === '*' ? null : Number(m[3]) };
 }
 
-/** Does this 206 answer continue the file exactly where it stands, up to the pinned size? Returns an error text, or null when it does. */
+/**
+ * Checks that a 206 response continues the file at byte `have` and ends at the pinned size.
+ * Returns an error text, or null when it does.
+ */
 export function badContentRange(value, have, size) {
   const r = parseContentRange(value);
   if (!r || r.start === null) return `no usable Content-Range (${value || 'missing'})`;
@@ -43,7 +54,7 @@ export function badContentRange(value, have, size) {
   return null;
 }
 
-/** Bytes per second over a sliding window of the last few seconds. */
+/** Download speed in bytes per second over a sliding window (default 4 s). */
 export class Meter {
   constructor(now = () => Date.now(), windowMs = 4000) {
     this.now = now;
@@ -73,7 +84,7 @@ export class Meter {
 const sleepFor = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * Download one file to the sink, resuming what is there, and verify it.
+ * Downloads one file to the sink, resuming from the bytes already there, and verifies its SHA-256.
  * @param {{file: {path: string, size: number, sha256: string}, url: string, sink: object, fetchFn?: Function, signal?: AbortSignal,
  *   onProgress?: (p: {file: string, phase: 'checking'|'downloading', done: number, total: number, bytesPerSecond: number}) => void,
  *   retries?: number, retryDelayMs?: number, sleep?: (ms: number) => Promise<void>, now?: () => number, progressEveryMs?: number, readChunk?: number, flushEvery?: number}} o
@@ -91,7 +102,7 @@ export async function downloadFile({ file, url, sink, fetchFn = fetch, signal, o
   const aborted = () => new DownloadError('aborted', 'stopped');
   if (signal && signal.aborted) throw aborted();
 
-  // what is on disk already goes through the hasher
+  // bytes already on disk are hashed first
   let have = sink.size();
   if (have > file.size) { sink.truncate(0); have = 0; }
   let hasher = new Sha256();
@@ -112,7 +123,7 @@ export async function downloadFile({ file, url, sink, fetchFn = fetch, signal, o
   const resumedFrom = have;
   let requests = 0;
   let unflushed = 0;
-  let failures = 0;                     // failed attempts in a row, without any progress in between
+  let failures = 0;                     // consecutive failed attempts without progress
 
   while (have < file.size) {
     if (signal && signal.aborted) throw aborted();
@@ -133,7 +144,7 @@ export async function downloadFile({ file, url, sink, fetchFn = fetch, signal, o
       await sleep(retryDelayMs * failures);
       continue;
     }
-    if (res.status === 416 && have > 0) {         // the file on the server no longer fits what we have: start again
+    if (res.status === 416 && have > 0) {         // the stored bytes do not fit the server's file: start over
       try { await res.body?.cancel(); } catch { /* ignore */ }
       sink.truncate(0); have = 0; rehash();
       if (++failures > retries) throw new DownloadError('http', 'the server refuses the range', { status: 416 });
@@ -144,7 +155,7 @@ export async function downloadFile({ file, url, sink, fetchFn = fetch, signal, o
       throw new DownloadError('http', `the server answered ${res.status}`, { status: res.status });
     }
     if (res.status === 200) {
-      // a full answer: either we asked for everything, or the server ignored the Range header; in both cases it starts at byte 0
+      // full response (no Range was sent, or the server ignored it): it starts at byte 0
       const length = Number(res.headers.get('content-length'));
       if (Number.isFinite(length) && length > 0 && length !== file.size) {
         try { await res.body?.cancel(); } catch { /* ignore */ }
@@ -171,20 +182,20 @@ export async function downloadFile({ file, url, sink, fetchFn = fetch, signal, o
         hasher.update(value);
         have += value.length;
         meter.add(value.length);
-        if ((unflushed += value.length) >= flushEvery) { sink.flush(); unflushed = 0; }   // what a crash could lose stays small
+        if ((unflushed += value.length) >= flushEvery) { sink.flush(); unflushed = 0; }   // bounds the data a crash can lose
         report('downloading', have);
       }
     } catch (e) {
       try { await reader.cancel(); } catch { /* ignore */ }
       if (e instanceof DownloadError) throw e;
       if (signal && signal.aborted) throw aborted();
-      if (have > startedAt) failures = 0;           // it got somewhere: this failure does not count against the limit
+      if (have > startedAt) failures = 0;           // progress was made: this failure does not count toward the limit
       if (++failures > retries) throw new DownloadError('network', `the connection was lost (${(e && e.message) || e})`, { cause: e });
       await sleep(retryDelayMs * failures);
       continue;
     }
     if (have > startedAt) failures = 0;
-    if (have < file.size) {                           // the answer ended early without an error: ask again from where we are
+    if (have < file.size) {                           // the response ended early without an error: request the rest
       if (++failures > retries) throw new DownloadError('network', `the answer ended at byte ${have} of ${file.size}`);
       await sleep(retryDelayMs * failures);
     }
@@ -202,7 +213,7 @@ export async function downloadFile({ file, url, sink, fetchFn = fetch, signal, o
 }
 
 /**
- * Download a set of files one after the other. Files that are recorded as verified are skipped (their size must still match).
+ * Downloads a set of files one after the other. Files recorded as verified are skipped if their size still matches.
  * @param {{files: {path: string, size: number, sha256: string}[], urlFor: (path: string) => string, openSink: (file: object) => Promise<object>|object,
  *   closeSink?: (file: object, sink: object) => void, verified: Record<string, {size: number, sha256: string}>, markVerified: (file: object) => Promise<void>|void,
  *   onProgress?: Function, signal?: AbortSignal} & object} o   other options go to downloadFile
@@ -212,12 +223,12 @@ export async function downloadSet({ files, urlFor, openSink, closeSink = () => {
   const total = files.reduce((n, f) => n + f.size, 0);
   const skipped = [];
   const downloaded = [];
-  let before = 0;                                     // bytes of the files that are finished
+  let before = 0;                                     // bytes of the finished files
   for (const file of files) {
     const known = verified[file.path];
     if (known && known.size === file.size && known.sha256 === file.sha256) {
       const sink = await openSink(file);
-      const ok = sink.size() === file.size;           // the record is trusted only while the file is still the right size
+      const ok = sink.size() === file.size;           // the record is trusted only while the file has the pinned size
       closeSink(file, sink);
       if (ok) { skipped.push(file.path); before += file.size; onProgress({ file: file.path, fileIndex: files.indexOf(file), files: files.length, phase: 'downloading', done: before, total, bytesPerSecond: 0 }); continue; }
     }
@@ -228,7 +239,7 @@ export async function downloadSet({ files, urlFor, openSink, closeSink = () => {
         onProgress: (p) => onProgress({ ...p, fileIndex: files.indexOf(file), files: files.length, done: before + p.done, total, fileDone: p.done, fileTotal: p.total }),
       });
     } catch (e) {
-      if (e instanceof DownloadError && !e.file) e.file = file.path;     // the caller shows which file went wrong
+      if (e instanceof DownloadError && !e.file) e.file = file.path;     // the caller shows which file failed
       throw e;
     } finally {
       closeSink(file, sink);

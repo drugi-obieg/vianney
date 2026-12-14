@@ -1,14 +1,21 @@
-// The language of the extension: the settings page, the popup, and the words that the extension puts into YouTube (the warning, the break reminder, "Show").
+// Language support: the settings page, the popup and the texts the extension adds to YouTube (warning, break reminder,
+// "Show").
 //
-// THE KEY OF A TEXT IS ITS ENGLISH WORDING. The code says  t('Show')  and  t('{n} rules on', { n })  and  tn('{n} hit', '{n} hits', n);  a catalog (src/i18n/<code>.js) maps the English wording
-// to the wording of its language. A text without an entry is shown in English, so the English interface needs no catalog at all, and a missing translation is a text in English, never a blank.
-//   - {name} in a text is replaced by params.name, in every language; a translation keeps the same {names} (tools/i18n-check.mjs and tests/i18n-catalogs.test.js check it).
-//   - tn(one, other, n): the key is `other`; a catalog gives an object with the plural forms of its language (zero one two few many other, as Intl.PluralRules names them).
-//   - N_('text') marks a text that is only written down here and shown later through t() (a list of titles, a table of labels): it returns the text and lets tools/i18n-extract.mjs find it.
-//   - In HTML: data-i18n on an element translates its content (the key is the inner HTML with its whitespace collapsed), data-i18n-attr="title placeholder" translates those attributes.
-//     applyDocument() does it; the English is kept in data-i18n-src so that the language can change again.
+// The key of a text is its English wording. Code calls t('Show'), t('{n} rules on', { n }) or tn('{n} hit', '{n} hits', n).
+// A catalog (src/i18n/<code>.js) maps the English wording to the wording of its language. A text without an entry is
+// shown in English, so the English interface needs no catalog and a missing translation is never blank.
+//   - {name} in a text is replaced by params.name in every language. A translation keeps the same {names}
+//     (checked by tools/i18n-check.mjs and tests/i18n-catalogs.test.js).
+//   - tn(one, other, n): the key is `other`. A catalog gives an object with the plural forms of its language
+//     (zero one two few many other, as Intl.PluralRules names them).
+//   - N_('text') marks a text that is written down here and shown later through t() (a list of titles, a table of
+//     labels). It returns the text and lets tools/i18n-extract.mjs find it.
+//   - In HTML, data-i18n on an element translates its content (the key is the inner HTML with whitespace collapsed) and
+//     data-i18n-attr="title placeholder" translates those attributes. applyDocument() does it and keeps the English in
+//     data-i18n-src so the language can change again.
 //
-// 17 languages, the ones of dubia.cc (codes as there: br is Brazilian Portuguese, pt is European Portuguese, zh is Simplified Chinese).
+// 17 languages, the ones of dubia.cc, with the same codes (br is Brazilian Portuguese, pt is European Portuguese,
+// zh is Simplified Chinese).
 
 export const LANGUAGES = Object.freeze([
   { code: 'de', tag: 'de', name: 'Deutsch', dir: 'ltr' },
@@ -31,16 +38,18 @@ export const LANGUAGES = Object.freeze([
 ]);
 
 export const DEFAULT_LANGUAGE = 'en';
-/** The value of settings.language that means "the language of the browser". */
+/** Value of settings.language that selects the browser's language. */
 export const AUTO = 'auto';
 
 export const isLanguage = (code) => LANGUAGES.some((l) => l.code === code);
 export const infoOf = (code) => LANGUAGES.find((l) => l.code === code) || LANGUAGES.find((l) => l.code === DEFAULT_LANGUAGE);
 
 /**
- * The language to use. `setting` is settings.language: a code, or 'auto' (or anything else) to follow the browser. `preferred` is the list of languages of the browser, best first
- * (navigator.languages). A language of the browser that has no catalog is passed over for the next one; none at all: English.
- * [choice] A bare "pt" (no country) gives Brazilian Portuguese, which most Portuguese speakers write; "pt-PT" gives the European one. Every "zh-..." gives Simplified Chinese.
+ * Returns the language code to use. `setting` is settings.language: a code, or 'auto' (or anything else) to follow the browser.
+ * `preferred` is the list of browser languages, best first (navigator.languages). A browser language without a catalog is
+ * skipped for the next one; if none matches the result is English.
+ * A bare "pt" maps to Brazilian Portuguese (chosen, not measured: most Portuguese speakers use it) and "pt-PT" to European
+ * Portuguese. Every "zh-..." maps to Simplified Chinese.
  */
 export function pickLanguage(setting, preferred = []) {
   if (isLanguage(setting)) return setting;
@@ -50,19 +59,22 @@ export function pickLanguage(setting, preferred = []) {
     if (!base) continue;
     if (base === 'pt') return tag === 'pt-pt' ? 'pt' : 'br';
     if (base === 'fil' || base === 'tl') return 'tl';
-    if (base === 'nb' || base === 'nn' || base === 'no') continue;     // not translated: look at the next language of the browser
+    if (base === 'nb' || base === 'nn' || base === 'no') continue;     // no catalog: try the next browser language
     if (isLanguage(base)) return base;
   }
   return DEFAULT_LANGUAGE;
 }
 
-/** Put the {names} of a text in: {n} becomes params.n. A name that is not in params stays as it is. */
+/** Replaces the {names} of a text with params: {n} becomes params.n. A name missing from params is left as is. */
 export function fill(text, params) {
   if (!params) return text;
   return text.replace(/\{(\w+)\}/g, (whole, name) => (Object.prototype.hasOwnProperty.call(params, name) && params[name] !== undefined && params[name] !== null ? String(params[name]) : whole));
 }
 
-/** A translator for one catalog (an object: English wording -> wording, or -> an object of plural forms) in one language (a BCP 47 tag, for the plural rules). */
+/**
+ * Creates a translator for one catalog (English wording -> wording, or -> object of plural forms) and one language
+ * (BCP 47 tag, for the plural rules).
+ */
 export function makeTranslator(catalog = {}, tag = 'en') {
   let rules;
   try { rules = new Intl.PluralRules(tag); } catch (e) { rules = new Intl.PluralRules('en'); }
@@ -75,7 +87,7 @@ export function makeTranslator(catalog = {}, tag = 'en') {
     const v = own(other);
     let text;
     if (v && typeof v === 'object') text = v[rules.select(n)] ?? v.other ?? other;
-    else if (typeof v === 'string' && v !== '') text = v;                      // a language without forms may give one string
+    else if (typeof v === 'string' && v !== '') text = v;                      // a language without plural forms may give one string
     else text = n === 1 ? one : other;                                         // English
     return fill(text, { n, ...params });
   };
@@ -84,25 +96,25 @@ export function makeTranslator(catalog = {}, tag = 'en') {
 
 const state = { code: DEFAULT_LANGUAGE, tr: makeTranslator({}, 'en') };
 
-/** The text in the language that is set. */
+/** Returns the text in the current language. */
 export const t = (text, params) => state.tr.t(text, params);
-/** A text with a number: tn('{n} rule', '{n} rules', 3) */
+/** Returns a text with a number, e.g. tn('{n} rule', '{n} rules', 3). */
 export const tn = (one, other, n, params) => state.tr.tn(one, other, n, params);
-/** Marks a text for the extraction tool and returns it: for a text that is shown later, through t(). */
+/** Marks a text for the extraction tool and returns it unchanged. For texts that are shown later through t(). */
 export const N_ = (text) => text;
 
 export const language = () => state.code;
 export const languageTag = () => infoOf(state.code).tag;
 export const direction = () => infoOf(state.code).dir;
 
-/** The catalog of a language: src/i18n/<code>.js, an ES module with the catalog as its default export. */
+/** Loads the catalog of a language: src/i18n/<code>.js, an ES module whose default export is the catalog. */
 export async function loadCatalog(code) {
   if (code === DEFAULT_LANGUAGE || !isLanguage(code)) return {};
   const module = await import(new URL(`../i18n/${code}.js`, import.meta.url).href);
   return module.default || {};
 }
 
-/** Use a language. A catalog that cannot be loaded leaves the text in English (and says so on the console), it never stops the caller. */
+/** Sets the current language. A catalog that cannot be loaded falls back to English with a console warning; it does not throw. */
 export async function setLanguage(code, load = loadCatalog) {
   const wanted = isLanguage(code) ? code : DEFAULT_LANGUAGE;
   let catalog = {};
@@ -116,14 +128,14 @@ export async function setLanguage(code, load = loadCatalog) {
   return wanted;
 }
 
-/** Choose by the setting and the languages of the browser, then use it. */
+/** Picks the language from the setting and the browser languages, then sets it. */
 export function initLanguage(setting, preferred = (typeof navigator !== 'undefined' ? (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]) : []), load = loadCatalog) {
   return setLanguage(pickLanguage(setting, preferred), load);
 }
 
 const collapse = (s) => s.replace(/\s+/g, ' ').trim();
 
-/** Translate the HTML of a page that has data-i18n / data-i18n-attr (see the head of this file), and set <html lang dir>. */
+/** Translates the HTML of a page that uses data-i18n / data-i18n-attr (see the file header) and sets <html lang dir>. */
 export function applyDocument(root = document) {
   const doc = root.ownerDocument || root;
   const info = infoOf(state.code);
@@ -144,12 +156,12 @@ export function applyDocument(root = document) {
   }
 }
 
-/** The key of an element of HTML: what applyDocument and tools/i18n-extract.mjs both use. */
+/** Key of an HTML element, shared by applyDocument and tools/i18n-extract.mjs. */
 export const htmlKey = collapse;
 
-// ---- numbers of time, in the language that is set (the browser's own rules for plurals and units: no catalog needed)
+// ---- durations in the current language (Intl handles plurals and units, so no catalog is needed)
 
-/** "1 hour 7 minutes", in the language that is set. */
+/** Formats seconds as hours and minutes, e.g. "1 hour 7 minutes". */
 export function formatDuration(seconds) {
   const tag = languageTag();
   const m = Math.round(seconds / 60);
@@ -162,12 +174,12 @@ export function formatDuration(seconds) {
   return new Intl.ListFormat(tag, { type: 'unit', style: 'narrow' }).format(parts);
 }
 
-/** "1 minute ago", in the language that is set. */
+/** Formats n minutes ago, e.g. "1 minute ago". */
 export function minutesAgo(n) {
   return new Intl.RelativeTimeFormat(languageTag(), { numeric: 'always' }).format(-n, 'minute');
 }
 
-/** "1 hour ago", in the language that is set. */
+/** Formats n hours ago, e.g. "1 hour ago". */
 export function hoursAgo(n) {
   return new Intl.RelativeTimeFormat(languageTag(), { numeric: 'always' }).format(-n, 'hour');
 }

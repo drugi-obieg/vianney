@@ -1,44 +1,54 @@
-// The break reminder, drawn as the real thing: a VIDEO in a list of videos, or a COMMENT under a video. One at a time, in a place chosen at random,
-// never first, never a popup; the user may simply ignore it. The owner's words (2026-11-26): "I want this to be exactly like a video, with random-ish
-// titles ... basically satirized clickbait titles", "it should show up in random places, not directly obvious, in comments sections, in video titles: the
-// user can ignore it, the system should just subtly tell it to take a break and how long he's been watching", "the only indication that this is a
-// fake comment is that it should have a picture of vianney as the channel icon or thumbnail", "so you go 'huh, what was that?' and it's not a
-// 'popup in your face'". So nothing on it says "extension" or "reminder" (the aria-label, for screen readers, does); the portrait of St. Jean-Marie
-// Vianney (vianney-image.js) on the round channel picture and on the thumbnail is the only tell.
+// Break reminder: an item drawn like a real video card in a list, or like a comment under a video.
+// It appears in a random place (never first), is not a popup and can be ignored. Nothing visible on it says
+// "extension" or "reminder" (only the aria-label does). The portrait of St. Jean-Marie Vianney (vianney-image.js)
+// on the round channel picture and on the thumbnail is the only visible sign.
 //
-// What it is made of. The item is a plain <div data-vianney-ui="break-video|break-comment"> with a shadow root (YouTube's style sheets cannot reach into
-// it, and its own markup is never copied: it is drawn here, with measured numbers). It has no link in it (so the card finder and the comment filter never
-// see it), and it uses no position:fixed (it sits in the flow of the list, like the item it stands between). The title of the video is chosen once per
-// appearance (core/breaktitles.js) and does not change; the watched time in the line under it, in the badge and in the comment is rewritten in place.
-// Clicking the thumbnail or the title does what "Remind me later" does and never opens anything; the three dots open a small menu with that and "Dismiss".
+// Structure
+// - A <div data-vianney-ui="break-video|break-comment"> with a shadow root, so YouTube's style sheets do not reach it.
+//   The markup is drawn here from measured values and is not copied from YouTube.
+// - It has no link (the card finder and the comment filter ignore it) and no position:fixed (it sits in the list flow).
+// - The title is chosen once per appearance (core/breaktitles.js). The watched time in the line under the title,
+//   in the badge and in the comment is rewritten in place.
+// - A click on the thumbnail or the title does the same as "Remind me later" and opens no page.
+//   The three dots open a menu with "Remind me later" and "Dismiss".
 //
-// Where it goes (core/breakitem.js has the pure parts): while a reminder is due, once the page has at least three items, at index 1..7 of the video cards
-// (the list in the middle of a search, the recommendations next to a video, the grid of a channel or of the home page), or at index 1..10 of the loaded comments.
-// A video page chooses between the two by a coin toss, or takes the one that exists (comments only load when the user scrolls to them). The choice is made once
-// per place on the site and kept: the 1.5 s loop of main.js only puts the item back if YouTube removed it (where it was, or at a new random place if that
-// is gone too) and rewrites the times. A new place (the address changes, or yt-navigate-finish) is a new choice.
+// Placement (pure helpers in core/breakitem.js)
+// - While a reminder is due and the page has at least three items, the item goes to index 1..7 of the video cards
+//   (search list, recommendations next to a video, grid of a channel or of the home page) or to index 1..10 of the
+//   loaded comments.
+// - A video page picks one of the two by a coin toss, or the one that exists (comments load only after scrolling).
+// - The choice is made once per place on the site and kept. The 1.5 s loop of main.js only restores the item if
+//   YouTube removed it (at its old position, or at a new random one if that is gone too) and rewrites the times.
+//   A new place (changed address or yt-navigate-finish) is a new choice.
 //
-// MEASURED in the real page (signed out, English, Chrome 158, 2026-11-26; computed styles and getBoundingClientRect; the numbers below are copied from there).
-// The sizes of the page are read again from the real neighbour card at every placing and every loop (measure()), because YouTube changes some of them with the
-// width of the window; these are the ones that do not change, and the ones used when the neighbour cannot be read.
-//   Grid card (home, channel, hashtag; a signed-out home page is empty, so this was measured on a hashtag page and on a channel's videos, which have the same grid):
-//     margin 0 8px 32px; thumbnail 16:9, radius 12; duration badge 12/18 px weight 500, white on rgba(0,0,0,.6), radius 4,
-//     padding 1px 4px, 8 px from the corner; avatar 36 px at margin 12px 12px 0 0; title 16/22 weight 500, two lines, margin 12px 0 4px, colour #0f0f0f (dark
-//     #f1f1f1); channel and metadata 14/20, colour #606060 (dark #aaa); the three dots: a 40 px button, icon 24, 4 px under the top of the text and 12 px outside
-//     the right edge; on hover two buttons of 28 px (rgba(0,0,0,.8), radius 4) at 8 px from the right, 8 px and 40 px from the top.
-//   Search result (row): thumbnail 240..500 px wide (about 49% of the row), radius 12, gap 16; title 18/26 weight 400, two lines; metadata line 12/18; channel
-//     row padding 12px 0 with a 24 px avatar and 8 px gap, name 12/18; description 12/18, two lines, margin-bottom 8; the dots at the right edge, 11 px above
-//     the top; margin-top 16.
-//   Recommendation (compact): thumbnail 200..330 px wide, radius 8 (12 from 1500 px window width), gap 12; title 12/18, 14/20, 16/22 or 18/26 weight 500
-//     depending on the window; channel and metadata 12/18, 2 px apart; the dots appear on hover at the bottom right; the badge sits 4 px from the corner; the
-//     hover fill reaches 6 px beyond the card, radius 8, the colour of the thumbnail at 13% (dark: 17%); cards are 8 px apart.
-//   Comment: avatar 36 px (not 40), gap 16; handle 12/18 weight 500, age 12/18 #606060, text 14/20; buttons 32 px with 18 px icons, "Reply" 12/32 weight 500;
-//     the dots 40 px at the top right, 12 px above the top; margin-bottom 16.
-//   Menu: radius 12, shadow 0 4px 32px rgba(0,0,0,.1), background #fff (dark #282828), padding 8px 0, no minimum width, items 36 px, padding 0 12px 0 16px, icon 24 + 12 px,
-//     text 14/20, item hover rgba(0,0,0,.05) (dark rgba(255,255,255,.1)); it opens 8 px under the button, at its left edge; z-index 2202.
-//   The icons (three dots, clock, queue, like, dislike) are the shapes YouTube draws; the cross and everything else is drawn here.
-// What is a CHOICE (not measured): the portrait and the sunburst thumbnail with its caption, the wording of the texts, the menu with two items, that the two
-// small buttons on the thumbnail and "Reply" do what "Remind me later" does, that the two like/dislike buttons only change colour, the colour of the hover fill.
+// Measured values
+// Taken from the real YouTube page (signed out, English, Chrome 158, November 2026) with computed styles and
+// getBoundingClientRect. measure() reads the neighbor card again at every placement and loop, because some sizes
+// change with the window width. The numbers below do not change, and they are the fallback when the neighbor cannot
+// be read.
+//   Grid card (home, channel, hashtag; a signed-out home page is empty, so this was measured on a hashtag page and on
+//     a channel's videos, which use the same grid):
+//     margin 0 8px 32px; thumbnail 16:9, radius 12; duration badge 12/18 px weight 500, white on rgba(0,0,0,.6),
+//     radius 4, padding 1px 4px, 8 px from the corner; avatar 36 px at margin 12px 12px 0 0; title 16/22 weight 500,
+//     two lines, margin 12px 0 4px, color #0f0f0f (dark #f1f1f1); channel and metadata 14/20, color #606060 (dark #aaa);
+//     three dots: a 40 px button, icon 24, 4 px under the top of the text and 12 px outside the right edge;
+//     on hover two buttons of 28 px (rgba(0,0,0,.8), radius 4) at 8 px from the right, 8 px and 40 px from the top.
+//   Search result (row): thumbnail 240..500 px wide (about 49% of the row), radius 12, gap 16; title 18/26 weight 400,
+//     two lines; metadata line 12/18; channel row padding 12px 0 with a 24 px avatar and 8 px gap, name 12/18;
+//     description 12/18, two lines, margin-bottom 8; the dots at the right edge, 11 px above the top; margin-top 16.
+//   Recommendation (compact): thumbnail 200..330 px wide, radius 8 (12 from 1500 px window width), gap 12;
+//     title 12/18, 14/20, 16/22 or 18/26 weight 500 depending on the window; channel and metadata 12/18, 2 px apart;
+//     the dots appear on hover at the bottom right; the badge is 4 px from the corner; the hover fill reaches 6 px
+//     beyond the card, radius 8, the color of the thumbnail at 13% (dark: 17%); cards are 8 px apart.
+//   Comment: avatar 36 px (not 40), gap 16; handle 12/18 weight 500, age 12/18 #606060, text 14/20; buttons 32 px with
+//     18 px icons, "Reply" 12/32 weight 500; the dots 40 px at the top right, 12 px above the top; margin-bottom 16.
+//   Menu: radius 12, shadow 0 4px 32px rgba(0,0,0,.1), background #fff (dark #282828), padding 8px 0, no minimum
+//     width, items 36 px, padding 0 12px 0 16px, icon 24 + 12 px, text 14/20, item hover rgba(0,0,0,.05)
+//     (dark rgba(255,255,255,.1)); it opens 8 px under the button at its left edge; z-index 2202.
+//   The icons (three dots, clock, queue, like, dislike) are the shapes YouTube draws; the rest are drawn here.
+// Chosen, not measured: the portrait and the sunburst thumbnail with its caption, the wording of the texts, the menu
+// with two items, that the two small thumbnail buttons and "Reply" act like "Remind me later", that like and dislike
+// only change color, and the color of the hover fill.
 
 import { cardSurface, inPlayer, extractMeta } from './discover.js';
 import { TITLES, CAPTIONS, pickTitle, pickCaption } from '../core/breaktitles.js';
@@ -47,10 +57,10 @@ import { MIN_ITEMS, MAX_CARD_INDEX, MAX_COMMENT_INDEX, pickIndex, pickKind, loca
 import { PORTRAIT } from './vianney-image.js';
 import { onNavigated } from '../shared/nav.js';
 
-const CHANNEL = 'Vianney Content Blocker';   // the name of the "channel" (the owner, 2026-12-14: say who it is); not translated, it is the name of the extension
-const HANDLE = '@VianneyContentBlocker';     // the handle of the "commenter": a handle has no spaces
+const CHANNEL = 'Vianney Content Blocker';   // name of the "channel": the extension's name, not translated
+const HANDLE = '@VianneyContentBlocker';     // handle of the "commenter" (a handle has no spaces)
 
-// The shapes of the icons (viewBox 24 unless said otherwise). The first five are the ones YouTube draws.
+// Icon shapes (viewBox 24 unless stated). dots, clock, queue, like and dislike are the shapes YouTube draws.
 const ICON = {
   dots: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a2 2 0 100 4 2 2 0 000-4Zm0 6a2 2 0 100 4 2 2 0 000-4Zm0 6a2 2 0 100 4 2 2 0 000-4Z"/></svg>',
   clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1C5.925 1 1 5.925 1 12s4.925 11 11 11 11-4.925 11-11S18.075 1 12 1Zm0 2a9 9 0 110 18.001A9 9 0 0112 3Zm0 3a1 1 0 00-1 1v5.565l.485.292 3.33 2a1 1 0 001.03-1.714L13 11.435V7a1 1 0 00-1-1Z"/></svg>',
@@ -111,7 +121,7 @@ h3 { margin: 0; font: inherit; }
 .vc[data-layout="column"] .meta { flex: 1; min-width: 0; padding-inline-end: 24px; }
 .vc[data-layout="column"] .title { margin: 12px 0 4px; }
 .vc[data-layout="column"] .more { top: 4px; inset-inline-end: -12px; }
-/* the mobile site (measured 2026-12-14, 412 px wide): the cards run to the edges of the screen, the round picture stands 12 px from the left edge and the three dots 4 px from the right one */
+/* the mobile site (measured at 412 px wide): the cards run to the edges of the screen, the round picture stands 12 px from the left edge and the three dots 4 px from the right one */
 .vc[data-site="mobile"][data-layout="column"] .details { padding-inline-start: 12px; }
 .vc[data-site="mobile"][data-layout="column"] .more { inset-inline-end: 4px; }
 .vc[data-site="mobile"][data-layout="column"] .meta { padding-inline-end: 36px; }
@@ -159,19 +169,19 @@ h3 { margin: 0; font: inherit; }
 .item span { margin-inline-end: 24px; }
 `;
 
-// ------------------------------------------------------------------------------------------------------------------------------ what the real neighbour looks like
+// ------------------------------------------------------------------------------------------------------------------------------ reading the neighbor card
 const px = (v) => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
 const norm = (s) => (s || '').replace(/\s+/g, ' ').trim();
 const visible = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
 
-// What YouTube uses when the neighbour does not say (see the numbers in the header).
+// Values used when the neighbor card does not provide them (see the measured values in the header).
 const FALLBACK = {
   column: { tfs: 16, tlh: 22, tfw: 500, sfs: 14, slh: 20, clamp: 2, radius: 12 },
   row: { tfs: 18, tlh: 26, tfw: 400, sfs: 12, slh: 18, clamp: 2, radius: 12 },
   compact: { tfs: 14, tlh: 20, tfw: 500, sfs: 12, slh: 18, clamp: 2, radius: 12 },
 };
 
-/** The picture of a card: its largest image that is about 16:9. */
+/** Returns the largest image of a card that is about 16:9, or null. */
 function thumbImage(card) {
   let best = null; let area = 0;
   for (const img of card.querySelectorAll('img')) {
@@ -184,7 +194,7 @@ function thumbImage(card) {
   return best;
 }
 
-/** Is there a round channel picture in the card (a small square image that is not the thumbnail)? */
+/** Returns true if the card has a channel avatar: a small, roughly square image that is not the thumbnail. */
 function hasAvatar(card, thumb) {
   for (const img of card.querySelectorAll('img')) {
     if (img === thumb) continue;
@@ -194,7 +204,7 @@ function hasAvatar(card, thumb) {
   return false;
 }
 
-/** The rounding of the corners of the picture: the first rounded element from the image outwards. */
+/** Returns the corner radius of the thumbnail: the first nonzero radius from the image outwards (up to 5 elements). */
 function thumbRadius(thumb, card) {
   for (let el = thumb, i = 0; el && el !== card.parentElement && i < 5; el = el.parentElement, i++) {
     const r = px(getComputedStyle(el).borderTopLeftRadius);
@@ -203,11 +213,11 @@ function thumbRadius(thumb, card) {
   return 0;
 }
 
-/** The style of the title (the element that holds its text), and of the first line of text that comes after it (the channel, or the views). */
+/** Reads the text styles of the title element and of the first line of text after it (the channel, or the views). */
 function textStyles(card, title, thumbRect) {
   const want = norm(title).slice(0, 12);
   if (want.length < 3) return {};
-  const onThumb = (el) => { const b = el.getBoundingClientRect(); return b.left >= thumbRect.left - 1 && b.right <= thumbRect.right + 1 && b.top >= thumbRect.top - 1 && b.bottom <= thumbRect.bottom + 1; };   // the length of the video and the like are written on it
+  const onThumb = (el) => { const b = el.getBoundingClientRect(); return b.left >= thumbRect.left - 1 && b.right <= thumbRect.right + 1 && b.top >= thumbRect.top - 1 && b.bottom <= thumbRect.bottom + 1; };   // the video length and similar labels are drawn on the thumbnail
   const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
   let titleEl = null;
   let subEl = null;
@@ -219,7 +229,7 @@ function textStyles(card, title, thumbRect) {
     if (!titleEl) { if (s.startsWith(want) || (s.length >= 3 && want.startsWith(s.slice(0, 12)))) titleEl = el; continue; }
     if (el !== titleEl && !titleEl.contains(el)) { subEl = el; break; }
   }
-  // how many lines of text stand under the title (the channel and the views: two; on a channel's own page the card has the views only)
+  // Count the text lines under the title: channel and views make two; on a channel's own page only the views.
   const tops = new Set();
   if (titleEl) {
     const w2 = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
@@ -234,7 +244,7 @@ function textStyles(card, title, thumbRect) {
   const out = { lines: tops.size };
   if (titleEl) {
     const cs = getComputedStyle(titleEl);
-    out.titleLeft = titleEl.getBoundingClientRect().left - card.getBoundingClientRect().left;   // where the text starts: 48 px in from the card when a round picture stands before it
+    out.titleLeft = titleEl.getBoundingClientRect().left - card.getBoundingClientRect().left;   // where the text starts: about 48 px from the card edge when a round avatar precedes it
     out.tfs = px(cs.fontSize); out.tfw = px(cs.fontWeight) || 500; out.tcolor = cs.color;
     out.tlh = px(cs.lineHeight) || Math.round(out.tfs * 1.375);
     for (let el = titleEl, i = 0; el && i < 4; el = el.parentElement, i++) {
@@ -249,19 +259,23 @@ function textStyles(card, title, thumbRect) {
   return out;
 }
 
-/** A plain video has its length written on the picture ("4:04"); a mix, a playlist or a live stream has another label there. (Digits and a colon: no language is needed. The
- *  text is there before it is drawn: YouTube lays out the labels of a picture only when the card comes near the screen.) */
+/**
+ * Returns true if the card shows a video length such as "4:04". A mix, a playlist or a live stream has another label.
+ * Digits and a colon need no language. The text is in the DOM before it is drawn, because YouTube lays out the
+ * labels of a picture only when the card comes near the screen.
+ */
 function hasLength(card) {
   const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) if (/^\d{1,2}(:\d{2}){1,2}$/.test(norm(n.nodeValue))) return true;
   return false;
 }
 
-/** A card is drawn when it has its title; before that the only text that can be found on it is the length of the video ("4:04"). */
+/** True once the card has a real title; before that its only text is the video length ("4:04"). */
 const titleReady = (meta) => !!meta && meta.title.length >= 3 && !/^\d{1,2}(:\d{2}){1,2}$/.test(meta.title);
 
 /**
- * How the item has to look to stand among these cards: which of the three shapes, how wide, how large its text is. Read from a real card of the list.
+ * Reads a real card of the list and returns how the item must look to fit among the cards: one of three layouts,
+ * the width and the text sizes. Returns null while the card is not drawn.
  * @returns {null | {layout: 'column'|'row'|'compact', avatar: boolean, width: number, margin: string, thumbW: number, radius: number, tfs: number, tlh: number, tfw: number, sfs: number, slh: number, clamp: number, tcolor?: string, scolor?: string}}
  */
 export function measureCard(card, meta) {
@@ -271,11 +285,12 @@ export function measureCard(card, meta) {
   if (!thumb) return null;
   if (!titleReady(meta)) return null;
   const t = thumb.getBoundingClientRect();
-  const side = t.width < r.width * 0.8;                       // the picture stands beside the text, not above it
+  const side = t.width < r.width * 0.8;                       // the thumbnail is beside the text, not above it
   const styles = textStyles(card, meta.title, t);
-  // Beside the text: a row (search results, with a channel line and a description) or, next to a video, the compact card of a recommendation. Above the text:
-  // a column, with the round picture of the channel in front of the text or without it. (Whether the picture is there is read from where the title starts:
-  // the picture itself is only loaded when the card is near the screen, but its room is always kept.)
+  // Thumbnail beside the text: "row" (search results, with a channel line and a description) or, next to a video,
+  // "compact" (a recommendation). Thumbnail above the text: "column", with or without the round channel picture.
+  // The avatar is detected from where the title starts: the image loads only near the screen, but its space is
+  // reserved.
   const layout = side ? (cardSurface(card) === 'related' ? 'compact' : 'row') : 'column';
   const avatar = layout === 'column' ? (styles.titleLeft != null ? styles.titleLeft >= 24 : hasAvatar(card, thumb)) : layout === 'row';
   const fb = FALLBACK[layout];
@@ -286,20 +301,22 @@ export function measureCard(card, meta) {
   return m;
 }
 
-/** The comment's neighbour: only its margin and its width matter. */
+/** Reads the neighbor comment thread. Only its margin and width are used. */
 function measureThread(thread) {
   const r = thread.getBoundingClientRect();
   if (!r.width || !r.height) return null;
   return { layout: 'comment', avatar: true, width: r.width, margin: getComputedStyle(thread).margin };
 }
 
-// ------------------------------------------------------------------------------------------------------------------------------ choosing the neighbours
+// ------------------------------------------------------------------------------------------------------------------------------ choosing the neighbors
 const hiddenByFilter = (el) => el.dataset.vianneyState === 'hide' || el.dataset.vianneyState === 'blank';
 
 /**
- * The cards among which the video may stand: the visible cards of the main list of the page that the filter has not hidden. Never what is in the player
- * (its end screen), a playlist or a mix, a live stream, or a card that only links to a Short; on a video page only the recommendations. The main list is the group of cards that
- * share a parent and are the most; one row of cards (a shelf that you scroll sideways) is no list.
+ * Returns the cards among which the video may be placed: the visible cards of the page's main list that the
+ * filter has not hidden.
+ * Excluded: cards in the player (end screen), playlists, mixes, live streams and cards that only link to a Short.
+ * On a video page only the recommendations count. The main list is the largest group of cards that share a parent;
+ * a single row of cards (a shelf scrolled sideways) is not a list.
  * @param {{id: string, el: Element, anchors: Element[]}[]} cards the result of findCards()
  */
 export function listCandidates(cards) {
@@ -320,15 +337,15 @@ export function listCandidates(cards) {
     const rows = new Set(list.map((c) => Math.round(c.el.getBoundingClientRect().top / 4)));
     if (rows.size >= 2 && list.length > best.length) best = list;
   }
-  // Of those, the cards of the kind that most of them are: the card of a channel or an advertisement that stands in the same list is no video row, and the
-  // video must not end up first among the real rows only because that card counts as the first one.
+  // Keep only the most common card tag. A channel card or an advertisement in the same list is not a video row, and the
+  // item must not become the first real row only because such a card counts as the first one.
   const kinds = new Map();
   for (const c of best) kinds.set(c.el.tagName, (kinds.get(c.el.tagName) || 0) + 1);
   const top = [...kinds.entries()].sort((a, b) => b[1] - a[1])[0];
   return top ? best.filter((c) => c.el.tagName === top[0]) : [];
 }
 
-/** The loaded top-level comments, in order. */
+/** Returns the loaded top-level comment threads in page order that are visible and not hidden by the filter. */
 function commentThreads() {
   return [...document.querySelectorAll('ytd-comments ytd-comment-thread-renderer')]
     .filter((el) => el.isConnected && visible(el) && !hiddenByFilter(el));
@@ -379,16 +396,16 @@ export class BreakUI {
     this.onDismiss = onDismiss;
     this.rand = rand;
     this.now = now;
-    this.host = null;         // the element that is (or was, if YouTube removed it) in the page
-    this.nodes = null;        // the parts of it that change
+    this.host = null;         // the element in the page (detached if YouTube removed it)
+    this.nodes = null;        // the parts of the item that change
     this.layout = '';
-    this.sig = '';            // what the last measuring said (nothing is written when it did not change)
-    this.pick = null;         // {kind, title, caption, startedAt, anchor, card, index}: made once per appearance
+    this.sig = '';            // signature of the last measurement; styles are written only when it changes
+    this.pick = null;         // {kind, title, caption, startedAt, anchor, card, index}, created once per appearance
     this.loc = '';            // the place on the site that the pick belongs to
     this.cfg = {};
     this.seconds = 0;
-    this.mutedUntil = 0;      // after a click: no new item until the answer of the service worker has taken the reminder away
-    this.debug = null;        // {kind, index, title, caption}: set only through the debug interface of main.js, which works only while settings.debug is true
+    this.mutedUntil = 0;      // after a click: no new item until the service worker has answered
+    this.debug = null;        // {kind, index, title, caption}: set only through the debug interface of main.js (settings.debug)
     this.menuOpen = false;
     this.raf = 0;
     this.onOutside = (ev) => { if (this.host && !ev.composedPath().includes(this.host)) this.closeMenu(); };
@@ -400,7 +417,7 @@ export class BreakUI {
   allows(kind) { return kind === 'comment' ? !!this.cfg.showComment : !!this.cfg.showCard; }
 
   /**
-   * One tick of the loop (every 1.5 s while a reminder is due).
+   * One tick of the main.js loop (every 1.5 s while a reminder is due).
    * @param {{due: boolean, seconds: number, cfg: object, findCards: () => {id: string, el: Element, anchors: Element[]}[]}} s findCards is called only when the item has to be placed
    */
   update({ due, seconds, cfg, findCards }) {
@@ -410,24 +427,24 @@ export class BreakUI {
     if (this.now() < this.mutedUntil) return;
     const loc = locationKey(location.pathname, location.search);
     if (loc !== this.loc) { this.reset(); this.loc = loc; }                       // a new place on the site: a new choice
-    if (this.pick && !this.allows(this.pick.kind)) this.reset();                  // its switch was turned off
+    if (this.pick && !this.allows(this.pick.kind)) this.reset();                  // its switch is off
     if (this.pick && this.host) {
       if (this.host.isConnected) { this.sync(); return; }
-      const at = this.pick.anchor;                                               // YouTube took it away: put it back where it was
+      const at = this.pick.anchor;                                               // YouTube removed it: restore it at its old position
       if (at && at.isConnected && at.parentNode) { at.parentNode.insertBefore(this.host, at); this.sync(); return; }
-      this.reset();                                                               // ... and if that place is gone too, choose again
+      this.reset();                                                               // the anchor is gone too: choose again
     }
     this.place(findCards);
   }
 
-  /** Choose kind, place and words, and put the item into the page. Does nothing while the page has too few items to hide among. */
+  /** Chooses kind, place and words and inserts the item. Returns without inserting while the page has too few items. */
   place(findCards) {
     const watch = location.pathname === '/watch';
     const cards = this.cfg.showCard ? listCandidates(findCards()) : [];
     const threads = watch && this.cfg.showComment ? commentThreads() : [];
     const can = { video: cards.length >= MIN_ITEMS, comment: threads.length >= MIN_ITEMS };
     let kind = pickKind(this.rand, can);
-    if (this.debug && this.debug.kind) kind = can[this.debug.kind] && this.allows(this.debug.kind) ? this.debug.kind : null;   // the end-to-end test decides
+    if (this.debug && this.debug.kind) kind = can[this.debug.kind] && this.allows(this.debug.kind) ? this.debug.kind : null;   // forced by the end-to-end test
     if (!kind) return;
     const list = kind === 'video' ? cards : threads;
     let index = pickIndex(list.length, this.rand, kind === 'video' ? MAX_CARD_INDEX : MAX_COMMENT_INDEX);
@@ -436,8 +453,8 @@ export class BreakUI {
     const anchor = kind === 'video' ? target.el : target;
     const card = kind === 'video' ? target : null;
     const m = this.measure(kind, anchor, card);
-    if (!m) return;                                                               // not drawn far enough to be measured: try again at the next tick
-    const d = this.debug || {};                                                      // (the test may also decide on the words, so that a picture is the same every time)
+    if (!m) return;                                                               // neighbor not drawn yet: try again at the next tick
+    const d = this.debug || {};                                                      // the test may also fix the words, so that the picture is reproducible
     const title = kind === 'video' ? pickTitle(Number.isInteger(d.title) ? () => (d.title % TITLES.length + 0.5) / TITLES.length : this.rand, this.seconds) : '';
     const caption = pickCaption(Number.isInteger(d.caption) ? () => (d.caption % CAPTIONS.length + 0.5) / CAPTIONS.length : this.rand);
     this.pick = { kind, title, caption, startedAt: this.now(), anchor, card, index };
@@ -450,7 +467,7 @@ export class BreakUI {
     try { return kind === 'video' ? measureCard(anchor, extractMeta(card)) : measureThread(anchor); } catch (e) { return null; }
   }
 
-  /** Make the element (and its shadow tree) for the shape that the neighbours have. */
+  /** Creates the host element and its shadow tree for the layout of the neighbor cards. */
   build(m) {
     const old = this.host;
     const host = document.createElement('div');
@@ -461,9 +478,11 @@ export class BreakUI {
     style.textContent = CSS;
     const vc = el('div', 'vc');
     vc.dataset.layout = m.layout;
-    vc.dir = document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr';       // the card is laid out as the page is (YouTube mirrors itself in Arabic and Hebrew); each text takes its own direction from its words (CSS: unicode-bidi)
+    // Follows the page direction (YouTube mirrors itself in Arabic and Hebrew).
+    // Each text sets its own direction via unicode-bidi.
+    vc.dir = document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr';
     if (location.hostname === 'm.youtube.com') vc.dataset.site = 'mobile';
-    vc.innerHTML = markup(m.layout, m.avatar, m.channelLine);          // fixed markup: every text below is put in with textContent
+    vc.innerHTML = markup(m.layout, m.avatar, m.channelLine);          // fixed markup; every text below is set with textContent
     root.append(style, vc);
     for (const img of root.querySelectorAll('img')) img.src = PORTRAIT;
     const q = (s) => root.querySelector(s);
@@ -473,7 +492,8 @@ export class BreakUI {
     if (this.nodes.handle) this.nodes.handle.textContent = HANDLE;
     if (this.nodes.cap) {
       this.nodes.cap.textContent = this.pick.caption;
-      // A caption is drawn as large as the picture allows: 17% of its width, less for a long word, so that it ends before the portrait (a letter of this typeface is about half as wide as it is high).
+      // The caption font is 17% of the picture width, smaller for a long word so that the text ends before the portrait
+      // (a letter of this typeface is about half as wide as it is high).
       const longest = Math.max(...this.pick.caption.split(' ').map((w) => w.length));
       this.nodes.cap.style.setProperty('--capfs', `${Math.min(17, 112 / longest).toFixed(2)}cqw`);
     }
@@ -487,7 +507,7 @@ export class BreakUI {
     this.apply(m);
   }
 
-  /** Put the numbers that were read from the neighbour on the item. Only what changed is written. */
+  /** Applies the sizes read from the neighbor to the item. Writes only when they changed. */
   apply(m) {
     const sig = JSON.stringify(m);
     if (sig === this.sig) return;
@@ -495,7 +515,7 @@ export class BreakUI {
     const h = this.host;
     h.style.margin = m.margin;
     const parent = (this.pick.anchor || {}).parentElement;
-    let free = true;                       // the item fills its row by itself, unless the list is a grid whose cards have a width of their own
+    let free = true;                       // true: the item fills its row; false: a grid whose cards have their own width
     if (parent) { const cs = getComputedStyle(parent); free = Math.abs(m.width - (parent.getBoundingClientRect().width - px(cs.paddingLeft) - px(cs.paddingRight))) <= 3; }
     h.style.width = free ? '' : `${m.width}px`;
     h.style.flex = free ? '' : 'none';
@@ -509,7 +529,7 @@ export class BreakUI {
     }
   }
 
-  /** The times (and the sizes of the neighbour, which the width of the window may have changed) are brought up to date, in place. */
+  /** Updates the times and the sizes read from the neighbor (the window width may change them) in place. */
   sync() {
     if (!this.host || !this.pick) return;
     const p = this.pick;
@@ -534,17 +554,18 @@ export class BreakUI {
     if (!m) return;
     const drawnAvatar = !!this.nodes.vc.querySelector('.details > .avatar');
     const drawnChannel = !!this.nodes.vc.querySelector('.details .channel, .meta .channel');
-    if (m.layout !== this.layout || (m.layout === 'column' && m.avatar !== drawnAvatar) || (m.layout !== 'comment' && m.layout !== 'row' && m.channelLine !== drawnChannel)) { this.build(m); this.sync(); return; }   // the window changed so much that the neighbours have another shape
+    // Rebuild when the window changed so much that the neighbors have another shape.
+    if (m.layout !== this.layout || (m.layout === 'column' && m.avatar !== drawnAvatar) || (m.layout !== 'comment' && m.layout !== 'row' && m.channelLine !== drawnChannel)) { this.build(m); this.sync(); return; }
     this.apply(m);
   }
 
-  // ---------------------------------------------------------------------------------------------------------------- what the user does
+  // ---------------------------------------------------------------------------------------------------------------- user actions
   onClick(ev) {
     const t = ev.target.closest && ev.target.closest('[data-act]');
     if (!t) return;
     const act = t.dataset.act;
     if (act === 'menu') { this.menuOpen ? this.closeMenu() : this.openMenu(); return; }
-    if (act === 'like' || act === 'dislike') {                                    // decorative: the icon gets its colour back and forth, nothing else happens
+    if (act === 'like' || act === 'dislike') {                                    // decorative: only toggles the button color
       const on = t.getAttribute('aria-pressed') === 'true';
       for (const b of this.nodes.vc.querySelectorAll('.ic')) b.setAttribute('aria-pressed', 'false');
       t.setAttribute('aria-pressed', on ? 'false' : 'true');
@@ -559,10 +580,13 @@ export class BreakUI {
     if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.getAttribute && ev.target.getAttribute('role') === 'button') { ev.preventDefault(); this.act('later'); }
   }
 
-  /** "Remind me later" (also what a click on the thumbnail or the title means) or "Dismiss". The item goes at once; the service worker moves the next reminder. */
+  /**
+   * Handles "Remind me later" (also a click on the thumbnail or the title) or "Dismiss".
+   * Removes the item at once; the service worker schedules the next reminder.
+   */
   act(kind) {
     this.closeMenu();
-    this.mutedUntil = this.now() + 4000;       // CHOICE: long enough for the answer of the service worker, so that no new item shows up before it
+    this.mutedUntil = this.now() + 4000;       // chosen, not measured: long enough for the service worker to answer before a new item can appear
     this.remove();
     (kind === 'dismiss' ? this.onDismiss : this.onSnooze)();
   }
@@ -572,14 +596,16 @@ export class BreakUI {
     menu.hidden = false;
     more.setAttribute('aria-expanded', 'true');
     this.menuOpen = true;
-    this.host.style.zIndex = '2202';          // YouTube's own parts of a card go up to z-index 300, its own menus have 2202 (measured): while the menu is open it must be above the cards that follow
+    // YouTube card parts go up to z-index 300 and its menus use 2202 (measured).
+    // The open menu must be above the following cards.
+    this.host.style.zIndex = '2202';
     const b = more.getBoundingClientRect();
     const v = vc.getBoundingClientRect();
     const w = menu.offsetWidth;
     const h = menu.offsetHeight;
-    let left = b.left;                                                    // the popup opens 8 px under the button, at its left edge (measured) ...
+    let left = b.left;                                                    // opens 8 px under the button, at its left edge (measured)
     let top = b.bottom + 8;
-    if (left + w > window.innerWidth - 8) left = Math.max(8, b.right - w);  // ... and moves where there is room
+    if (left + w > window.innerWidth - 8) left = Math.max(8, b.right - w);  // moves to fit when there is no room
     if (top + h > window.innerHeight - 8 && b.top - 8 - h > 8) top = b.top - 8 - h;
     menu.style.left = `${left - v.left}px`;
     menu.style.top = `${top - v.top}px`;
@@ -598,8 +624,8 @@ export class BreakUI {
     if (this.host) this.host.style.zIndex = '';
   }
 
-  // ---------------------------------------------------------------------------------------------------------------- taking it away
-  /** The item goes and the choice is forgotten (the next one is a new appearance). */
+  // ---------------------------------------------------------------------------------------------------------------- removal
+  /** Removes the item and forgets the choice; the next item is a new appearance. */
   reset() {
     this.closeMenu();
     if (this.host) this.host.remove();
@@ -610,17 +636,17 @@ export class BreakUI {
     this.sig = '';
   }
 
-  /** No reminder is due (or its switches are off): nothing is shown and nothing is remembered. */
+  /** Called when no reminder is due or its switches are off: removes the item and forgets the place. */
   remove() {
     this.reset();
     this.loc = '';
   }
 
-  /** For the end-to-end test only (main.js lets it through only while settings.debug is true). */
+  /** Test hook for the end-to-end test; main.js passes it through only while settings.debug is true. */
   setDebug(d) {
     const num = (v) => (Number.isInteger(v) ? v : null);
     const next = d && (d.kind || num(d.index) != null || num(d.title) != null || num(d.caption) != null) ? { kind: d.kind || null, index: num(d.index), title: num(d.title), caption: num(d.caption) } : null;
-    if (!next && !this.debug) return;      // nothing was forced and nothing is: the item stays where it is
+    if (!next && !this.debug) return;      // no change requested and none active: keep the item
     this.debug = next;
     this.reset();
   }

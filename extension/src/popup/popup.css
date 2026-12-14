@@ -1,5 +1,5 @@
-/* The toolbar popup: a small settings panel in the manner of iOS (grouped lists, big switches, a segmented control), for quick changes and a
-   look at the activity without opening the full settings page. Same type and colours as that page (../options/options.css). */
+/* Toolbar popup: a compact settings panel in the style of iOS (grouped lists, large switches, a segmented control) for
+   quick changes and a look at the recent activity. Uses the same type and colors as the settings page (../options/options.css). */
 @font-face { font-family: "Calmet UI"; src: url("../options/fonts/CalmetUI-Regular.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: "Calmet UI"; src: url("../options/fonts/CalmetUI-Italic.ttf") format("truetype"); font-weight: 400; font-style: italic; font-display: swap; }
 @font-face { font-family: "Calmet UI"; src: local("Helvetica Neue"), local("HelveticaNeue"), local("Arial"), local("Segoe UI"), local("Liberation Sans"), local("DejaVu Sans"); font-weight: 400; font-style: normal; unicode-range: U+002A; }
@@ -40,7 +40,7 @@ main { padding: 0 16px 6px; }
 .off .group, .off .group-title { opacity: .5; pointer-events: none; }
 .callout { margin: 10px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--accent); color: var(--accent-ink); }
 
-/* a switch the size of the one in iOS */
+/* iOS-style switch */
 .switch { position: relative; display: inline-block; width: 51px; height: 31px; flex: none; }
 .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; width: 100%; height: 100%; }
 .switch .knob { position: absolute; inset: 0; border-radius: 16px; background: var(--switch-off); transition: background .18s; }
@@ -50,7 +50,7 @@ main { padding: 0 16px 6px; }
 .switch input:checked + .knob:dir(rtl)::after { transform: translateX(-20px); }
 .switch input:focus-visible + .knob { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* a stepper: minus and plus in one pill */
+/* stepper: minus and plus buttons in one pill */
 .stepper { display: inline-flex; border-radius: 8px; background: var(--seg); overflow: hidden; }
 .stepper button { all: unset; width: 42px; height: 30px; display: grid; place-items: center; cursor: pointer; font-size: 20px; line-height: 1; }
 .stepper button + button { border-inline-start: 1px solid var(--line); }

@@ -1,10 +1,13 @@
 {%- comment -%}
-  Which language of the site this visitor gets. Included in the head of every page, after the <link rel="alternate" hreflang> elements (it reads its targets from them).
-  - ?lang=de (a link from another site, for instance dubia.cc) chooses German and is remembered;
-  - else a choice made before (localStorage "vianney-lang", set when a language is picked in the list of languages, English too) stands;
-  - else the English pages (the root) send a visitor whose browser asks for another language of the site to that language (the same rules as the extension: a bare "pt" is Brazil,
-    "pt-PT" Portugal, "fil" Tagalog, every "zh" Simplified; Norwegian is not translated, the next language of the browser is looked at).
-  A page in another language never sends anyone away unless ?lang= asks for a different one. tests/site-i18n.test.js runs this script against a fake page.
+  Chooses the site language for a visitor. Included in the head of every page, after the <link rel="alternate" hreflang>
+  elements, which it reads its redirect targets from.
+  - ?lang=de (for example from a link on another site) selects German and is remembered.
+  - Otherwise a saved choice applies (localStorage "vianney-lang", set when a language is picked in the language list).
+  - Otherwise an English page redirects a visitor whose browser prefers another site language to that language.
+    Matching follows the extension: "pt" is Brazil, "pt-PT" is Portugal, "fil" is Tagalog, every "zh" is Simplified.
+    Norwegian is not translated, so the next browser language is tried.
+  - A page in another language redirects only when ?lang= names a different language.
+  tests/site-i18n.test.js runs this script against a fake page.
 {%- endcomment -%}
 <script>
 (function (d) {

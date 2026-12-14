@@ -1,19 +1,22 @@
-// Writes assets/options-view.css: the CSS of the settings page of the extension (extension/src/options/options.css) for the parts of it that the Features
-// page of the website shows as HTML (_data/options/en.json, made by tools/make-feature-options.py). Every rule is put under .xopt, so that it cannot touch the rest of
-// the site, and only what those blocks use is kept: the classes and the elements they contain. The look is the look of the settings page because the rules are
-// its own rules; nothing is written by hand here except what a static copy needs (no clicks, no hover, no space around the first and the last element).
-// tests/site.test.js checks that the file is what this writes, and that every class the blocks use has a rule or is named in NO_STYLE.
+// Writes assets/options-view.css: the CSS of the extension's settings page (extension/src/options/options.css), restricted to
+// the parts that the website's Features page shows as HTML (_data/options/en.json, made by tools/make-feature-options.py).
+// - Every rule is placed under .xopt, so it cannot affect the rest of the site.
+// - Only rules for the classes and elements the blocks contain are kept.
+// - The look is the settings page's because the rules are its own. The only hand-written CSS is what a static copy needs
+//   (no clicks, no hover, no space around the first and last element).
+// tests/site.test.js checks that the file is what this script writes and that every class the blocks use has a rule
+// or is listed in NO_STYLE.
 // Run: node tools/make-options-css.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
 const SCOPE = '.xopt';
-// classes of the settings page that carry state or meaning for the script only and have no rule of their own
+// Classes of the settings page that carry state for its script only and have no rule of their own.
 export const NO_STYLE = new Set(['eg', 'on', 'off']);
-// states of a live control: a copy that nobody can touch has none of them
+// Interactive states of a control; the static copy has none of them.
 const LIVE = /:(hover|focus|focus-visible|focus-within|active)\b/;
 
-/** The class names and the element names that a piece of HTML uses. */
+/** Class names and element names used by a piece of HTML. */
 export function usage(html) {
   const classes = new Set();
   const tags = new Set();
@@ -49,8 +52,8 @@ function blocks(css) {
       i++;
     }
     const prelude = css.slice(start, i).trim();
-    if (css[i] === ';') { i++; continue; }              // an at-rule without a block: none are used here
-    i++;                                                // {
+    if (css[i] === ';') { i++; continue; }              // an at-rule without a block (options.css has none): skipped
+    i++;                                                // skip the opening brace
     const from = i;
     let d = 1;
     while (i < n && d > 0) {
@@ -91,7 +94,7 @@ function parts(selector) {
 
 const KEEP_FROM_BODY = /^\s*(color|font|font-synthesis|font-variant-ligatures|text-rendering|-webkit-font-smoothing)\s*:/;
 
-/** One selector of the settings page, as a selector of the copy (null: not for the copy). */
+/** Scopes one selector of the settings page for the copy. Returns null when the selector does not apply to the copy. */
 function scopeSelector(sel, used) {
   if (sel === ':root') return SCOPE;
   if (sel === 'html' || sel === 'body' || sel === 'html, body') return null;
@@ -114,15 +117,15 @@ export function scopedCss(css, html) {
   const used = usage(html);
   const out = [];
   for (const { prelude, body } of blocks(css)) {
-    if (prelude.startsWith('@font-face')) continue;                                   // the site has the face
+    if (prelude.startsWith('@font-face')) continue;                                   // the site declares the font itself
     if (prelude.startsWith('@media')) {
-      if (!/prefers-color-scheme:\s*dark/.test(prelude)) continue;                     // the layout of the page itself is not the copy's
+      if (!/prefers-color-scheme:\s*dark/.test(prelude)) continue;                     // other media queries are layout of the settings page
       const inner = blocks(body).map((b) => { const s = convert(b.prelude, used); return s ? `  ${s} {\n    ${b.body}\n  }` : null; }).filter(Boolean);
       if (inner.length) out.push(`@media (prefers-color-scheme: dark) {\n${inner.join('\n')}\n}`);
       continue;
     }
     if (prelude.startsWith('@')) continue;
-    if (prelude === 'body') {                                                          // the text of the page: the copy has it for itself
+    if (prelude === 'body') {                                                          // body rules: keep the text properties, apply them to .xopt
       const decls = body.split(/;\s*/).filter((d) => KEEP_FROM_BODY.test(d)).map((d) => `${d.trim()};`);
       out.push(`${SCOPE} { ${decls.join(' ')} }`);
       continue;
@@ -134,7 +137,7 @@ export function scopedCss(css, html) {
   return out.join('\n');
 }
 
-// what only a static copy needs
+// CSS that only a static copy needs
 const STATIC = `
 /* a copy that nobody can touch */
 .xopt input, .xopt select, .xopt textarea, .xopt button, .xopt .rule-row { pointer-events: none; cursor: default; }
@@ -145,8 +148,10 @@ const STATIC = `
 .xopt > .group-title:first-child, .xopt > .rule-group:first-child > .group-title:first-child { margin-top: 0; }
 `;
 
-/** The height of a group heading as the settings page sets it, without its top margin: its line (font size times the line height of the page) and the space under it, which is
- *  the larger of its bottom margin and the top margin of the box that follows (adjacent margins collapse). */
+/**
+ * Height of a group heading without its top margin: its line (font size times the page's line height) plus the space below,
+ * which is the larger of its bottom margin and the top margin of the box that follows (adjacent margins collapse).
+ */
 export function titleBlock(css) {
   const all = blocks(css);
   const title = all.find((b) => b.prelude === '.group-title');

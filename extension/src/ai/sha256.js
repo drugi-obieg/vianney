@@ -1,9 +1,9 @@
-// SHA-256 that can be fed piece by piece, in plain JavaScript.
-//
-// Why: the model files are checked against pinned SHA-256 values while they are written to disk. WebCrypto's `digest` takes the whole input at
-// once ("this API does not support streaming input"), which would mean reading a 335 MB file into memory again after the download.
-// The constants are derived from the first 64 primes with exact integer arithmetic (the fractional parts of their cube roots and of the square
-// roots of the first 8), so there is no table to mistype; tests/kev-sha256.test.js compares the result with Node's own implementation.
+// Streaming SHA-256 in plain JavaScript.
+// WebCrypto's `digest` needs the whole input at once, which would mean reading a 335 MB model file back into memory.
+// This hasher is fed piece by piece while the file is written, so the download is verified without a second read.
+// The round constants are computed from the first 64 primes with exact integer arithmetic (fractional parts of the cube
+// roots, and of the square roots of the first 8 primes), so there is no table to mistype.
+// tests/kev-sha256.test.js compares the result with Node's implementation.
 
 function primes(n) {
   const out = [];
@@ -11,7 +11,7 @@ function primes(n) {
   return out;
 }
 
-/** floor of the k-th root of x (BigInt), by Newton's method */
+/** Returns floor of the k-th root of x (BigInt), computed with Newton's method. */
 function iroot(x, k) {
   if (x < 2n) return x;
   const K = BigInt(k);
@@ -32,8 +32,8 @@ export class Sha256 {
   constructor() {
     this.h = new Uint32Array(H0);
     this.block = new Uint8Array(64);
-    this.filled = 0;     // bytes waiting in `block`
-    this.length = 0;     // bytes fed so far
+    this.filled = 0;     // bytes buffered in `block`
+    this.length = 0;     // bytes fed in total
     this.w = new Uint32Array(64);
     this.done = false;
   }
@@ -81,7 +81,7 @@ export class Sha256 {
     h[4] = (h[4] + e) | 0; h[5] = (h[5] + f) | 0; h[6] = (h[6] + g) | 0; h[7] = (h[7] + hh) | 0;
   }
 
-  /** The digest as 64 lowercase hex characters. The hasher cannot be used afterwards. */
+  /** Returns the digest as 64 lowercase hex characters. The hasher accepts no more data afterwards. */
   hex() {
     if (!this.done) {
       const bits = this.length * 8;
@@ -99,7 +99,7 @@ export class Sha256 {
   }
 }
 
-/** SHA-256 of one piece of data, as hex. */
+/** Returns the SHA-256 of one piece of data as hex. */
 export function sha256Hex(data) {
   return new Sha256().update(data).hex();
 }

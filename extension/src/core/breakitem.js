@@ -1,25 +1,25 @@
-// The pure parts of the break reminder when it is drawn as a video or as a comment: where it goes, and how its small texts are written.
-// (The drawing itself is content/breakcard.js; everything here can be tested without a browser.)
-//
-// The numbers marked CHOICE are the writer's (the owner fixed the principle: "random places, not directly obvious", never first, one at a time).
+// Pure helpers for the break reminder drawn as a video card or as a comment: placement and the small texts.
+// The drawing itself is content/breakcard.js; the functions here are testable without a browser.
+// The placement limits and the wording are chosen, not measured.
+// Placement is random, never first, and one reminder at a time.
 
 import { formatDuration, minutesAgo, hoursAgo, t } from '../shared/i18n.js';
 
-/** Fewer than this many items on the page and the reminder waits (CHOICE: it needs real neighbours on both sides to pass as one of them). */
+/** Minimum number of items on the page before the reminder is placed (chosen, not measured). Needs neighbors on both sides. */
 export const MIN_ITEMS = 3;
-/** The video goes at index 1..7 of the cards of the list (the owner's number). Index 0, the first card, is never used. */
+/** Highest index among the list cards at which the video card is placed. Index 0, the first card, is never used. */
 export const MAX_CARD_INDEX = 7;
-/** The comment goes at index 1..10 of the loaded threads (CHOICE: the owner said "1.." without an end; a place far down is seen by hardly anyone). */
+/** Highest index among the loaded comment threads at which the comment is placed (chosen: few users see a far place). */
 export const MAX_COMMENT_INDEX = 10;
 
 const clamp = (r) => (r >= 0 && r < 1 ? r : 0);
 
 /**
- * The index (0-based) before which the item is put, among `n` items that are on the page. Never 0 (never first); null when too few items are
- * there (fewer than MIN_ITEMS: wait until the page has loaded more).
- * @param {number} n how many items there are
- * @param {() => number} rand a function that gives a number in [0, 1)
- * @param {number} [max] the highest index that may be used
+ * Index (0-based) before which the item is inserted among `n` items on the page. Never 0.
+ * Returns null when `n` is below MIN_ITEMS, so the caller waits until the page has loaded more.
+ * @param {number} n number of items on the page
+ * @param {() => number} rand returns a number in [0, 1)
+ * @param {number} [max] highest index that may be used
  */
 export function pickIndex(n, rand, max = MAX_CARD_INDEX) {
   if (!(n >= MIN_ITEMS)) return null;
@@ -28,8 +28,10 @@ export function pickIndex(n, rand, max = MAX_CARD_INDEX) {
 }
 
 /**
- * What a video page gets: the video in the list of recommendations, or the comment. When both are possible it is a coin toss; when only one is
- * possible (comments only load when the user scrolls down to them), that one. null when neither is possible.
+ * Chooses the form of the reminder on a video page: 'video' (in the recommendations) or 'comment'.
+ * - A coin toss when both are possible, otherwise the only possible one
+ *   (comments load only after the user scrolls down to them).
+ * - Returns null when neither is possible.
  * @param {() => number} rand
  * @param {{video: boolean, comment: boolean}} can
  */
@@ -41,8 +43,9 @@ export function pickKind(rand, can) {
 }
 
 /**
- * The place on the site that a pick belongs to. A new place is a new pick. On a video page only the video counts (YouTube puts a time into the
- * address when you jump to a chapter, and that must not move the reminder).
+ * Key of the page a pick belongs to; a new key means a new pick.
+ * On a watch page only the `v` parameter counts, because YouTube adds a time parameter when a chapter is selected
+ * and that must not move the reminder.
  */
 export function locationKey(pathname, search) {
   if (pathname === '/watch') {
@@ -52,7 +55,7 @@ export function locationKey(pathname, search) {
   return pathname + search;
 }
 
-/** The watched time as YouTube writes the length of a video: "7:00", "1:07:00" (CHOICE: whole minutes, like the sentence "1 hour 7 minutes" next to it). */
+/** Watched time in the format of a YouTube video length, e.g. "7:00" or "1:07:00". Whole minutes, like the sentence beside it. */
 export function clockText(seconds) {
   const m = Math.max(0, Math.round(seconds / 60));
   const h = Math.floor(m / 60);
@@ -60,18 +63,21 @@ export function clockText(seconds) {
   return h ? `${h}:${r}:00` : `${m % 60}:00`;
 }
 
-/** The line under the title of the video, where YouTube writes the views and the age (CHOICE of wording). */
+/** Line under the video title, where YouTube shows views and age (wording chosen). */
 export function watchingText(seconds) {
   return t('Watching for {time}', { time: formatDuration(seconds) });
 }
 
-/** The sentence of the comment, and of the description of the video in a list of search results. `message` is the user's own wording, if they set one. */
+/** Sentence used as the comment text and as the video description in search results. `message` is the user's custom text, if set. */
 export function sentenceText(seconds, message) {
   const own = message && message.trim();
   return t("You've been watching for {time}. {message}", { time: formatDuration(seconds), message: own || t('This is a good moment to take a break.') });
 }
 
-/** The age of the comment as YouTube writes it: "1 minute ago", "3 minutes ago", "1 hour ago", in the language that is set. It grows while the comment is on the page (CHOICE: a comment that stays "1 minute ago" for an hour gives itself away). */
+/**
+ * Age of the comment as YouTube writes it ("1 minute ago", "3 minutes ago", "1 hour ago"), in the language that is set.
+ * The caller grows `minutes` while the comment is on the page, because a comment stuck at "1 minute ago" looks fake.
+ */
 export function agoText(minutes) {
   const m = Math.max(1, Math.floor(minutes));
   return m < 60 ? minutesAgo(m) : hoursAgo(Math.floor(m / 60));

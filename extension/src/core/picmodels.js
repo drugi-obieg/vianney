@@ -1,24 +1,30 @@
-// The picture models: small classifiers that look at a thumbnail and say how likely it is to be indecent (or, for one of them, gory).
-// They are the only judges of pictures (Chrome's own model, Gemini Nano, was removed on 2026-12-14); the owner chooses one in the settings and watches how it does
-// (the Activity page keeps a count of what each model flagged and what was marked as a false alarm), because nobody has measured them on this project's data.
+// Picture models: small classifiers that score how likely a thumbnail is to be indecent (one of them also scores
+// gore). They are the only judges of pictures. Nobody has measured them on this project's data, so the settings page
+// lets the user pick one and the Activity page counts what each model flagged and what was marked as a false alarm.
 //
-// What is here is DATA, checked against Hugging Face on 2026-12-14 (tools/pin-pic-model.mjs prints the entries; tools/check-pic-manifest.mjs repeats the check):
-//  - repo and commit: the address of every file contains the commit, so a later change of a repository changes nothing here;
-//  - the size and the SHA-256 of every file come from the API (`?blobs=true`, `lfs.sha256` for the large ones; the small files were hashed here). The downloader
-//    checks the SHA-256 again while it writes (ai/kev-download.js), so a file that does not match is never kept;
-//  - labels, input size, mean and standard deviation are the ones in each model's own config.json / preprocessor_config.json / model card (`source` says where).
-// The weights are not code. The runtime that reads them (Transformers.js with ONNX Runtime) is vendored in extension/vendor/ (vendor/README.md), never downloaded.
-// Pure data and functions: no extension API, so the engine and the tests can import it.
-// The wordings that a person reads (`plain`, `source` and the licence note; the label of a set of files is not shown as it is: picinfo.js shows its last part) are marked with N_(): they are English here and shown through t() (core/picinfo.js does it).
+// The entries are data pinned against Hugging Face. tools/pin-pic-model.mjs prints an entry and
+// tools/check-pic-manifest.mjs repeats the check.
+// - Repo and commit: every file address contains the commit, so a later change to a repository has no effect here.
+// - Size and SHA-256 of each file come from the API (`?blobs=true`, `lfs.sha256` for large files; small files were
+//   hashed locally). ai/kev-download.js verifies the SHA-256 while it writes and discards a file that does not match.
+// - Labels, input size, mean and standard deviation come from each model's config.json, preprocessor_config.json or
+//   model card (`source` names the document).
+// The weights are not code. The runtime that reads them (Transformers.js with ONNX Runtime) is vendored in
+// extension/vendor/ (see vendor/README.md) and never downloaded.
+// The module uses no extension API, so the engine and the tests can import it.
+// Texts a person reads (`plain`, `source`, the license note) are English strings marked with N_() and shown through
+// t() in core/picinfo.js. The `label` of a file set is not shown as is: picinfo.js shows only its last part.
 
 import { N_ } from '../shared/i18n.js';
 
 const HOST = 'https://huggingface.co';
 
 /**
- * The sets of files. A model may have one set for every computer, or two: a smaller one for WebGPU with the `shader-f16` feature (half precision), and a
- * 4-bit one for WebAssembly (and for WebGPU without that feature), as for Kev-0.6B (ai/kev-manifest.js).
- *  - `needs: 'f16'`: only where WebGPU offers `shader-f16`;  - `needs: 'any'`: everywhere.
+ * The picture models and their file sets. A model has one set for every computer, or two: a smaller one for WebGPU
+ * with the `shader-f16` feature (half precision) and a 4-bit one for WebAssembly and for WebGPU without that feature
+ * (as for Kev-0.6B, see ai/kev-manifest.js).
+ * - `needs: 'f16'` - only where WebGPU offers `shader-f16`.
+ * - `needs: 'any'` - everywhere.
  */
 export const PIC_MODELS = Object.freeze([
   {
@@ -29,7 +35,7 @@ export const PIC_MODELS = Object.freeze([
     commit: '8587de998f441aac03fdd57a85d2e4cb808c7d64',
     license: 'Apache-2.0',
     baseModel: 'google/vit-base-patch16-384',
-    // what it is for, in the card's own words where there are some
+    // Description for the user, quoting the model card where possible.
     plain: N_('Counts cleavage or a lot of bare skin as indecent, and nudity, drawn or photographed. The author says it was trained to be restrictive: "if the image shows cleavage or too much skin, it will be classified as NSFW".'),
     source: N_('https://huggingface.co/AdamCodd/vit-base-nsfw-detector (model card; accuracy 0.9654 on the author\'s own evaluation set, 0.86 on generated images)'),
     labels: ['sfw', 'nsfw'],
@@ -83,7 +89,8 @@ export const PIC_MODELS = Object.freeze([
     labels: ['nsfw', 'safe'],
     output: 'logits',
     categories: { nsfw: ['nsfw'] },
-    // the graph's input is called `input` (found by running it: "Missing the following inputs: input"; the converter's notes say `pixel_values`)
+    // The graph's input is named `input`; the converter's notes say `pixel_values`, but running the model reports
+    // `input`.
     input: { name: 'input', size: 384, resize: 'squash', mean: [0.5, 0.5, 0.5], std: [0.5, 0.5, 0.5], scale: 1 / 255 },
     load: { subfolder: '', file: 'model' },
     common: [
@@ -119,26 +126,26 @@ export const PIC_MODELS = Object.freeze([
   },
 ]);
 
-/** The classifier that a new install has, and that an old or unknown value of `media.thumbnails.model` falls back to (the value 'prompt' meant Chrome's own model, which is gone). */
+/** Classifier of a new install, and the fallback for an unknown value of `media.thumbnails.model`. */
 export const DEFAULT_MODEL = 'adamcodd-vit-384';
 
-/** The categories that a rule can ask a classifier about (the `classifier:` key of a rule). */
+/** Categories a rule can ask a classifier about (the `classifier:` key of a rule). */
 export const CATEGORIES = Object.freeze(['nsfw', 'gore']);
 
-/** Hosts asked for at the click on "Download": the page, and the CDN that the page redirects to. */
+/** Host permissions requested when the user clicks "Download": the Hugging Face site and the CDN it redirects to. */
 export const PIC_HOST_PERMISSIONS = Object.freeze(['https://huggingface.co/*', 'https://*.hf.co/*']);
 
 export function picModel(id) {
   return PIC_MODELS.find((m) => m.id === id) || null;
 }
 
-/** The setting, as a model id that exists: anything else (an old value such as 'prompt', a model that was removed) is the default classifier. */
+/** Returns the `media.thumbnails.model` setting if it names an existing model, otherwise the default model id. */
 export function modelSetting(settings) {
   const id = settings && settings.media && settings.media.thumbnails && settings.media.thumbnails.model;
   return picModel(id) ? id : DEFAULT_MODEL;
 }
 
-/** Which categories does the model answer? `{nsfw: ['nsfw']}` -> ['nsfw'] */
+/** Returns true when the model (an object or an id) has scores for `category`. */
 export function offers(model, category) {
   const m = typeof model === 'string' ? picModel(model) : model;
   return !!m && Object.prototype.hasOwnProperty.call(m.categories, category);
@@ -150,7 +157,7 @@ export function setOf(model, setId) {
   return s;
 }
 
-/** The files to download for a set: the common ones first, then the weights. */
+/** Files to download for a set: the common files first, then the weights. */
 export function filesFor(model, setId) {
   return [...model.common, ...setOf(model, setId).files];
 }
@@ -160,7 +167,7 @@ export function totalBytes(model, setId) {
 }
 
 /**
- * Which set this computer should have, from what a page can ask of the graphics adapter.
+ * Chooses the file set for this computer from what a page can learn about the graphics adapter.
  * @param {{webgpu?: boolean, f16?: boolean}} gpu `webgpu`: an adapter was found; `f16`: it has the `shader-f16` feature
  * @returns {{set: string, device: 'webgpu'|'wasm'}}
  */
@@ -171,24 +178,27 @@ export function chooseSet(model, gpu) {
   return { set, device: webgpu ? 'webgpu' : 'wasm' };
 }
 
-/** "50 MB": decimal megabytes, as download sizes are quoted. */
+/** Formats a byte count in decimal megabytes, e.g. "50 MB". */
 export function megabytes(bytes) {
   return `${Math.round(bytes / 1e6)} MB`;
 }
 
-/** The address of one pinned file. `base` replaces the host and the repository path: it is for the test build only. */
+/** URL of one pinned file. `base` replaces the host and repository path; only the test build passes it. */
 export function downloadUrl(model, path, base) {
   if (base) return `${String(base).replace(/\/+$/, '')}/${model.id}/${path}`;
   return `${HOST}/${model.repo}/resolve/${model.commit}/${path}`;
 }
 
-/** Where the files live in the extension's private file system (OPFS): one folder for each model and commit. */
+/** Prefix of the folder names in the extension's private file system (OPFS): one folder per model and commit. */
 export const STORE_PREFIX = 'pic-';
 export function storeDirFor(model) {
   return `${STORE_PREFIX}${model.id}-${model.commit.slice(0, 8)}`;
 }
 
-/** The probabilities of the labels, from what the graph gave out (logits are turned into probabilities; a graph that ends in a softmax is taken as it is). */
+/**
+ * Returns the probability of each label from the graph output. Logits go through a softmax; output that is already
+ * probabilities (`output: 'probs'`) is returned as is.
+ */
 export function probabilities(model, values) {
   const v = Array.from(values, Number);
   if (v.length !== model.labels.length) throw new Error(`${model.id}: the graph gave ${v.length} values for ${model.labels.length} labels`);
@@ -199,7 +209,7 @@ export function probabilities(model, values) {
   return e.map((x) => x / sum);
 }
 
-/** The score of one category: the probabilities of its labels added up. */
+/** Score of one category: the summed probability of its labels (0..1), or null when the model lacks the category. */
 export function categoryScore(model, probs, category) {
   if (!offers(model, category)) return null;
   let p = 0;
@@ -208,8 +218,8 @@ export function categoryScore(model, probs, category) {
 }
 
 /**
- * The pixels the graph is fed with: RGBA bytes of an image that is already `size` x `size` -> Float32 in the order channel, row, column, each
- * value `(byte * scale - mean) / std`.
+ * Converts the RGBA bytes of a `size` x `size` image to the Float32 input of the graph, in channel, row, column
+ * order. Each value is `(byte * scale - mean) / std`.
  */
 export function toTensorData(rgba, input) {
   const n = input.size * input.size;

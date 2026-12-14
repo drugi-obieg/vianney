@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-// Firefox and Safari have no chrome.offscreen: the background page is an event page with a window and Workers, so kev-backend.js keeps the model's host in
-// that page (see the comment at its top). Here `chrome` has no `offscreen`, as in those browsers, and Worker is a stand-in that the test controls.
+// Firefox and Safari have no `chrome.offscreen`; kev-backend.js hosts the model in the background event page there.
+// `chrome` below has no `offscreen`, and `Worker` is a stub that the test controls.
 const sent = [];
 globalThis.chrome = {
   runtime: {
@@ -44,7 +44,7 @@ test('a download makes the host in this page, starts the worker, and the announc
   assert.deepEqual(workers[0].posted, [{ op: 'start', set: 'q4', base: null }]);
   assert.ok(local.some((m) => m.type === 'kev-progress' && m.job.phase === 'checking'), 'the page does not hear what it sends: the handler is called directly');
   assert.ok(sent.some((m) => m.type === 'kev-progress'), 'and the settings page is told by message');
-  // the worker reports progress
+  // Progress message from the worker.
   workers[0].onmessage({ data: { type: 'progress', phase: 'downloading', done: 1000, total: 4000, bytesPerSecond: 500, file: 'model.onnx', fileIndex: 0, files: 3 } });
   const last = local.filter((m) => m.type === 'kev-progress').pop();
   assert.equal(last.job.phase, 'downloading');
@@ -61,7 +61,7 @@ test('a finished download is announced as finished', async () => {
 });
 
 test('closing the page host stops a running downloader and forgets the host; pausing with no host is not an error', async () => {
-  await kev.download('q4f16', null);                 // a second run: a new worker
+  await kev.download('q4f16', null);                 // A second run starts a new worker.
   assert.equal(workers.length, 2);
   assert.equal(await kev.closeDocument(), true);
   assert.equal(workers[1].terminated, true, 'the downloader is stopped with the host');

@@ -1,10 +1,16 @@
-# Protestant and evangelical teaching and worship, pastors and televangelists. The Curé's aside in Sur la colère names the Protestants among those who leave the Catholic religion for a false one;
-# the words are a choice of the rule author (2026-11-26, widened the same day), see rules.md.
-# 0.95 = a pastor or a reverend named as such, a sermon, a service, a revival or an altar call, a call to accept Christ as one's saviour: content of that kind by itself.
-#   "pastor" and "reverend" are the rule author's decision (a Catholic priest is called Father). Spared on purpose: "parish pastor", "Catholic pastor", the Latin documents ("Pastor aeternus"), "Pastor" in Spanish dog-breed names, and the Catholic styles "Most Reverend", "Reverend Mother", "Reverend Father".
-#   Not a cue: the abbreviation "Rev." (it cannot be told from "rev up", "rev counter", "Rev. Fr." or a Bible reference once the text is lower-cased and the full stops are gone).
-# 0.75 = a denomination or doctrine word that Catholic replies, history and news also use (it waits for the on-device model, or for a lower slider).
-# 0.50 = a broader word; 0.15 = an ambiguous bare word. No names of persons (no reformers, no pastors, no preachers), no derogatory words.
+# Protestant and evangelical teaching and worship, pastors and televangelists.
+# The Cure d'Ars names the Protestants (Sur la colère) among those who leave the Catholic religion for a false one.
+# The words are chosen by the project, see rules.md.
+# 0.95 = a pastor or reverend named as such, a sermon, a service, a revival or altar call, a call to accept Christ
+#   as one's savior; flags by itself. "pastor" and "reverend" count because a Catholic priest is called Father.
+#   Spared: "parish pastor", "Catholic pastor", Latin documents ("Pastor aeternus"), "Pastor" in Spanish dog-breed
+#   names, and the Catholic styles "Most Reverend", "Reverend Mother" and "Reverend Father".
+#   The abbreviation "Rev." is not a cue: after lower-casing and dropping full stops it cannot be told from
+#   "rev up", "rev counter", "Rev. Fr." or a Bible reference.
+# 0.75 = a denomination or doctrine word that Catholic replies, history and news also use (the on-device model
+#   decides, or a lower slider flags it).
+# 0.50 = a broader word. 0.15 = an ambiguous bare word. No names of persons (no reformers, pastors or preachers),
+#   no derogatory words.
 0.95 | b64:Lyg/PCFcYig/OnBhcmlzaHxjYXRob2xpY3xtb25zaWdub3IpIClcYnBhc3RvcnM/XGIoPyEgKD86YWV0ZXJudXN8Ym9udXN8YW5nZWxpY3VzfGFuaW1hcnVtfG9mIHNvdWxzfGFsZW1hbnxiZWxnYXxhdXN0cmFsaWFub3x2YXNjb3xjYXRhbGFuKVxiKS8=
 0.95 | b64:Lyg/PCFcYig/Om1vc3R8cmlnaHR8dmVyeSkgKVxicmV2ZXJlbmRcYig/ISAoPzptb3RoZXJ8ZmF0aGVyfGZyfHNpc3Rlcnxtb25zaWdub3J8Y2Fub258ZG9tfGFiYm90fGFiYmVzc3xhcmNoYmlzaG9wfGJpc2hvcHxjYXJkaW5hbHxwcmllc3R8YnJvdGhlcnxwcmlvcnxwcmlvcmVzc3xtZ3J8bXNncilcYikv
 0.95 | b64:L1xiKD86KD88IWpvaG4gdGhlICliYXB0aXN0fHBlbnRlY29zdGFsfGx1dGhlcmFufG1ldGhvZGlzdHxwcmVzYnl0ZXJpYW58Y2FsdmluaXN0fHJlZm9ybWVkfG1lZ2FjaHVyY2h8bWVnYSBjaHVyY2h8bm9uZGVub21pbmF0aW9uYWx8bm9uIGRlbm9taW5hdGlvbmFsKSAoPzpzZXJtb258c2VybW9uc3xwcmVhY2hpbmd8d29yc2hpcHxyZXZpdmFsfHByYWlzZSlcYi8=

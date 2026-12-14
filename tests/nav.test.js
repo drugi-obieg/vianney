@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-// The pages of YouTube say that they went to another place by events: the desktop site with yt-navigate-*, the mobile site with state-navigate*.
-// A fake window records what is listened to.
+// YouTube signals page navigation with events: `yt-navigate-*` on the desktop site,
+// `state-navigate*` on the mobile site.
+// A fake window records the registered listeners.
 const listeners = new Map();
 globalThis.window = {
   addEventListener(name, fn) { (listeners.get(name) ?? listeners.set(name, []).get(name)).push(fn); },

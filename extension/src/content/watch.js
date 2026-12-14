@@ -1,5 +1,5 @@
-// Watch page: check the video's own details, show a warning when a rule says so, and filter the
-// subtitles (mute a word, skip a passage, mask words in the visible captions).
+// Watch page: checks the video's own details, shows a warning when a rule flags them, and filters the
+// subtitles (mutes a word, skips a passage, masks words in the visible captions).
 
 import { parseJson3, buildSpans, findActive } from '../core/captions.js';
 import { listVerdict } from '../core/lists.js';
@@ -10,7 +10,7 @@ import { t, N_, direction } from '../shared/i18n.js';
 const getVideo = () => document.querySelector('video.html5-main-video') || document.querySelector('video');
 const currentVideoId = () => new URL(location.href).searchParams.get('v');
 
-/** Plays the planned spans: mute during a word, jump over a passage. */
+/** Executes the planned spans: mutes during a word and jumps over a passage. */
 export class SpanScheduler {
   constructor(video, spans) {
     this.video = video;
@@ -52,7 +52,7 @@ export class SpanScheduler {
   }
 }
 
-/** Mask flagged words in the caption text that YouTube draws over the video. */
+/** Masks flagged words in the caption text that YouTube draws over the video. */
 function startCaptionMasking(getEngine, getSettings) {
   const sel = '.ytp-caption-segment';
   const mask = () => {
@@ -129,13 +129,13 @@ export class WatchGuard {
     });
     onNavigating(() => this.reset());
     window.postMessage({ source: 'vianney-iso', type: 'hello' }, location.origin); // ask the page hook to repeat the video details
-    // fallback for pages where the main-world hook has nothing: read the meta tags
+    // fallback for pages where the main-world hook reports no video: reads the meta tags
     setTimeout(() => this.metaFallback(), 2500);
     onNavigated(() => setTimeout(() => this.metaFallback(), 2500));
     this.stopMasking = startCaptionMasking(() => this.engine, this.getSettings);
   }
 
-  /** Record what happened to the captions of the current video, for the settings page. */
+  /** Records the state of the captions of the current video, for the settings page. */
   setStatus(status, extra = {}) {
     this.captionStatus = status;
     try {
@@ -146,7 +146,7 @@ export class WatchGuard {
           words: this.tokens ? this.tokens.length : 0, flagged: this.decisions.length, ...extra,
         },
       });
-    } catch (e) { /* extension reloaded */ }
+    } catch (e) { /* the extension was reloaded */ }
   }
 
   reset() {
@@ -172,13 +172,13 @@ export class WatchGuard {
   async onVideo(v) {
     if (!v || v.id !== currentVideoId()) return;
     if (this.video && this.video.id === v.id && this.state.metaChecked) return;
-    if (this.video && this.video.id !== v.id) this.reset();   // another video, and no event said so: nothing of the first one (its captions, its spans, its warning) may stay
+    if (this.video && this.video.id !== v.id) this.reset();   // another video without a navigation event: discards the captions, spans and warning of the first one
     this.video = v;
     this.state.metaChecked = true;
     const s = this.getSettings();
     if (!s.enabled) return;
     this.listed = listVerdict(s.lists, { id: v.id, channel: v.author, channelId: v.channelId });
-    if (this.listed === 'allow') return; // on the allow list: no check at all, not even of the subtitles
+    if (this.listed === 'allow') return; // on the allow list: no check, including the subtitles
     if (this.listed === 'deny') {
       this.log({ surface: 'watch-meta', id: v.id, title: v.title, channel: v.author, ps: {}, flagged: [], uncertain: [], action: 'warn-overlay', via: 'list' });
       this.showWarning({ title: N_('Blocked by you'), p: 1, flagAt: 1 }, t('This video or its channel is on your block list.'));
@@ -211,8 +211,8 @@ export class WatchGuard {
       Object.assign(this.overlay.style, { top: r.top + 'px', left: r.left + 'px', width: r.width + 'px', height: r.height + 'px' });
     };
     this.overlay = createOverlay({
-      title: t(top.title),   // i18n-dynamic: the name of a rule (rules/*.rules), or 'Blocked by you'
-      reason: reason || t('Flagged by “{title}” at {p}% confidence (threshold {flagAt}%).', { title: t(top.title), p: Math.round(top.p * 100), flagAt: Math.round(top.flagAt * 100) }),   // i18n-dynamic: the inner t() is the name of a rule
+      title: t(top.title),   // i18n-dynamic: a rule name (rules/*.rules) or 'Blocked by you'
+      reason: reason || t('Flagged by “{title}” at {p}% confidence (threshold {flagAt}%).', { title: t(top.title), p: Math.round(top.p * 100), flagAt: Math.round(top.flagAt * 100) }),   // i18n-dynamic: the inner t() translates a rule name
       onWatch: () => { this.removeOverlay(); const v = getVideo(); if (v) v.play().catch(() => {}); },
       onLeave: () => { this.removeOverlay(); if (history.length > 1) history.back(); else location.href = 'https://www.youtube.com/'; },
     });
@@ -255,7 +255,7 @@ export class WatchGuard {
     this.planSubtitles();
   }
 
-  /** Evaluate the caption tokens and (re)start the scheduler. Safe to call again after a settings change. */
+  /** Evaluates the caption tokens and (re)starts the scheduler. Can be called again after a settings change. */
   async planSubtitles() {
     if (!this.tokens) return;
     const s = this.getSettings();
@@ -271,7 +271,7 @@ export class WatchGuard {
       this.scheduler.start();
     } else {
       this.scheduler = null;
-      // the player may not have created its <video> element yet: try again shortly (bounded)
+      // the player may not have created its <video> element yet: retry shortly, at most 20 times
       if (spans.length && (this.attachTries = (this.attachTries || 0) + 1) <= 20) {
         clearTimeout(this.attachTimer);
         this.attachTimer = setTimeout(() => this.planSubtitles(), 700);
@@ -294,7 +294,7 @@ export class WatchGuard {
     if (this.tokens) this.planSubtitles();
   }
 
-  /** Snapshot for the options page and the end-to-end tests. */
+  /** Returns a snapshot of the state for the options page and the end-to-end tests. */
   snapshot() {
     return {
       videoId: this.video && this.video.id,

@@ -1,10 +1,12 @@
 name: Safari extension (iOS)
 
-# Makes the Xcode project of the Safari Web Extension for iPhone and iPad and builds it for the iOS Simulator, unsigned, to see that it compiles. Apple's tool for this
-# runs on a Mac only, so this runs on GitHub's. By hand only: Actions > Safari extension (iOS) > Run workflow.
+# Generates the Xcode project of the Safari Web Extension for iPhone and iPad and builds it unsigned for the iOS
+# Simulator, to check that it compiles. Apple's converter runs on macOS only, so the job uses a macOS runner.
+# Manual trigger only.
 #
-# The project is kept as an artifact for a week. Open it in Xcode on a Mac, choose your Team under Signing & Capabilities (for the app and for its extension), and run it
-# on a device, or archive it for TestFlight. Nothing is signed here, no secret is used, and the token can only read the repository.
+# The project is kept as an artifact for a week. To run it on a device or archive it for TestFlight, open it in Xcode
+# on a Mac and choose a Team under Signing & Capabilities (for the app and for its extension). The job signs nothing
+# and uses no secret; its token can only read the repository.
 on:
   workflow_dispatch:
 
