@@ -42,6 +42,12 @@ The owner's point: people watch YouTube on phones, and the extension has nothing
 - After the fixes, in the same emulation (`python3 tools/e2e.py mobile`, 17 checks): a search for casino slots has 9 of 18 video cards taken out by the gambling rule, every video has title, channel and handle, a channel on the allow list written as its handle is not hidden, Shorts shelves (50 elements) and the Shorts tab are hidden by Clean up, the banner too, a flagged title on the video page opens the warning, and it fits 412 px. With a downloaded model (`pictures-mobile`, Owen, the flag at 0.001 to see the path): 38 of 38 thumbnails turn black, the screenshot is black, the log and the statistics count them.
 - **Not looked at:** comments on the mobile page (their elements were not seen: the comments there open in a sheet), the sound and subtitles checks on the mobile player, Brave or Firefox themselves (a Chromium emulation is not either of them), any real device.
 
+## Safari on GitHub's Macs (run on 2026-12-14)
+
+- `macos-latest` (Apple silicon) was never given to the job in two tries (15 minutes each, "not acquired by Runner of type hosted ... capacity constraints"). `macos-15-intel` was given at once.
+- First result there: Xcode 16.4 has no `safari-web-extension-packager`, only the older `safari-web-extension-converter`; `tools/safari.sh` now looks for the first and falls back to the second (same options).
+- Second result: the project `dist/safari-xcode/Vianney/Vianney.xcodeproj` was made and **`xcodebuild` for the iOS Simulator ended with BUILD SUCCEEDED**, unsigned; the project is kept as the artifact `vianney-safari-xcode` for 7 days (run 49324439214). Not done: a start in the Simulator, a run on a device, signing: those need the owner's Apple Developer account and a Mac.
+
 ## What the owner has to do for a phone install
 
 - **Firefox for Android:** an account at addons.mozilla.org (free), its API keys (https://addons.mozilla.org/developers/addon/api/key/), then `WEB_EXT_API_KEY=... WEB_EXT_API_SECRET=... tools/sign-firefox.sh`, commit what it writes (`downloads/`, `_data/release.json`), push. The install page then offers "Add to Firefox" to Android and to computers. Nothing else is needed: the build, the lint (0 errors) and the script exist.
