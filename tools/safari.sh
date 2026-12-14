@@ -5,7 +5,7 @@
 #                              extension, and run it on a device. (A free Apple account runs it for 7 days; TestFlight and the App Store need the paid program.)
 #   tools/safari.sh --build    also builds it for the iOS Simulator, unsigned, to see that it compiles: what the workflow .github/workflows/safari.yml does
 #
-# It needs macOS and Xcode: Apple's tool for this, safari-web-extension-packager, exists nowhere else. On another system, build dist/safari
+# It needs macOS and Xcode: Apple's tool for this, safari-web-extension-packager (or -converter, as it was called), exists nowhere else. On another system, build dist/safari
 # (node tools/build.mjs safari) and make the project on a Mac, or run that workflow on GitHub's.
 #
 #   APP_NAME     the name of the app, default Vianney
@@ -25,7 +25,12 @@ OUT=dist/safari-xcode
 
 node tools/build.mjs safari
 rm -rf "$OUT"
-xcrun safari-web-extension-packager dist/safari \
+# Apple's tool has two names: safari-web-extension-converter (Xcode 16 on GitHub's Macs has only this one: found on 2026-12-14, the first run that got a Mac) and, in
+# newer Xcode, safari-web-extension-packager. The options are the same.
+TOOL=safari-web-extension-packager
+xcrun --find "$TOOL" >/dev/null 2>&1 || TOOL=safari-web-extension-converter
+echo "tool: $TOOL ($(xcodebuild -version | head -n 1))"
+xcrun "$TOOL" dist/safari \
   --project-location "$OUT" --app-name "$APP" --bundle-identifier "$BUNDLE" \
   --swift --ios-only --copy-resources --no-open --no-prompt --force
 

@@ -49,5 +49,6 @@ test('the workflow runs the tests, then the script that builds the project, and 
   assert.ok(code.indexOf('npm test') < code.indexOf('tools/safari.sh --build'), 'tests first');
   assert.match(code, /path: dist\/safari-xcode/, 'the folder that the script writes');
   assert.match(script, /OUT=dist\/safari-xcode/);
+  assert.match(script, /TOOL=safari-web-extension-packager\nxcrun --find "\$TOOL" >\/dev\/null 2>&1 \|\| TOOL=safari-web-extension-converter/, 'Xcode 16 has only the older name of the tool');
   assert.match(code, /retention-days: 7/);
 });
