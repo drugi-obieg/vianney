@@ -21,7 +21,7 @@ test('the script is valid shell, executable, stops at the first error and refuse
 });
 
 test('the script gives the packager what it needs for an iPhone app that is complete in itself', () => {
-  assert.match(script, /xcrun safari-web-extension-packager dist\/safari/, 'from the build that tools/build.mjs makes');
+  assert.match(script, /xcrun "\$TOOL" dist\/safari/, 'from the build that tools/build.mjs makes');
   for (const flag of ['--project-location', '--app-name', '--bundle-identifier', '--swift', '--ios-only', '--copy-resources', '--no-open', '--no-prompt', '--force']) assert.ok(script.includes(flag), flag);
   assert.match(script, /node tools\/build\.mjs safari/);
   assert.match(script, /CODE_SIGNING_ALLOWED=NO/, 'the build for the Simulator signs nothing');
