@@ -44,6 +44,7 @@ import { cardSurface, inPlayer, extractMeta } from './discover.js';
 import { TITLES, CAPTIONS, pickTitle, pickCaption } from '../core/breaktitles.js';
 import { MIN_ITEMS, MAX_CARD_INDEX, MAX_COMMENT_INDEX, pickIndex, pickKind, locationKey, clockText, watchingText, sentenceText, agoText } from '../core/breakitem.js';
 import { PORTRAIT } from './vianney-image.js';
+import { onNavigated } from '../shared/nav.js';
 
 const CHANNEL = 'Vianney';   // CHOICE: the name of the "channel" and the handle of the "commenter"
 
@@ -106,6 +107,10 @@ h3 { margin: 0; font: inherit; }
 .vc[data-layout="column"] .meta { flex: 1; min-width: 0; padding-right: 24px; }
 .vc[data-layout="column"] .title { margin: 12px 0 4px; }
 .vc[data-layout="column"] .more { top: 4px; right: -12px; }
+/* the mobile site (measured 2026-12-14, 412 px wide): the cards run to the edges of the screen, the round picture stands 12 px from the left edge and the three dots 4 px from the right one */
+.vc[data-site="mobile"][data-layout="column"] .details { padding-left: 12px; }
+.vc[data-site="mobile"][data-layout="column"] .more { right: 4px; }
+.vc[data-site="mobile"][data-layout="column"] .meta { padding-right: 36px; }
 
 /* row: a large thumbnail on the left (search results) */
 .vc[data-layout="row"] .thumb { margin-right: 16px; }
@@ -384,7 +389,7 @@ export class BreakUI {
     this.raf = 0;
     this.onOutside = (ev) => { if (this.host && !ev.composedPath().includes(this.host)) this.closeMenu(); };
     this.onKey = (ev) => { if (ev.key === 'Escape') this.closeMenu(); };
-    window.addEventListener('yt-navigate-finish', () => this.reset());
+    onNavigated(() => this.reset());
     window.addEventListener('resize', () => { if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.sync(); }); });
   }
 
@@ -452,6 +457,7 @@ export class BreakUI {
     style.textContent = CSS;
     const vc = el('div', 'vc');
     vc.dataset.layout = m.layout;
+    if (location.hostname === 'm.youtube.com') vc.dataset.site = 'mobile';
     vc.innerHTML = markup(m.layout, m.avatar, m.channelLine);          // fixed markup: every text below is put in with textContent
     root.append(style, vc);
     for (const img of root.querySelectorAll('img')) img.src = PORTRAIT;

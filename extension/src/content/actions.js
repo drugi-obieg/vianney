@@ -35,7 +35,7 @@ const CSS = `
 }
 .vianney-badge button:hover { background: rgba(255,255,255,.32); }
 /* new comments stay invisible until they have been looked at, as new cards do (they are shown by themselves after REVEAL_MS if the script is busy) */
-html[data-vianney-armed-comments] ytd-comment-view-model:not([data-vianney-seen]), html[data-vianney-armed-comments] ytd-comment-renderer:not([data-vianney-seen]) { visibility: hidden; animation: vianney-reveal 0s linear 180ms forwards; }
+html[data-vianney-armed-comments] :is(ytd-comment-view-model, ytd-comment-renderer, ytm-comment-renderer, comments-entry-point-teaser-view-model):not([data-vianney-seen]) { visibility: hidden; animation: vianney-reveal 0s linear 180ms forwards; }
 @keyframes vianney-reveal { to { visibility: visible; } }
 /* pictures: until a thumbnail has been checked it stays invisible (only while the picture check is on and able) */
 ${within('html[data-vianney-hold]', ':not([data-vianney-seen])')} { visibility: hidden !important; }

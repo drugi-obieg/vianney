@@ -4,6 +4,7 @@
 import { parseJson3, buildSpans, findActive } from '../core/captions.js';
 import { listVerdict } from '../core/lists.js';
 import { setMuteLock } from './actions.js';
+import { onNavigated, onNavigating } from '../shared/nav.js';
 
 const getVideo = () => document.querySelector('video.html5-main-video') || document.querySelector('video');
 const currentVideoId = () => new URL(location.href).searchParams.get('v');
@@ -123,11 +124,11 @@ export class WatchGuard {
       if (e.data.type === 'video') this.onVideo(e.data.video);
       else if (e.data.type === 'captions') this.onCaptions(e.data);
     });
-    window.addEventListener('yt-navigate-start', () => this.reset());
+    onNavigating(() => this.reset());
     window.postMessage({ source: 'vianney-iso', type: 'hello' }, location.origin); // ask the page hook to repeat the video details
     // fallback for pages where the main-world hook has nothing: read the meta tags
     setTimeout(() => this.metaFallback(), 2500);
-    window.addEventListener('yt-navigate-finish', () => setTimeout(() => this.metaFallback(), 2500));
+    onNavigated(() => setTimeout(() => this.metaFallback(), 2500));
     this.stopMasking = startCaptionMasking(() => this.engine, this.getSettings);
   }
 
@@ -168,6 +169,7 @@ export class WatchGuard {
   async onVideo(v) {
     if (!v || v.id !== currentVideoId()) return;
     if (this.video && this.video.id === v.id && this.state.metaChecked) return;
+    if (this.video && this.video.id !== v.id) this.reset();   // another video, and no event said so: nothing of the first one (its captions, its spans, its warning) may stay
     this.video = v;
     this.state.metaChecked = true;
     const s = this.getSettings();

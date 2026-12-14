@@ -3,6 +3,7 @@
 import { findCards, extractMeta, cardSurface } from './discover.js';
 import { applyCardAction, clearCard, ensureStyle, setCardTags, DEFAULT_CARD_TAGS } from './actions.js';
 import { listVerdict } from '../core/lists.js';
+import { onNavigated } from '../shared/nav.js';
 
 // When a scan runs. NOT a debounce: later changes join the scan that is already due instead of postponing it, because YouTube
 // changes its page continuously while it renders, and a debounce then never fires (cards that should have been hidden stayed
@@ -55,7 +56,7 @@ export class FeedFilter {
     this.observer.observe(document.documentElement, {
       childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title', 'aria-label', 'href'],
     });
-    window.addEventListener('yt-navigate-finish', () => this.schedule(0));
+    onNavigated(() => this.schedule(0));
     // a last safety net against any change that no observer reports
     this.heartbeat = setInterval(() => { if (document.visibilityState === 'visible') this.schedule(); }, HEARTBEAT_MS);
     this.schedule(0);

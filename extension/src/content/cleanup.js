@@ -3,6 +3,7 @@
 // this file only sets the attribute that activates it, so a change in the settings needs no reload.
 
 import { cleanupTokens, normalizeTitles, titleMatches, shortsWatchPath, SHELF_SELECTOR, TITLE_SELECTOR } from '../core/cleanup.js';
+import { onNavigated } from '../shared/nav.js';
 
 /** @param {() => object} getSettings */
 export function startCleanup(getSettings) {
@@ -44,7 +45,7 @@ export function startCleanup(getSettings) {
   }
 
   new MutationObserver(schedule).observe(root, { childList: true, subtree: true });
-  window.addEventListener('yt-navigate-finish', apply);
+  onNavigated(apply);
   window.addEventListener('popstate', apply);
   setInterval(apply, 3000);
   apply();

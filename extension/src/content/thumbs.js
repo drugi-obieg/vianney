@@ -15,6 +15,7 @@
 import { extractMeta } from './discover.js';
 import { applyThumbAction, clearThumb, markThumbsSeen, THUMB_IMG } from './actions.js';
 import { listVerdict } from '../core/lists.js';
+import { onNavigated } from '../shared/nav.js';
 
 const CONCURRENCY = 2;
 const NEAR_MARGIN = '700px 0px';
@@ -44,7 +45,7 @@ export class ThumbnailGuard {
   start() {
     this.srcObserver = new MutationObserver((records) => this.onSrc(records));
     this.srcObserver.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['src'] });
-    window.addEventListener('yt-navigate-finish', () => { this.counts.checked = 0; });
+    onNavigated(() => { this.counts.checked = 0; });
     this.timer = setInterval(() => this.sweep(), 1000);
     this.refresh();
   }

@@ -78,8 +78,9 @@
   }
 
   let latest = null; // the newest player response we have seen
+  let reported = null; // the video id that was last handed on
   const urlVideoId = () => new URL(location.href).searchParams.get('v');
-  const remember = (pr) => { if (pr && pr.videoDetails) latest = pr; emitVideo(pr); };
+  const remember = (pr) => { if (pr && pr.videoDetails) { latest = pr; reported = pr.videoDetails.videoId; } emitVideo(pr); };
 
   window.addEventListener('yt-navigate-finish', (e) => {
     try {
@@ -90,6 +91,27 @@
   document.addEventListener('DOMContentLoaded', () => {
     try { remember(window.ytInitialPlayerResponse); } catch (err) { /* ignore */ }
   });
+
+  // The mobile site (m.youtube.com) does not send yt-navigate-finish when it goes to another video without loading the page again (measured 2026-12-14: it sends
+  // state-navigateend and video-data-change), so the extension kept judging the first video. The way that works on every page: the address says which video it is,
+  // and the player (#movie_player) can say what it is playing, so whenever the page might have moved, and once a second, the two are compared.
+  const fromPlayer = () => {
+    try {
+      const p = document.querySelector('#movie_player');
+      const pr = p && p.getPlayerResponse && p.getPlayerResponse();
+      return pr && pr.videoDetails ? pr : null;
+    } catch (err) { return null; }
+  };
+  const compare = () => {
+    try {
+      const want = urlVideoId();
+      if (!want || want === reported) return;
+      const pr = [fromPlayer(), window.ytInitialPlayerResponse].find((x) => x && x.videoDetails && x.videoDetails.videoId === want);
+      if (pr) { reported = want; remember(pr); }
+    } catch (err) { /* ignore */ }
+  };
+  for (const name of ['state-navigateend', 'video-data-change', 'yt-page-data-updated']) document.addEventListener(name, () => setTimeout(compare, 0), true);
+  setInterval(compare, 1000);
 
   // The isolated content script may start after the messages above were sent: it says hello and we repeat.
   window.addEventListener('message', (e) => {

@@ -990,7 +990,7 @@ def scenario_watchmeta(env):
 PHONE_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36'
 
 
-def phone_page(url, wait=7, scrolls=0):
+def phone_page(url, wait=7, scrolls=0, ready=None):
     """A page of the MOBILE site of YouTube (m.youtube.com), in German, as a phone opens it: a Pixel 8's user agent, 412 x 915, touch."""
     s = Session().__enter__()
     s.call('Network.enable', {})
@@ -1000,6 +1000,8 @@ def phone_page(url, wait=7, scrolls=0):
     s.goto('https://m.youtube.com' + url, wait=4)
     s.click_text([r'^(Alle ablehnen|Reject all)'])
     time.sleep(wait)
+    if ready:                                            # a slow page (the cards come late): wait for what the check needs, up to fifteen seconds more
+        wait_for(s, ready, 15, 0.5)
     for _ in range(scrolls):
         s.eval('window.scrollBy(0, 900)')
         time.sleep(1.1)
@@ -1045,7 +1047,7 @@ def scenario_mobile(env):
         env.settings(lists={'allowChannels': [], 'allowVideos': [], 'denyVideos': [], 'denyChannels': []})
 
     # ---- the pages of a channel
-    c = phone_page('/@veritasium/videos')
+    c = phone_page('/@veritasium/videos', ready="document.querySelectorAll('ytm-rich-item-renderer').length >= 10")
     titles = c.eval(f"""(async () => {{ const d = await import('chrome-extension://{env.ext}/src/content/discover.js'); const cs = d.findCards(document).map((x) => d.extractMeta(x).title); return {{n: cs.length, dirty: cs.filter((t) => !t || /Aufrufe|Mio\\.|vor \\d/.test(t)).length, first: cs[0]}}; }})()""")
     check("a channel's videos: the cards are found and their titles are the titles, without the views and the age", titles['n'] >= 10 and titles['dirty'] == 0, json.dumps(titles))
     c.__exit__(None, None, None)
@@ -1093,6 +1095,197 @@ def scenario_mobile(env):
     check('the warning fits the width of a phone', bool(box) and box['w'] > 200 and box['inside'], json.dumps(box))
     shot(w, 'mobile-overlay')
     w.__exit__(None, None, None)
+
+
+
+STAGE_MCOMMENT_JS = "((n, text) => { const el = document.querySelectorAll('ytm-comment-renderer')[n]; const t = el.querySelector('.YtmCommentRendererText'); (t.querySelector('span') || t).textContent = text; return true; })"
+STAGE_TEASER_JS = "((text) => { const t = document.querySelector('comments-entry-point-teaser-view-model .ytCommentsEntryPointTeaserViewModelTeaser'); (t.querySelector('span') || t).textContent = text; return true; })"
+
+
+def scenario_break_mobile(env):
+    """The break reminder on the mobile site (m.youtube.com, phone emulation): it is a video in the list, as wide as the screen, its three dots are on the screen
+    (a finger has no hover, so they are always there) and a tap on them opens the menu; "Dismiss" takes the item away and moves the next reminder out."""
+    print('\n== break on the mobile site: the card in the list, the three dots, the menu by a tap')
+    env.reset(shipped=True)
+    env.settings(debug=True, subtitles={'autoCaptions': False}, cleanup=clean())
+    HOST = '[data-vianney-ui^="break-"]'
+    due = lambda: env.storage_set(breakState={'periodKey': 'session', 'accumSeconds': 4000, 'lastPlayMs': int(time.time() * 1000), 'nextDueSeconds': 60})
+    state = lambda: env.ctrl.eval("chrome.storage.local.get('breakState').then(r => r.breakState)")
+    for name, url in (('search', '/results?search_query=veritasium'), ('video page', '/watch?v=dQw4w9WgXcQ')):
+        due()
+        p = phone_page(url, wait=9, scrolls=1)
+        info = p.eval("""(() => { const h = document.querySelector('[data-vianney-ui^="break-"]'); if (!h) return null; const r = h.getBoundingClientRect(); const m = h.shadowRoot.querySelector('.more').getBoundingClientRect();
+            return {ui: h.dataset.vianneyUi, w: r.width, iw: innerWidth, dots: [m.left, m.right], dotsInside: m.left >= 0 && m.right <= innerWidth, sideways: document.documentElement.scrollWidth > innerWidth}; })()""")
+        check(f'{name}: the reminder is put into the list, as a video', bool(info) and info['ui'] == 'break-video', json.dumps(info))
+        if not info:
+            p.__exit__(None, None, None)
+            continue
+        check(f'{name}: it is as wide as the screen and nothing runs sideways', abs(info['w'] - info['iw']) < 1 and not info['sideways'], json.dumps(info))
+        check(f'{name}: the three dots are on the screen', info['dotsInside'], json.dumps(info['dots']))
+        before = state()
+        p.eval(f"document.querySelector('{HOST}').scrollIntoView({{block: 'center'}})")
+        time.sleep(0.8)
+        pos = p.eval(f"(() => {{ const m = document.querySelector('{HOST}').shadowRoot.querySelector('.more').getBoundingClientRect(); return [m.left + m.width / 2, m.top + m.height / 2]; }})()")
+        tap = lambda x, y: [p.call('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [{'x': x, 'y': y}] if t == 'touchStart' else []}) for t in ('touchStart', 'touchEnd')]
+        tap(*pos)
+        time.sleep(0.6)
+        menu = p.eval(f"(() => {{ const m = document.querySelector('{HOST}').shadowRoot.querySelector('[role=\"menu\"]'); if (!m || m.hidden) return null; const b = m.getBoundingClientRect(); return {{items: [...m.querySelectorAll('[role=\"menuitem\"]')].map((i) => i.textContent.trim()), inside: b.left >= 0 && b.right <= innerWidth}}; }})()")
+        check(f'{name}: a tap on the three dots opens the menu, on the screen', bool(menu) and menu['inside'] and len(menu['items']) == 2, json.dumps(menu))
+        if menu:
+            dpos = p.eval(f"(() => {{ const i = [...document.querySelector('{HOST}').shadowRoot.querySelectorAll('[role=\"menuitem\"]')].find((x) => /Dismiss/.test(x.textContent)); const b = i.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }})()")
+            tap(*dpos)
+            ok = wait_for(p, f"!document.querySelector('{HOST}')", 8, 0.3)
+            st = state()
+            check(f'{name}: a tap on "Dismiss" takes the item away', bool(ok))
+            check(f'{name}: and moves the next reminder out', bool(st) and st['nextDueSeconds'] > before['nextDueSeconds'], json.dumps([before, st]))
+        p.__exit__(None, None, None)
+
+
+def scenario_comments_mobile(env):
+    """The comments of the MOBILE site (m.youtube.com, a phone emulation): the teaser of the top comment under the video, and the sheet that opens over the video.
+    As in scenario_comments the TEXT of a comment is replaced in the page and the extension's real code judges it."""
+    print('\n== mobile site: comments (the teaser of the top comment, the sheet of all comments)')
+    env.reset(shipped=True)
+    env.settings(debug=True, subtitles={'autoCaptions': False}, surfaces=dict(SURFACES_ALL))
+    p = phone_page('/watch?v=dQw4w9WgXcQ', wait=7)
+    have = wait_for(p, "!!document.querySelector('comments-entry-point-teaser-view-model')", 15)
+    check('the teaser of the top comment is on the video page', bool(have))
+    if not have:
+        p.__exit__(None, None, None)
+        return
+    snap = cmd(p, 'snapshot')
+    check('the comment filter is armed and sees the teaser', snap['comments']['armed'] and snap['comments']['count'] >= 1, json.dumps(snap['comments'])[:200])
+    teaser = lambda: p.eval("""(() => { const el = document.querySelector('comments-entry-point-teaser-view-model'); return {state: el.dataset.vianneyState || null, reason: el.dataset.vianneyReason || null, badge: !!el.querySelector(':scope > .vianney-badge'), button: (el.querySelector(':scope > .vianney-badge button') || {}).textContent || null, display: getComputedStyle(el).display, body: getComputedStyle(el.firstElementChild).filter}; })()""")
+
+    # 1. the teaser shows a comment before anyone opens the comments: a flagged one is blurred (never hidden: the teaser is also the button that opens the comments)
+    p.eval(f"({STAGE_TEASER_JS})('OMG oh my god this is insane')")
+    wait_for(p, "document.querySelector('comments-entry-point-teaser-view-model').dataset.vianneyState || ''", 6)
+    time.sleep(0.4)
+    t = teaser()
+    check('a flagged comment in the teaser is blurred, with a "Show" button', t['state'] == 'blur' and t['reason'] == "God's name in vain" and t['badge'] and t['button'] == 'Show' and 'blur' in (t['body'] or ''), json.dumps(t))
+    env.settings(actions={'lords_name': {'comment': 'hide'}})
+    time.sleep(1.5)
+    t = teaser()
+    check('even with the action "Hide" the teaser is blurred, not hidden: it is the way to the comments', t['state'] == 'blur' and t['display'] != 'none', json.dumps(t))
+    env.settings(actions={})
+    p.eval(f"({STAGE_TEASER_JS})('A calm evening of chant, thank you')")
+    time.sleep(2.0)
+    check('a clean comment in the teaser is left alone', teaser()['state'] is None)
+    shot(p, 'mobile-teaser')
+
+    # 2. the sheet with all the comments
+    p.eval("document.querySelector('comments-entry-point-teaser-view-model').click()")
+    n = wait_for(p, "document.querySelectorAll('ytm-comment-renderer').length >= 3 ? document.querySelectorAll('ytm-comment-renderer').length : 0", 20)
+    check('the comments open in their sheet', bool(n) and n >= 3, str(n))
+    if not n:
+        p.__exit__(None, None, None)
+        return
+    time.sleep(2.5)
+    unseen = p.eval("[...document.querySelectorAll('ytm-comment-renderer')].filter((e) => !e.hasAttribute('data-vianney-seen')).length")
+    check('every comment of the sheet has been looked at', unseen == 0, str(unseen))
+    state = lambda i: p.eval(f"(() => {{ const el = document.querySelectorAll('ytm-comment-renderer')[{i}]; return {{state: el.dataset.vianneyState || null, reason: el.dataset.vianneyReason || null, kind: el.dataset.vianneyKind || null, badge: !!el.querySelector(':scope > .vianney-badge'), button: (el.querySelector(':scope > .vianney-badge button') || {{}}).textContent || null, body: getComputedStyle(el.firstElementChild).filter}}; }})()")
+    p.eval(f"({STAGE_MCOMMENT_JS})(1, 'OMG oh my god this is insane')")
+    p.eval(f"({STAGE_MCOMMENT_JS})(2, 'A calm evening of chant, thank you')")
+    wait_for(p, "document.querySelectorAll('ytm-comment-renderer')[1].dataset.vianneyState || ''", 6)
+    time.sleep(0.4)
+    a, b = state(1), state(2)
+    check('a comment that takes the name of God as an exclamation is blurred (the default action), with its rule', a['state'] == 'blur' and a['kind'] == 'comment' and a['reason'] == "God's name in vain", json.dumps(a))
+    check('the blur really is on the comment and the badge offers "Show"', 'blur' in (a['body'] or '') and a['badge'] and a['button'] == 'Show', json.dumps(a))
+    check('a clean comment next to it is left alone', b['state'] is None and not b['badge'], json.dumps(b))
+    shot(p, 'mobile-comment-blur')
+    p.eval("document.querySelectorAll('ytm-comment-renderer')[1].querySelector(':scope > .vianney-badge button').click()")
+    time.sleep(0.3)
+    shown_ = state(1)
+    check('"Show" brings the comment back', shown_['state'] == 'revealed' and shown_['button'] == 'Hide' and 'blur' not in (shown_['body'] or ''), json.dumps(shown_))
+    p.eval("document.querySelectorAll('ytm-comment-renderer')[1].querySelector(':scope > .vianney-badge button').click()")
+    time.sleep(0.3)
+    logged = env.ctrl.eval("chrome.storage.local.get('log').then((r) => (r.log || []).filter((e) => e.surface === 'comment').map((e) => ({title: e.title, flagged: e.flagged, action: e.action, id: e.id})))")
+    mine = [e for e in logged if 'oh my god' in (e.get('title') or '')]
+    check('Activity logs it as a comment, with the rule and the action', bool(mine) and 'lords_name' in mine[0]['flagged'] and mine[0]['id'].startswith('comment:'), json.dumps(mine[:1]))
+
+    # 3. "Hide" takes the whole thread
+    env.settings(actions={'lords_name': {'comment': 'hide'}})
+    wait_for(p, "document.querySelectorAll('ytm-comment-renderer')[1].closest('ytm-comment-thread-renderer').dataset.vianneyState === 'hide'", 6)
+    gone = p.eval("(() => { const t = document.querySelectorAll('ytm-comment-renderer')[1].closest('ytm-comment-thread-renderer'); return {state: t.dataset.vianneyState, display: getComputedStyle(t).display}; })()")
+    check('with the action "Hide" the whole thread of that comment is gone', gone['state'] == 'hide' and gone['display'] == 'none', json.dumps(gone))
+    env.settings(actions={})
+
+    # 4. the switch
+    env.settings(surfaces={**SURFACES_ALL, 'comments': False})
+    time.sleep(1.2)
+    off = p.eval("({marked: document.querySelectorAll('[data-vianney-kind=comment]').length, armed: document.documentElement.hasAttribute('data-vianney-armed-comments')})")
+    check('with the Comments switch off nothing is marked and nothing is held back', off['marked'] == 0 and not off['armed'], json.dumps(off))
+    env.settings(surfaces=dict(SURFACES_ALL))
+    p.__exit__(None, None, None)
+
+
+def scenario_player_mobile(env):
+    """The player of the MOBILE site: the video and its details follow the app from one video to the next (it sends other events than the desktop page), the captions
+    of the video are read, a flagged span of them mutes the video, and what the captions show on the screen is masked."""
+    print('\n== mobile site: the player (the next video, captions, muting, masking)')
+    env.reset(shipped=True)
+    env.settings(debug=True, subtitles={'autoCaptions': False})
+    p = phone_page('/watch?v=dQw4w9WgXcQ', wait=8)
+    sn = wait_for(p, "document.querySelector('video') ? 1 : 0", 15)
+    check('the page has its video', bool(sn))
+    w = cmd(p, 'snapshot')['watch']
+    check('the extension knows the video, and has its captions (the player asked for them)', w['videoId'] == 'dQw4w9WgXcQ' and w['captionStatus'] == 'loaded' and w['words'] > 50, json.dumps(w)[:240])
+
+    # the next video, inside the app: the page is not loaded again
+    nxt = p.eval("""(() => { const a = document.querySelector('ytm-item-section-renderer[section-identifier="related-items"] ytm-video-with-context-renderer a.media-item-thumbnail-container'); if (!a) return null; const id = (a.getAttribute('href').match(/v=([\\w-]{11})/) || [])[1]; window.__same = 'same-document'; a.click(); return id; })()""")
+    check('a recommended video is chosen', bool(nxt))
+    if nxt:
+        moved = wait_for(p, f"new URL(location.href).searchParams.get('v') === {json.dumps(nxt)} ? 'moved' : ''", 15)
+        end = time.time() + 15
+        seen = None
+        while time.time() < end:
+            seen = cmd(p, 'snapshot')['watch']['videoId']
+            if seen == nxt:
+                break
+            time.sleep(0.7)
+        check('the app went to it without loading the page again', p.eval('window.__same') == 'same-document' and bool(moved))
+        check('and the extension follows: it now judges the new video, not the first (the mobile site sends no yt-navigate-finish)', seen == nxt, f'{seen} != {nxt}')
+        sn2 = cmd(p, 'snapshot')['watch']
+        check('what was planned for the first video (its captions, its spans) is gone', sn2['spans'] == [] and sn2['decisions'] == [], json.dumps(sn2)[:240])
+    p.__exit__(None, None, None)
+
+    # flagged captions: the same pipeline as the desktop scenario, on the mobile player
+    env.reset(shipped=True)
+    env.settings(debug=True, subtitles={'autoCaptions': False})
+    p = phone_page('/watch?v=dQw4w9WgXcQ', wait=8)
+    for _ in range(30):
+        if cmd(p, 'snapshot')['watch']['videoId'] == 'dQw4w9WgXcQ':
+            break
+        time.sleep(0.5)
+    body = json.dumps(FAKE_CAPTIONS)
+    p.eval(f"window.postMessage({{source: 'vianney-main', type: 'captions', info: {{v: 'dQw4w9WgXcQ', lang: 'en', kind: 'asr', fmt: 'json3'}}, body: {json.dumps(body)}}}, location.origin)")
+    time.sleep(1.2)
+    w = cmd(p, 'snapshot')['watch']
+    check('captions are accepted and the flagged words found', w['captionStatus'] == 'loaded' and len(w['spans']) == 2 and all(x['action'] == 'mute-word' for x in w['spans']), json.dumps(w)[:240])
+    p.eval("(() => { const v = document.querySelector('video'); v.muted = false; v.pause(); window.__v = v; })()")
+    start = w['spans'][1]['start']
+    inside = None
+    for k in range(3):                                   # the player may ignore a seek (a video that has just started): again, a little further in
+        p.eval(f"window.__v.muted = false; window.__v.currentTime = {start + 0.3 + 0.1 * k}")
+        inside = wait_for(p, "window.__v.muted === true", 4, 0.1)
+        if inside is True:
+            break
+    p.eval("window.__v.currentTime = 6")
+    outside = wait_for(p, "window.__v.muted === false", 4, 0.1)
+    check('the video of the mobile player is muted inside a span', inside is True)
+    check('and unmuted again outside it', outside is True)
+
+    # what the mobile player draws as captions: the same elements as on a computer, and a flagged line is masked in them
+    p.eval("""(() => { const pl = document.querySelector('#movie_player'); if (pl && pl.toggleSubtitlesOn) pl.toggleSubtitlesOn(); })()""")
+    p.eval("(() => { window.__v.currentTime = 62; window.__v.play().catch(() => {}); })()")
+    segs = wait_for(p, "document.querySelectorAll('.ytp-caption-segment').length > 0 ? document.querySelectorAll('.ytp-caption-segment').length : 0", 25)
+    check('the mobile player draws captions in .ytp-caption-segment, as the desktop one does', bool(segs), str(segs))
+    p.eval("""(() => { const seg = document.querySelector('.ytp-caption-segment'); if (seg) { seg.textContent = 'oh my god that was fucking close'; } })()""")
+    time.sleep(1.0)
+    masked = p.eval("(document.querySelector('.ytp-caption-segment') || {}).textContent || ''")
+    check('a flagged caption line on the mobile player is masked', 'fucking' not in masked and 'oh my god' not in masked.lower(), masked)
+    shot(p, 'mobile-player')
+    p.__exit__(None, None, None)
 
 
 
@@ -3232,7 +3425,7 @@ def scenario_defaults(env):
 SCENARIOS = {'smoke': scenario_smoke, 'feed': scenario_feed, 'slider': scenario_slider, 'break': scenario_break,
              'subtitles': scenario_subtitles, 'subtitles-masked': scenario_subtitles_masked, 'live-captions': scenario_live_captions, 'falsepos': scenario_falsepos, 'positives': scenario_positives, 'watchmeta': scenario_watchmeta, 'options': scenario_options, 'ai': scenario_ai,
              'searchflow': scenario_searchflow, 'hoverpreview': scenario_hoverpreview, 'modelcheck': scenario_modelcheck, 'media-options': scenario_media_options, 'media-thumbnails': scenario_media_thumbnails, 'media-audio': scenario_media_audio,
-             'cleanup': scenario_cleanup, 'popup': scenario_popup, 'comments': scenario_comments, 'site': scenario_site, 'resets': scenario_resets, 'kev': scenario_kev, 'music': scenario_music, 'pictures': scenario_pictures, 'pictures-ui': scenario_pictures_ui, 'pictures-page': scenario_pictures_page, 'defaults': scenario_defaults, 'mobile': scenario_mobile, 'pictures-mobile': lambda env: scenario_pictures_page(env, mobile=True)}
+             'cleanup': scenario_cleanup, 'popup': scenario_popup, 'comments': scenario_comments, 'site': scenario_site, 'resets': scenario_resets, 'kev': scenario_kev, 'music': scenario_music, 'pictures': scenario_pictures, 'pictures-ui': scenario_pictures_ui, 'pictures-page': scenario_pictures_page, 'defaults': scenario_defaults, 'mobile': scenario_mobile, 'comments-mobile': scenario_comments_mobile, 'break-mobile': scenario_break_mobile, 'player-mobile': scenario_player_mobile, 'pictures-mobile': lambda env: scenario_pictures_page(env, mobile=True)}
 
 if __name__ == '__main__':
     wanted = sys.argv[1:] or [n for n in SCENARIOS if n not in ('live-captions', 'positives')]

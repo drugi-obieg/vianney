@@ -15,6 +15,7 @@ import { WindowPlanner, rms, encodeWav, bytesToBase64, clock } from '../core/aud
 import { listVerdict } from '../core/lists.js';
 import { decodeToMono16k } from '../shared/decode.js';
 import { setMuteLock, isMuteLocked } from './actions.js';
+import { onNavigating } from '../shared/nav.js';
 
 const TICK_MS = 400;
 const SILENT_RMS = 0.003;       // [choice] a window quieter than this is silence: no model call
@@ -88,7 +89,7 @@ export class AudioGuard {
 
   start() {
     this.timer = setInterval(() => this.tick(), TICK_MS);
-    window.addEventListener('yt-navigate-start', () => this.newVideo(null));
+    onNavigating(() => this.newVideo(null));
   }
 
   active() {
