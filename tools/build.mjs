@@ -7,7 +7,9 @@
 //   Firefox  the background is an event page (`scripts`; Firefox has no service workers), the Chrome-only keys and permission go, and the add-on gets its ID,
 //            the version of Firefox that has every key used here, and the declaration that AMO asks of every new add-on: it collects no data.
 //   Safari   the same, and: `persistent: false` (iOS ends a page that stays), the local model is off (shared/target.js) and so are the files and permissions that
-//            only it needs, the site m.youtube.com is matched as well (an iPhone opens that one) and Safari 18 is the least, because of `world: "MAIN"`.
+//            only it needs, and Safari 18 is the least, because of `world: "MAIN"`.
+// Every build, Chrome's included, runs on the mobile site m.youtube.com too (the manifest of extension/ says so: Brave and Firefox on Android and Safari on an iPhone
+// open that one); the Safari step below only makes sure of it.
 // Each is checked after it is made (checkBuild), and tests/build.test.js runs the check on both.
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -91,6 +93,8 @@ export function checkBuild(dir, target, manifest = JSON.parse(readFileSync(resol
     if (JSON.stringify(bss.gecko.data_collection_permissions) !== '{"required":["none"]}') fail('AMO asks for data_collection_permissions');
     if (!/^https:\/\/[^/]+\/.+\.json$/.test(bss.gecko.update_url || '')) fail('an add-on signed outside the store updates itself from an https address (update_url), which cannot be added after the first signing');
   }
+  const everyScript = [...(manifest.content_scripts || []), ...manifest.web_accessible_resources.filter((r) => r.matches.some((x) => x.includes('youtube.com')))];
+  if (!everyScript.every((c) => c.matches.includes(PHONE_SITE))) fail('the content scripts must run on the mobile site of YouTube (m.youtube.com) too');
   if (target === 'safari') {
     if (!bss.safari || !bss.safari.strict_min_version) fail('a least version of Safari');
     if (manifest.background.persistent !== false) fail('iOS needs a background that is not persistent');

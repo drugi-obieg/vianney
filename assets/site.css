@@ -139,6 +139,8 @@ a.row:hover { background: var(--hover); text-decoration: none; }
 /* the install page: the steps of the device that opens it (the layout sets <html data-platform>); without a script all of them show */
 html[data-platform="desktop"] .platform:not([data-for="desktop"]), html[data-platform="android"] .platform:not([data-for="android"]), html[data-platform="ios"] .platform:not([data-for="ios"]) { display: none; }
 .platform-other { margin-top: 18px; }
+.brave-desktop { display: none; }
+html[data-brave][data-platform="desktop"] .brave-desktop { display: block; }
 .cta { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 6px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); padding: 4px 16px; margin: 8px 0; }
 .card > p { margin: 10px 0; }

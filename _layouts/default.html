@@ -34,6 +34,8 @@
   var kind = /Android/i.test(ua) ? 'android' : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios' : 'desktop';
   var asked = (new URLSearchParams(location.search).get('platform') || '').toLowerCase();
   d.setAttribute('data-platform', ['desktop', 'android', 'ios', 'all'].indexOf(asked) >= 0 ? asked : kind);
+  // Brave says so itself (navigator.brave.isBrave()); the install page then adds a word about Brave's own blocking of ads on a computer
+  if (navigator.brave && navigator.brave.isBrave) navigator.brave.isBrave().then(function (b) { if (b) d.setAttribute('data-brave', ''); }, function () {});
 })(document.documentElement);
 </script>
 <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">

@@ -1,0 +1,9 @@
+# Where else the extension is offered. Put the link here when there is one and the install page shows it; empty means "not there yet".
+# This file is written by hand, and `npm run release` never touches it (it rewrites _data/release.json).
+#
+#   chrome:  the page of the extension in the Chrome Web Store (Chrome, Edge and Brave on a computer; Brave on Android, which opens that store itself)
+#   ios:     the App Store or TestFlight link of the Safari app, with the word to show beside it ("App Store", "TestFlight")
+chrome:
+ios:
+  url:
+  label:

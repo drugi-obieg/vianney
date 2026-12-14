@@ -31,9 +31,12 @@ export const CLEANUP_CSS = [
     'ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts])',   // the Shorts shelf of the home feed
     'ytd-rich-section-renderer:has(ytm-shorts-lockup-view-model)',
     'grid-shelf-view-model:has(ytm-shorts-lockup-view-model)',             // the Shorts shelf of search results, header included
-    ...['ytd-video-renderer', 'ytd-rich-item-renderer', 'ytd-compact-video-renderer', 'ytd-grid-video-renderer', 'yt-lockup-view-model'].map((t) => `${t}:has(${shortsLink})`),
+    ...['ytd-video-renderer', 'ytd-rich-item-renderer', 'ytd-compact-video-renderer', 'ytd-grid-video-renderer', 'yt-lockup-view-model',
+      // the mobile site (m.youtube.com, measured 2026-12-14): the cards of a search, of a video's list and of a channel's page
+      'ytm-video-with-context-renderer', 'ytm-rich-item-renderer', 'ytm-compact-video-renderer', 'ytm-media-item'].map((t) => `${t}:has(${shortsLink})`),
     ...entry('a[title="Shorts"]'),
     'ytd-mini-guide-entry-renderer[aria-label="Shorts"]',
+    'ytm-pivot-bar-item-renderer:has(.pivot-shorts)',                      // the Shorts tab at the foot of the mobile site: marked by a class, not by the word of the language
   ]),
   hide('games', [
     ...entry('a[href="/gaming"]'),
@@ -53,6 +56,8 @@ export const CLEANUP_CSS = [
   hide('banners', [
     'ytd-feed-nudge-renderer',
     'ytd-rich-section-renderer:has(ytd-feed-nudge-renderer)',
+    'ytm-feed-nudge-renderer',
+    'ytm-rich-section-renderer:has(ytm-feed-nudge-renderer)',
     'ytd-statement-banner-renderer',
     'ytd-browse[page-subtype="home"] ytd-feed-filter-chip-bar-renderer',
   ]),

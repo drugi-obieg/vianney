@@ -51,6 +51,15 @@ test('Safari: also not persistent, no local model, and the phone\'s YouTube as w
   assert.equal(transformManifest(JSON.parse(JSON.stringify({ ...chrome, content_scripts: m.content_scripts })), 'safari').content_scripts[0].matches.filter((x) => x.includes('m.youtube')).length, 1, 'not added twice');
 });
 
+test('every build, Chrome\'s too, runs on the mobile site of YouTube: that is the page Brave and Firefox on Android and Safari on an iPhone open', () => {
+  for (const [name, m] of [['chrome', chrome], ['firefox', transformManifest(chrome, 'firefox')], ['safari', transformManifest(chrome, 'safari')]]) {
+    for (const c of m.content_scripts) assert.ok(c.matches.includes('https://m.youtube.com/*') && c.matches.includes('https://www.youtube.com/*'), `${name}: ${JSON.stringify(c.matches)}`);
+    for (const r of m.web_accessible_resources.filter((x) => x.matches.some((u) => u.includes('youtube.com')))) assert.ok(r.matches.includes('https://m.youtube.com/*'), `${name}: the scripts of the page are reachable from it`);
+  }
+  const broken = { ...chrome, content_scripts: chrome.content_scripts.map((c) => ({ ...c, matches: ['https://www.youtube.com/*'] })) };
+  assert.throws(() => checkBuild('/nowhere', 'firefox', transformManifest(broken, 'firefox')), /mobile site of YouTube/, 'a build without it is refused');
+});
+
 test('the line of target.js is the only thing that differs, and only in the builds that are not for Chrome', () => {
   for (const t of TARGETS) {
     const text = targetFileText(targetJs, t);

@@ -85,7 +85,7 @@ export function findCards(root = document) {
 
 // Where the recommendations of a video page are: the list next to (or, in a narrow window, under) the video, and the cards that the player
 // shows when the video ends. A playlist you play from sits in the same column but is yours, not a recommendation.
-const RELATED = '#related, ytd-watch-next-secondary-results-renderer, .ytp-endscreen-content, .ytp-ce-element, .ytp-fullscreen-grid';
+const RELATED = '#related, ytd-watch-next-secondary-results-renderer, ytm-item-section-renderer[section-identifier="related-items"], .ytp-endscreen-content, .ytp-ce-element, .ytp-fullscreen-grid';   // the mobile site marks the list itself
 const PLAYLIST = 'ytd-playlist-panel-renderer';
 
 /** "related" for a card that YouTube recommends on a video page, "feed-card" for every other card (lists, search results, channel pages). */
@@ -100,6 +100,28 @@ const TAIL_DURATION = new RegExp(`\\s+\\d+\\s+${TIME_UNITS}(?:\\s*(?:,|and|und|e
 
 function cleanLabel(label) {
   return label.replace(/\s+/g, ' ').replace(TAIL_DURATION, '').trim();
+}
+
+// The first line of small print of a card on the mobile site: the channel's name, then the views and the age, each in a span of this class.
+const BYLINE_NAME = '.ytmBadgeAndBylineRendererItemByline > span, .ytmBadgeAndBylineRendererItemByline';
+
+/** The handle (@name) and the id (UC...) that a link to a channel holds, so that the lists can match a channel when its name is written another way. */
+function channelIdentity(a) {
+  const href = a.getAttribute('href') || '';
+  const h = href.match(/^\/(@[^/?#]+)/);
+  const c = href.match(/^\/channel\/([^/?#]+)/);
+  let handle = '';
+  try { if (h) handle = decodeURIComponent(h[1]); } catch (e) { handle = h[1]; }
+  return { handle, channelId: c ? c[1] : '' };
+}
+
+/**
+ * The title in the label of a Short's card ("Title, 471,880 views - play Short"; the words after the title are the language of the page): the part before the
+ * last comma that is followed by a number and a dash. Empty when the label has no such tail, so that no other text is taken for a title.
+ */
+export function titleOfLabel(label) {
+  const m = (label || '').replace(/\s+/g, ' ').trim().match(/^(.*?),\s*[\d.,\u00a0\s]+\S*[^,]*?\s[\u2013\u2014-]\s.*$/);
+  return m ? m[1].trim() : '';
 }
 
 /** Title and channel of a card, from attributes and text. Empty strings when not found. */
@@ -122,8 +144,9 @@ export function extractMeta(card) {
     if (t.length > title.length) title = t;
   }
   if (!title) {
-    const heading = el.querySelector('#video-title, h3, [id*="title"]');
-    if (heading) title = (heading.getAttribute('title') || heading.textContent || '').replace(/\s+/g, ' ').trim();
+    // h4: the mobile site's compact cards (m.youtube.com, a channel's page). A heading with no text but a label is a Short's: see titleOfLabel.
+    const heading = el.querySelector('#video-title, h3, h4, [id*="title"]');
+    if (heading) title = (heading.getAttribute('title') || heading.textContent || '').replace(/\s+/g, ' ').trim() || titleOfLabel(heading.getAttribute('aria-label'));
   }
   if (!title) {
     for (const a of card.anchors) {
@@ -138,14 +161,17 @@ export function extractMeta(card) {
     const t = (a.textContent || '').replace(/\s+/g, ' ').trim();
     if (t) {
       channel = t;
-      // the link also names the channel: by its handle (/@name) or its id (/channel/UC...), which the lists can match when the name is written another way
-      const href = a.getAttribute('href') || '';
-      const h = href.match(/^\/(@[^/?#]+)/);
-      const c = href.match(/^\/channel\/([^/?#]+)/);
-      try { if (h) handle = decodeURIComponent(h[1]); } catch (e) { handle = h[1]; }
-      if (c) channelId = c[1];
+      ({ handle, channelId } = channelIdentity(a));
       break;
     }
+  }
+  if (!channel) {
+    // The mobile site (m.youtube.com): the link of a card to its channel is the round picture, with no text. Its handle or id is read from the link all the same,
+    // and the name stands in the line of small print under the title, first of "name • 17,073 views • 4 days ago".
+    const link = el.querySelector(CHANNEL_LINKS);
+    const byline = el.querySelector(BYLINE_NAME);
+    const name = byline ? (byline.textContent || '').replace(/\s+/g, ' ').trim() : '';
+    if (link && name) { channel = name; ({ handle, channelId } = channelIdentity(link)); }
   }
   return { id: card.id, title, channel, handle, channelId, music: isMusic(musicSignals(el)) };
 }

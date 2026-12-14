@@ -19,6 +19,11 @@ test('the selectors name what was measured: element names, what a shelf holds, w
   assert.match(rule('shorts'), /grid-shelf-view-model:has\(ytm-shorts-lockup-view-model\)/);
   assert.match(rule('shorts'), /a\[href\^="\/shorts\/"\]/);
   assert.match(rule('shorts'), /a\[title="Shorts"\]/);
+  // the mobile site (m.youtube.com), measured 2026-12-14: its cards, its Shorts tab (found by a class, not by the word of the language) and its banner
+  assert.match(rule('shorts'), /ytm-video-with-context-renderer:has\(a\[href\^="\/shorts\/"\]\)/);
+  assert.match(rule('shorts'), /ytm-media-item:has\(a\[href\^="\/shorts\/"\]\)/);
+  assert.match(rule('shorts'), /ytm-pivot-bar-item-renderer:has\(\.pivot-shorts\)/);
+  assert.match(rule('banners'), /ytm-feed-nudge-renderer/);
   assert.match(rule('games'), /a\[href="\/gaming"\]/);
   assert.match(rule('games'), /a\[href="\/playables"\]/);
   assert.match(rule('games'), /ytd-mini-game-card-view-model/);

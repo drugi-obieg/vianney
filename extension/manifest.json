@@ -30,18 +30,18 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://www.youtube.com/*"],
+      "matches": ["https://www.youtube.com/*", "https://m.youtube.com/*"],
       "js": ["src/content/hook-main.js"],
       "run_at": "document_start",
       "world": "MAIN"
     },
     {
-      "matches": ["https://www.youtube.com/*"],
+      "matches": ["https://www.youtube.com/*", "https://m.youtube.com/*"],
       "js": ["src/content/loader.js"],
       "run_at": "document_idle"
     },
     {
-      "matches": ["https://www.youtube.com/*"],
+      "matches": ["https://www.youtube.com/*", "https://m.youtube.com/*"],
       "css": ["src/content/cleanup.css"],
       "js": ["src/content/early.js"],
       "run_at": "document_start"
@@ -50,7 +50,7 @@
   "web_accessible_resources": [
     {
       "resources": ["src/core/*.js", "src/content/*.js", "src/shared/*.js", "rules/*", "lexicon/*"],
-      "matches": ["https://www.youtube.com/*"]
+      "matches": ["https://www.youtube.com/*", "https://m.youtube.com/*"]
     },
     {
       "resources": ["src/options/options.html"],

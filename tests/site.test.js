@@ -139,14 +139,18 @@ test('on a desktop the window keeps still and its page scrolls, not the document
 const platformBlock = (html, name) => (html.match(new RegExp(`<div class="platform" data-for="${name}">([\\s\\S]*?)\\n</div>\\n(?=\\n<div class="platform"|\\n<p class="note platform-other")`)) || [])[1] || '';
 
 test('the install page says little: a download, a checksum button, five steps, and nothing about how the build is made', () => {
-  const desktop = platformBlock(install, 'desktop');
+  const desktopAll = platformBlock(install, 'desktop');
+  // the word about Brave is shown to Brave only (the layout sets <html data-brave>): it is counted by itself
+  const braveNote = (desktopAll.match(/<p class="note brave-note brave-desktop">([\s\S]*?)<\/p>/) || [])[1] || '';
+  const desktop = desktopAll.replace(/<p class="note brave-note brave-desktop">[\s\S]*?<\/p>/, '');
   assert.ok(desktop.length > 500, 'the block of a computer');
   assert.ok(visibleWords(desktop) <= 90, `the install page for a computer has ${visibleWords(desktop)} words`);
-  assert.ok(visibleWords(install) <= 190, `install.html has ${visibleWords(install)} words`);
+  assert.ok(visibleWords(braveNote) > 0 && visibleWords(braveNote) <= 30, 'a short word for Brave');
+  assert.ok(visibleWords(install) <= 280, `install.html has ${visibleWords(install)} words (three devices)`);
   assert.equal((install.match(/site\.data\.release\.sha256/g) || []).length, 1, 'the checksum is only in the Copy button, not on the page');
   assert.match(install, /<button[^>]*data-copy="\{\{ site\.data\.release\.sha256 \}\}"[^>]*>Copy SHA-256<\/button>/);
   for (const w of ['First things', 'browser store', 'for testing', 'Known limits', 'Good to know', 'shasum', 'Could not unzip', 'Brave:', 'Edge:', 'affiliated']) assert.ok(!install.includes(w), w);
-  assert.ok(!/brave:\/\/|edge:\/\//.test(install), 'only chrome:// is named: the other browsers take it over');
+  assert.ok(!/brave:\/\/|edge:\/\//.test(desktopAll), 'on a computer only chrome:// is named: the other browsers take it over (Brave on Android is another page: its flag has no chrome:// twin)');
   const steps = [...desktop.matchAll(/<span class="num">(\d)<\/span><div class="label"><span class="title">(.*?)<\/span>/g)].map((m) => [m[1], m[2].replace(/<[^>]+>/g, '').trim()]);
   assert.deepEqual(steps.map((s) => s[0]), ['1', '2', '3', '4', '5']);
   assert.equal(steps[0][1], 'Open chrome://extensions');
@@ -171,13 +175,31 @@ test('the install page shows the device that opens it: a computer, Android or an
   const android = platformBlock(install, 'android');
   const ios = platformBlock(install, 'ios');
   assert.ok(android && ios, 'both blocks are found');
+  assert.ok(visibleWords(android) <= 150, `the Android block has ${visibleWords(android)} words`);
+  assert.ok(visibleWords(ios) <= 40, `the iPhone block has ${visibleWords(ios)} words`);
+  // Brave on Android comes first: the flag that switches extensions on, how the file is put in, what Brave does by itself, and what is not known
+  assert.ok(android.indexOf('Brave for Android') < android.indexOf('Firefox for Android'), 'Brave first');
+  assert.match(android, /brave:\/\/flags\/#brave-android-extensions/, 'the flag, as the Brave developers name it (github.com/brave/brave-browser/issues/59354)');
+  assert.match(android, /Brave Beta or Nightly/);
+  assert.match(android, /Load unpacked/);
+  assert.match(android, /brave-note[^>]*>Brave blocks ads and trackers by itself/, 'Brave blocks ads by itself: said to its users');
+  assert.match(android, /We have not tried these steps on a phone\./, 'no claim that cannot be kept');
+  assert.match(android, /The normal Brave has no extensions on Android yet\./);
+  assert.match(install, /\{%- assign store_chrome = site\.data\.stores\.chrome \| default: "" %\}/, 'empty or missing: no link (an empty string is true in Liquid, so it is compared)');
+  assert.match(android, /\{%- if store_chrome != "" %\}[\s\S]*href="\{\{ store_chrome \}\}"[\s\S]*\{%- endif %\}/, 'the Chrome Web Store is offered only when there is a link');
+  assert.match(platformBlock(install, 'desktop'), /\{%- if store_chrome != "" %\}[\s\S]*href="\{\{ store_chrome \}\}"[\s\S]*\{%- endif %\}/, 'on a computer too');
   // the Firefox add-on is offered only when there is a signed file; until then the page says so
-  assert.match(android, /\{%- if site\.data\.release\.firefox %\}[\s\S]*Add to Firefox[\s\S]*\{%- else %\}[\s\S]*The signed add-on is not published yet[\s\S]*\{%- endif %\}/);
-  assert.match(android, /Desktop site/, 'the extension is made for the desktop page of YouTube: the step says how to get it on a phone');
-  assert.match(android, /Chrome for Android has no extensions, and Brave for Android only in its Nightly version/);
-  // the iPhone app is offered only when there is one (a link in _data/release.json under "ios")
-  assert.match(ios, /\{%- if site\.data\.release\.ios %\}[\s\S]*site\.data\.release\.ios\.url[\s\S]*\{%- else %\}[\s\S]*The app is not in the App Store yet[\s\S]*\{%- endif %\}/);
-  assert.ok(!/<a class="btn primary" href="\{\{ '\/downloads\/' \| append: site\.data\.release\.latest/.test(android + ios), 'the zip of Chrome is not offered to a phone');
+  assert.match(android, /\{%- if site\.data\.release\.firefox %\}[\s\S]*Add to Firefox[\s\S]*\{%- else %\}[\s\S]*Not published yet[\s\S]*\{%- endif %\}/);
+  assert.match(android, /Chrome for Android has no extensions\./);
+  assert.ok(!/Desktop site/.test(android + ios), 'the mobile site of YouTube is supported: nobody is sent to the desktop page');
+  // the iPhone app is offered only when there is one (a link in _data/stores.yml, which `npm run release` does not rewrite)
+  assert.match(ios, /\{%- if store_ios != "" %\}[\s\S]*href="\{\{ store_ios \}\}"[\s\S]*\{%- else %\}[\s\S]*The app is not in the App Store yet[\s\S]*\{%- endif %\}/);
+  assert.match(ios, /The picture check is not in the iPhone version yet\./, 'the Safari build has no picture model, and the page says so');
+  assert.ok(!/site\.data\.release\.ios/.test(install), 'nothing of the stores is read from release.json: a release rewrites that file');
+  assert.ok(!/<a class="btn primary" href="\{\{ '\/downloads\/' \| append: site\.data\.release\.latest/.test(ios), 'the zip of Chrome is not offered to an iPhone');
+  assert.match(read('_layouts/default.html'), /navigator\.brave\.isBrave\(\)\.then\(function \(b\) \{ if \(b\) d\.setAttribute\('data-brave', ''\); \}/, 'Brave is found by asking Brave');
+  assert.match(siteCss, /html\[data-brave\]\[data-platform="desktop"\] \.brave-desktop \{ display: block; \}/);
+  assert.match(read('_data/stores.yml'), /^chrome:\s*$/m, 'the data file of the stores exists, empty');
 });
 
 test('the links into the extension use its pinned ID, and only the real site may open its settings page', () => {

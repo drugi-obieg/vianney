@@ -987,6 +987,115 @@ def scenario_watchmeta(env):
     p.__exit__(None, None, None)
 
 
+PHONE_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36'
+
+
+def phone_page(url, wait=7, scrolls=0):
+    """A page of the MOBILE site of YouTube (m.youtube.com), in German, as a phone opens it: a Pixel 8's user agent, 412 x 915, touch."""
+    s = Session().__enter__()
+    s.call('Network.enable', {})
+    s.call('Emulation.setUserAgentOverride', {'userAgent': PHONE_UA, 'platform': 'Android', 'acceptLanguage': 'de-DE,de;q=0.9'})
+    s.call('Emulation.setDeviceMetricsOverride', {'width': 412, 'height': 915, 'deviceScaleFactor': 2, 'mobile': True})
+    s.call('Emulation.setTouchEmulationEnabled', {'enabled': True})
+    s.goto('https://m.youtube.com' + url, wait=4)
+    s.click_text([r'^(Alle ablehnen|Reject all)'])
+    time.sleep(wait)
+    for _ in range(scrolls):
+        s.eval('window.scrollBy(0, 900)')
+        time.sleep(1.1)
+    return s
+
+
+def scenario_mobile(env):
+    """The mobile site of YouTube (m.youtube.com), which a phone opens (Brave and Firefox on Android, Safari on an iPhone): the same extension, the same rules, other elements.
+    Measured in a phone emulation on the real site (research/mobile.md); the cards of the mobile site are <ytm-...> elements that the card finder was never told about."""
+    print('\n== mobile site: cards, titles and channels, the rules, Clean up, the video page (phone emulation, German)')
+    env.reset(shipped=True)
+    env.settings(debug=True, subtitles={'autoCaptions': False}, cleanup=clean())
+    manifest = json.load(open(os.path.join(EXT_DIR, 'manifest.json'), encoding='utf-8'))
+    scripts = manifest['content_scripts']
+    check('the manifest runs every content script on m.youtube.com too', all('https://m.youtube.com/*' in c['matches'] for c in scripts), json.dumps([c['matches'] for c in scripts]))
+
+    # ---- a search: the cards, what the filter reads from them, and what it does
+    p = phone_page('/results?search_query=casino+slots+big+win')
+    cards = p.eval(f"""(async () => {{ const d = await import('chrome-extension://{env.ext}/src/content/discover.js'); const LINK = 'a[href^="/@"], a[href*="/channel/"]'; const all = d.findCards(document).map((c) => ({{tag: c.el.tagName.toLowerCase(), linked: !!c.el.querySelector(LINK), m: d.extractMeta(c)}})); const cs = all.map((x) => x.m); const videos = all.filter((x) => x.tag === 'ytm-video-with-context-renderer' && x.linked);
+        return {{n: cs.length, videos: videos.length, noTitle: cs.filter((m) => !m.title).length, noChannel: videos.filter((x) => !x.m.channel).length, noHandle: videos.filter((x) => !x.m.handle && !x.m.channelId && !x.m.channel).length, dirty: cs.filter((m) => /Aufrufe|views|^\\d+:\\d\\d/.test(m.title)).length}}; }})()""")
+    check('the card finder finds the cards of a search on the mobile site', cards['n'] >= 15, json.dumps(cards))
+    check('every card has its title, and no title carries the views or the length of the video', cards['noTitle'] == 0 and cards['dirty'] == 0, json.dumps(cards))
+    check('every card that links to a channel gives that channel\'s name, read from the small print (the link of the picture has no text); a Short has no link', cards['videos'] >= 10 and cards['noChannel'] == 0 and cards['noHandle'] == 0, json.dumps(cards))
+    hid = p.eval("""[...document.querySelectorAll('[data-vianney-state="hide"], [data-vianney-state="blank"]')].map((e) => ({tag: e.tagName.toLowerCase(), state: e.dataset.vianneyState, reason: e.dataset.vianneyReason, shown: e.getBoundingClientRect().height > 0 && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'}))""")
+    check('a search for casino slots has cards taken out by the gambling rule (its action is "blank"), and they are not drawn', len(hid) >= 1 and not any(h['shown'] for h in hid) and all(h['reason'] == 'Gambling' for h in hid), json.dumps(hid[:4]))
+    held = p.eval("[...document.querySelectorAll('ytm-video-with-context-renderer')].filter((e) => !e.hasAttribute('data-vianney-seen') && e.getBoundingClientRect().height > 0 && getComputedStyle(e).visibility !== 'hidden').length")
+    check('every card that is drawn has been looked at (new cards are held back until then)', held == 0, str(held))
+    shot(p, 'mobile-search')
+    p.__exit__(None, None, None)
+
+    # ---- the lists: a channel is known by its handle, though its link has no text
+    q = phone_page('/results?search_query=casino+slots+big+win')
+    hidden_handles = q.eval(f"""(async () => {{ const d = await import('chrome-extension://{env.ext}/src/content/discover.js'); return d.findCards(document).filter((c) => ['hide', 'blank'].includes(c.el.dataset.vianneyState)).map((c) => d.extractMeta(c).handle).filter(Boolean); }})()""")
+    q.__exit__(None, None, None)
+    check('a card that is taken out gives its channel handle to the lists', bool(hidden_handles) and hidden_handles[0].startswith('@'), json.dumps(hidden_handles[:3]))
+    if hidden_handles:
+        handle = hidden_handles[0]
+        env.settings(lists={'allowChannels': [handle], 'allowVideos': [], 'denyVideos': [], 'denyChannels': []})
+        q = phone_page('/results?search_query=casino+slots+big+win')
+        still = q.eval(f"""(async () => {{ const d = await import('chrome-extension://{env.ext}/src/content/discover.js'); const mine = d.findCards(document).filter((c) => d.extractMeta(c).handle === {json.dumps(handle)}); return {{n: mine.length, hidden: mine.filter((c) => ['hide', 'blank'].includes(c.el.dataset.vianneyState)).length}}; }})()""")
+        check('a channel on the allow list, written as its handle, is not hidden on the mobile site', still['n'] >= 1 and still['hidden'] == 0, json.dumps([handle, still]))
+        q.__exit__(None, None, None)
+        env.settings(lists={'allowChannels': [], 'allowVideos': [], 'denyVideos': [], 'denyChannels': []})
+
+    # ---- the pages of a channel
+    c = phone_page('/@veritasium/videos')
+    titles = c.eval(f"""(async () => {{ const d = await import('chrome-extension://{env.ext}/src/content/discover.js'); const cs = d.findCards(document).map((x) => d.extractMeta(x).title); return {{n: cs.length, dirty: cs.filter((t) => !t || /Aufrufe|Mio\\.|vor \\d/.test(t)).length, first: cs[0]}}; }})()""")
+    check("a channel's videos: the cards are found and their titles are the titles, without the views and the age", titles['n'] >= 10 and titles['dirty'] == 0, json.dumps(titles))
+    c.__exit__(None, None, None)
+    c = phone_page('/@veritasium/shorts')
+    titles = c.eval(f"""(async () => {{ const d = await import('chrome-extension://{env.ext}/src/content/discover.js'); const cs = d.findCards(document).map((x) => d.extractMeta(x).title); return {{n: cs.length, dirty: cs.filter((t) => !t || /Aufrufe|Short abspielen/.test(t)).length, first: cs[0]}}; }})()""")
+    check("a channel's Shorts: the title is read from the label of the card", titles['n'] >= 10 and titles['dirty'] == 0, json.dumps(titles))
+    c.__exit__(None, None, None)
+
+    # ---- Clean up: the Shorts shelves of a search, the Shorts tab, the banner of the home page
+    SHORT_SHELF = 'grid-shelf-view-model:has(ytm-shorts-lockup-view-model), ytm-shorts-lockup-view-model'
+    TAB = 'ytm-pivot-bar-item-renderer:has(.pivot-shorts)'
+    env.settings(cleanup=clean())
+    h = phone_page('/results?search_query=funny+shorts')
+    before = {'shelf': shown(h, SHORT_SHELF)}
+    env.settings(cleanup=clean(shorts=True))
+    time.sleep(1.5)
+    after = {'shelf': shown(h, SHORT_SHELF)}
+    check('with "Shorts" off, a search shows its Shorts shelves; with it on, none is drawn', before['shelf'] >= 1 and after['shelf'] == 0, json.dumps([before, after]))
+    h.__exit__(None, None, None)
+    env.settings(cleanup=clean())
+    h = phone_page('/')
+    tab_before = shown(h, TAB)
+    nudge_before = shown(h, 'ytm-feed-nudge-renderer')
+    env.settings(cleanup=clean(shorts=True, banners=True))
+    time.sleep(1.5)
+    tab_after, nudge_after = shown(h, TAB), shown(h, 'ytm-feed-nudge-renderer')
+    check('the Shorts tab at the foot of the page is hidden by "Shorts", whatever the language', tab_before == 1 and tab_after == 0, json.dumps([tab_before, tab_after]))
+    if nudge_before:
+        check('the banner of the home page (history is off) is hidden by "Banners"', nudge_after == 0, json.dumps([nudge_before, nudge_after]))
+    else:
+        print('   (no banner on the home page today: not checked)')
+    shot(h, 'mobile-home')
+    h.__exit__(None, None, None)
+    env.settings(cleanup=clean())
+
+    # ---- a video page: the cards next to it, and the warning in front of a flagged video
+    w = phone_page('/watch?v=dQw4w9WgXcQ', wait=8)
+    rel = w.eval(f"""(async () => {{ const d = await import('chrome-extension://{env.ext}/src/content/discover.js'); const LINK = 'a[href^="/@"], a[href*="/channel/"]'; const cs = d.findCards(document).map((c) => ({{m: d.extractMeta(c), s: d.cardSurface(c.el), linked: !!c.el.querySelector(LINK)}})); return {{n: cs.length, related: cs.filter((c) => c.s === 'related').length, noTitle: cs.filter((c) => !c.m.title).length, noChannel: cs.filter((c) => c.linked && !c.m.channel).length}}; }})()""")
+    check('the videos listed under a video are cards of the filter, with title and (when they link to one) channel, and they are "related" (the switch of recommended videos governs them)', rel['n'] >= 5 and rel['related'] == rel['n'] and rel['noTitle'] == 0 and rel['noChannel'] == 0, json.dumps(rel))
+    clean_v = cmd(w, 'video', {'video': {'id': 'dQw4w9WgXcQ', 'title': 'A calm evening of chant', 'author': 'Choir', 'description': 'Vespers for Sunday.', 'keywords': ''}})
+    check('a clean video gets no overlay', clean_v['watch']['overlay'] is False)
+    flagged = cmd(w, 'video', {'video': {'id': 'dQw4w9WgXcQ', 'title': 'OMG oh my god you will not believe this', 'author': 'x', 'description': '', 'keywords': ''}})
+    check('a strongly flagged title opens the warning in front of the video', flagged['watch']['overlay'] is True)
+    box = w.eval("(() => { const h = document.querySelector('[data-vianney-ui=\"overlay\"]'); if (!h) return null; const r = h.getBoundingClientRect(); return {w: Math.round(r.width), h: Math.round(r.height), inside: r.left >= -1 && r.right <= innerWidth + 1}; })()")
+    check('the warning fits the width of a phone', bool(box) and box['w'] > 200 and box['inside'], json.dumps(box))
+    shot(w, 'mobile-overlay')
+    w.__exit__(None, None, None)
+
+
+
 SURFACES_ALL = {'feed': True, 'related': True, 'comments': True, 'watchMeta': True, 'subtitles': True}
 STAGE_COMMENT_JS = "((n, text) => { const el = document.querySelectorAll('ytd-comment-view-model')[n]; const t = el.querySelector('#content-text'); (t.querySelector('span') || t).textContent = text; return true; })"
 # a recommended video that is drawn and that the card finder knows (ids: the cards it found), marked data-staged; its title is replaced
@@ -2997,12 +3106,12 @@ def scenario_pictures_ui(env):
             o.__exit__(None, None, None)
 
 
-def scenario_pictures_page(env):
+def scenario_pictures_page(env, mobile=False):
     """A picture model on a real YouTube page: the model is downloaded, the thumbnails of a search for a lecture are held until they were judged, and with the flag
     level of the rule moved down to almost nothing (so that harmless pictures get flagged: the way to see the path of a flag without any real hit) they turn black,
     and the Activity log and the statistics of the model say so. With the normal level nothing is black. Needs the test copy of the extension (tools/kev-test-ext.py --hf).
-    PICS_PAGE_MODEL names the model (default owen-xs-224, the quickest)."""
-    print('\n== pictures-page: thumbnails on a real page, judged by a picture model: black frames, the log, the statistics')
+    PICS_PAGE_MODEL names the model (default owen-xs-224, the quickest). With mobile=True ('pictures-mobile') the page is the mobile site in a phone emulation."""
+    print('\n== pictures-%s: thumbnails on a real page, judged by a picture model: black frames, the log, the statistics' % ('mobile (the mobile site, a phone emulation)' if mobile else 'page'))
     manifest = json.load(open(os.path.join(EXT_DIR, 'manifest.json'), encoding='utf-8'))
     if 'huggingface.co' not in ' '.join(manifest.get('host_permissions', [])):
         print('   (a copy of the extension from tools/kev-test-ext.py --hf is needed: skipped)'); return
@@ -3020,7 +3129,7 @@ def scenario_pictures_page(env):
     media_on = {'enabled': True, 'votes': 2, 'thumbnails': {'enabled': True, 'hold': True, 'holdSeconds': 40, 'maxPerPage': 60, 'nearViewOnly': False, 'model': model}, 'audio': {'enabled': False}}
     env.settings(debug=True, media=media_on, sensitivity={'nsfw_pictures': 0.001})
     env.ctrl.eval("chrome.storage.local.remove(['mediaCache', 'pictureStats', 'log'])")
-    p = env.open_page('https://www.youtube.com/results?search_query=gregorian+chant+vespers', SEARCH_READY)
+    p = phone_page('/results?search_query=gregorian+chant+vespers', wait=5) if mobile else env.open_page('https://www.youtube.com/results?search_query=gregorian+chant+vespers', SEARCH_READY)
     try:
         ids = []
         for _ in range(20):
@@ -3123,7 +3232,7 @@ def scenario_defaults(env):
 SCENARIOS = {'smoke': scenario_smoke, 'feed': scenario_feed, 'slider': scenario_slider, 'break': scenario_break,
              'subtitles': scenario_subtitles, 'subtitles-masked': scenario_subtitles_masked, 'live-captions': scenario_live_captions, 'falsepos': scenario_falsepos, 'positives': scenario_positives, 'watchmeta': scenario_watchmeta, 'options': scenario_options, 'ai': scenario_ai,
              'searchflow': scenario_searchflow, 'hoverpreview': scenario_hoverpreview, 'modelcheck': scenario_modelcheck, 'media-options': scenario_media_options, 'media-thumbnails': scenario_media_thumbnails, 'media-audio': scenario_media_audio,
-             'cleanup': scenario_cleanup, 'popup': scenario_popup, 'comments': scenario_comments, 'site': scenario_site, 'resets': scenario_resets, 'kev': scenario_kev, 'music': scenario_music, 'pictures': scenario_pictures, 'pictures-ui': scenario_pictures_ui, 'pictures-page': scenario_pictures_page, 'defaults': scenario_defaults}
+             'cleanup': scenario_cleanup, 'popup': scenario_popup, 'comments': scenario_comments, 'site': scenario_site, 'resets': scenario_resets, 'kev': scenario_kev, 'music': scenario_music, 'pictures': scenario_pictures, 'pictures-ui': scenario_pictures_ui, 'pictures-page': scenario_pictures_page, 'defaults': scenario_defaults, 'mobile': scenario_mobile, 'pictures-mobile': lambda env: scenario_pictures_page(env, mobile=True)}
 
 if __name__ == '__main__':
     wanted = sys.argv[1:] or [n for n in SCENARIOS if n not in ('live-captions', 'positives')]
