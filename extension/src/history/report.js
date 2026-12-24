@@ -2,19 +2,20 @@
 // the rules and sites it came from, and the flagged pages.
 //
 // - The `history` permission is optional and requested here, on a click. The page can also give it back.
-// - Nothing is stored or sent: the report exists only while this page is open.
+// - The report is neither stored nor sent: it exists only while this page is open.
 // - Flagged pages are shown as text, not as links, so the report does not lead back to them.
 
 import { loadSettings, saveSettings, loadPack } from '../shared/config.js';
 import { Engine } from '../core/engine.js';
 import { GRADES, LOWEST, pagesFrom, judgePage, summarize } from '../core/history.js';
+import { dayStart } from '../core/habits.js';
+import { createHabits } from './habits.js';
 import { addToList } from '../core/lists.js';
 import { censor } from '../core/censor.js';
 import { t, tn, initLanguage, applyDocument, language, languageTag } from '../shared/i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const PERMISSION = { permissions: ['history'] };
-const DAY_MS = 24 * 3600 * 1000;
 const MAX_ENTRIES = 1000000;   // history.search returns 100 entries unless told otherwise
 const SLICE_MS = 40;           // the page is redrawn between slices of this length
 const PAGE_ROWS = 100;
@@ -34,6 +35,7 @@ function h(tag, props = {}, ...kids) {
 
 let settings;
 let pack;
+let habits;
 let run = 0;          // number of the current run; an older run that is still working stops
 let filter = null;    // {kind: 'rule'|'site', id} or null
 let rows = PAGE_ROWS;
@@ -109,12 +111,14 @@ async function grade() {
   $('ask').hidden = true;
   $('report').hidden = false;
   $('result').replaceChildren();
+  $('habits').hidden = true;
   say(t('Reading the history…'));
   bar.value = 0;
   bar.hidden = false;
   try {
-    const days = Number($('period').value);
-    const entries = await chrome.history.search({ text: '', startTime: days ? Date.now() - days * DAY_MS : 0, maxResults: MAX_ENTRIES });
+    const days = Number($('period').value);          // whole calendar days, today included; 0 = everything
+    const from = days ? dayStart(Date.now(), days - 1) : 0;
+    const entries = await chrome.history.search({ text: '', startTime: from, maxResults: MAX_ENTRIES });
     const pages = pagesFrom(entries);
     const engine = new Engine({ rules: pack.parsed.rules, lexicons: pack.lexicons, settings });
     const flagged = [];
@@ -132,6 +136,10 @@ async function grade() {
     if (mine !== run) return;
     say(pages.length ? '' : t('No pages in this period.'));
     if (pages.length) draw(flagged, pages.length);
+    if (!habits.loaded()) await habits.load({ stopped: () => mine !== run, progress: (x) => { bar.value = x; } });
+    if (mine !== run) return;
+    $('habits').hidden = false;
+    habits.show({ from, days, label: $('period').selectedOptions[0].textContent });
   } catch (e) {
     if (mine === run) say(t('The check failed: {reason}', { reason: String((e && e.message) || e) }));
   }
@@ -140,6 +148,7 @@ async function grade() {
 
 function askFirst(message = '') {
   run++;
+  habits.clear();
   $('report').hidden = true;
   $('result').replaceChildren();
   $('ask').hidden = false;
@@ -151,6 +160,7 @@ async function init() {
   await initLanguage(settings.language);
   applyDocument();
   pack = await loadPack(settings);
+  habits = createHabits({ h, box: $('habits'), engine: new Engine({ rules: pack.parsed.rules, lexicons: pack.lexicons, settings }), breakMinutes: () => settings.brk.afterMinutes });
   $('allow').addEventListener('click', async () => {
     let granted = false;
     try { granted = await chrome.permissions.request(PERMISSION); } catch (e) { /* a browser without a history API, such as Firefox for Android */ say(t('This browser does not let extensions read the history.')); return; }

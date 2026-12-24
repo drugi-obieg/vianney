@@ -4,6 +4,7 @@
 
 import { Engine } from '../core/engine.js';
 import { isDue } from '../core/breaktimer.js';
+import { videoIdFrom } from '../core/lists.js';
 import { loadSettings, loadPack, mergeSettings } from '../shared/config.js';
 import { initLanguage } from '../shared/i18n.js';
 import { FeedFilter } from './feed.js';
@@ -112,7 +113,10 @@ export async function start() {
   startPreviewGuard();
   thumbs.start();
   watch.start();
-  startWatchTimeTracking((seconds) => send({ type: 'watch-tick', seconds }));
+  startWatchTimeTracking((seconds, video) => send({ type: 'watch-tick', seconds, video }), () => {
+    const id = /^\/(?:watch|shorts\/|live\/)/.test(location.pathname) ? videoIdFrom(location.href.replace('/live/', '/shorts/')) : null;
+    return id && { id, title: document.title.replace(/^\(\d+\+?\)\s+/, '').replace(/(?:^|\s+-\s+)YouTube$/, '') };
+  });
   refreshBreak();
   refreshAi();
   setInterval(refreshAi, 60000);

@@ -10,6 +10,7 @@ import { CATEGORIES, modelSetting, offers, picModel } from '../core/picmodels.js
 import { statsKey, record as recordStat, mark as markStat, emptyStats } from '../core/picstats.js';
 import { askLayered } from '../core/layered.js';
 import { addToLog, compactLog } from '../core/logmerge.js';
+import { addWatch, watchKey, expiredKeys } from '../core/watchlog.js';
 import { buildLayers, statusFor, answerFor, fromExtensionPage } from '../ai/ai-router.js';
 
 // Runs read-modify-write sequences on storage one after another, so parallel tabs cannot overwrite each other.
@@ -33,6 +34,18 @@ async function appendLog(entry) {
   const log = addToLog(before, { ...entry, t: entry.t || Date.now() }, settings.log.max);
   await chrome.storage.local.set({ log });
   return { ok: true, size: log.length };
+}
+
+/** Records how long a video played (core/watchlog.js), for the history report. Nothing is recorded in a private window. */
+async function recordWatch(msg, sender, settings) {
+  if (!msg.video || !settings.log.enabled || (sender && sender.tab && sender.tab.incognito)) return;
+  const now = Date.now();
+  const key = watchKey(now);
+  const { [key]: before } = await chrome.storage.local.get(key);
+  const next = addWatch(before, { ...msg.video, seconds: msg.seconds }, now);
+  if (!next) return;
+  await chrome.storage.local.set({ [key]: next });
+  if (!before) await chrome.storage.local.remove(expiredKeys(Object.keys(await chrome.storage.local.get(null)), now));   // once a day
 }
 
 let kevAnnounced = false;   // set once the end of a Kev-0.6B download has been announced to the tabs
@@ -154,7 +167,9 @@ async function handle(msg, sender) {
 
     case 'watch-tick':
       return exclusive(async () => {
-        const { brk } = await loadSettings();
+        const settings = await loadSettings();
+        const { brk } = settings;
+        await recordWatch(msg, sender, settings);
         const next = addPlayback(await readBreakState(brk), Date.now(), Number(msg.seconds) || 0, brk);
         await chrome.storage.local.set({ breakState: next });
         return { ok: true, accumSeconds: next.accumSeconds };

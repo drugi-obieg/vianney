@@ -23,7 +23,7 @@
   <section id="report" hidden>
     <div class="row-bar">
       <label class="inline"><span data-i18n>Period</span> <select id="period">
-        <option value="1" data-i18n>Last 24 hours</option>
+        <option value="1" data-i18n>Today</option>
         <option value="7" selected data-i18n>Last 7 days</option>
         <option value="30" data-i18n>Last 30 days</option>
         <option value="0" data-i18n>Entire history</option>
@@ -33,6 +33,7 @@
     </div>
     <progress id="progress" max="1" value="0" hidden></progress>
     <div id="result"></div>
+    <div id="habits"></div>
   </section>
 </main>
 <script type="module" src="report.js"></script>

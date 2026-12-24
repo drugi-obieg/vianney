@@ -96,8 +96,13 @@ An extra: **Open report**, in the pop-up (Activity) or on the settings page (Act
 - **Rules.** The text rules for list titles, with your switches and sensitivity levels. The word lists decide alone; the on-device model is not asked, because a history has thousands of pages. Allowed and blocked videos count as such, and a site with a Catholic name is spared like a Catholic channel.
 - **Grade.** The share of flagged pages: A below 1%, B 3%, C 6%, D 12%, E 25%, otherwise F (chosen, not measured). A page counts once, however often it was opened, and fewer than 20 pages get no grade.
 - **Privacy.** The `history` permission is optional and asked for on the first report; *Withdraw permission* gives it back. The report is neither stored nor sent. Flagged pages are listed as text, not as links.
+- **Time online.** Below the grade: a calendar of the last 13 weeks (redder means more time; a day can be chosen), the hours of the day by kind of site, the YouTube videos watched, and flags for days of 4 hours or more, nights with 30 minutes or more between 23:00 and 5:00, and sittings as long as the break reminder's time (limits chosen, not measured).
+  - The history API has no visit lengths. A visit lasts until the next one; after a gap of more than 15 minutes (30 for a video) it counts 2 minutes.
+  - From this version on, the service worker records how long each YouTube video plays (`watched-<day>` in `chrome.storage.local`, 91 days, not in private windows). *Delete recorded watch times* removes it; clearing the browser's history does not.
+  - Chromium's own `History` file does have lengths (`visits.visit_duration`). The user can choose it in the report; it is read in the page and not stored. A length includes the time a tab was merely open, so it only shortens a visit, except for a video (up to 60 minutes).
+  - The kind of a site comes from a list of known hosts and a few words in the name; the rest is "Search and other".
 - **Limits.** The word lists are mostly English and were written for video titles. Safari has no history API, so its build has no report.
-- **Where the code is.** `core/history.js` (what is read from an address, the verdict, the grade) and `src/history/` (the page). Tests: `tests/history.test.js`.
+- **Where the code is.** `core/history.js` (what is read from an address, the verdict, the grade), `core/habits.js` (time online), `core/sitecategory.js`, `core/watchlog.js` (recorded playback), `core/historyfile.js` (a small SQLite reader) and `src/history/` (the page). Tests: `tests/history.test.js`, `tests/habits.test.js`.
 
 ## Other browsers
 

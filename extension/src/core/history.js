@@ -22,6 +22,17 @@ export function gradeOf(flagged, total) {
 const YOUTUBE = /^(?:(?:www|m|music)\.)?youtube\.com$|^youtu\.be$/;
 const SEARCH_PARAMS = ['q', 'query', 'search_query', 'search', 'p'];
 
+/** Video id of a YouTube address, or ''. */
+export function youtubeId(url) {
+  return YOUTUBE.test(url.hostname) ? videoIdFrom(url.href) || '' : '';
+}
+
+/** A page title without the counter of unread messages and the name YouTube. */
+export const cleanTitle = (title, youtube) => {
+  const text = String(title || '').trim().replace(/^\(\d+\+?\)\s+/, '');     // "(3) Title"
+  return youtube ? text.replace(/(?:^|\s+-\s+)YouTube$/, '') : text;
+};
+
 const decode = (s) => { try { return decodeURIComponent(s); } catch (e) { return s; } };
 
 /**
@@ -63,10 +74,9 @@ export function pageFrom(entry) {
   try { url = new URL(entry.url); } catch (e) { return null; }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
   const youtube = YOUTUBE.test(url.hostname);
-  let title = String(entry.title || '').trim().replace(/^\(\d+\+?\)\s+/, '');     // "(3) Title": a counter of unread messages
+  let title = cleanTitle(entry.title, youtube);
   if (/^https?:\/\//i.test(title)) title = '';                                       // a page without a title may carry its address
-  if (youtube) title = title.replace(/(?:^|\s+-\s+)YouTube$/, '');
-  const id = youtube ? videoIdFrom(entry.url) || '' : '';
+  const id = youtubeId(url);
   return {
     key: [url.host, url.pathname, id, title].join('|'),
     host: url.hostname.replace(/^www\./, ''),

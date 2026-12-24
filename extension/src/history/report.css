@@ -13,6 +13,56 @@
 .tally .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tally .bar { height: 8px; border-start-end-radius: 4px; border-end-end-radius: 4px; background: var(--accent); min-width: 2px; }
 .tally .n { text-align: end; font-variant-numeric: tabular-nums; }
-.report .log { max-height: none; }
 .report .log li > div { overflow-wrap: anywhere; }
 @media (max-width: 600px) { .report { width: auto; margin: 0; padding: 14px; border: 0; border-radius: 0; } }
+
+/* ------------------------------------------------------------ time online */
+/* Kinds of site in a fixed order that people with a color vision deficiency can tell apart (checked for both modes against
+   the card color); the calendar has its own ramp of reds. */
+:root {
+  --video: #257de0; --social: #f47230; --news: #00b894; --shopping: #f2a600; --games: #ee7fac; --work: #008a17; --faith: #6a4ce2; --other: #a5a5ab;
+  --red-0: #ececef; --red-1: #fbd3d0; --red-2: #f3a09b; --red-3: #e4605b; --red-4: #c42b27; --red-5: #8a1310;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --video: #338ced; --social: #e76624; --news: #00a888; --shopping: #d28e05; --games: #e24d8b; --work: #0aac23; --faith: #9887ef; --other: #7c7c82;
+    --red-0: #3d3d40; --red-1: #532a29; --red-2: #7d2d2a; --red-3: #ad332e; --red-4: #dc3a33; --red-5: #ff5a50;
+  }
+}
+.cat-video { background: var(--video); } .cat-social { background: var(--social); } .cat-news { background: var(--news); } .cat-shopping { background: var(--shopping); }
+.cat-games { background: var(--games); } .cat-work { background: var(--work); } .cat-faith { background: var(--faith); } .cat-other { background: var(--other); }
+.red-0 { background: var(--red-0); } .red-1 { background: var(--red-1); } .red-2 { background: var(--red-2); } .red-3 { background: var(--red-3); } .red-4 { background: var(--red-4); } .red-5 { background: var(--red-5); }
+
+#habits h2 { margin: 34px 0 2px; font-size: 22px; font-weight: 400; }
+#range-label { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--text); }
+.chart { padding: 14px; }
+.chart details { margin: 10px 0 0; font-size: 12.5px; }
+.cal-scroll, .table-scroll { overflow-x: auto; }
+.cal { display: grid; grid-template-columns: max-content repeat(13, minmax(18px, 34px)); grid-template-rows: 16px repeat(7, 20px); gap: 4px; padding: 2px; }
+.cal-label { font-size: 11px; color: var(--muted); align-self: center; white-space: nowrap; padding-inline-end: 6px; }
+button.day { all: unset; box-sizing: border-box; border-radius: 4px; cursor: pointer; }
+button.day.red-0 { background: var(--red-0); } button.day.red-1 { background: var(--red-1); } button.day.red-2 { background: var(--red-2); }
+button.day.red-3 { background: var(--red-3); } button.day.red-4 { background: var(--red-4); } button.day.red-5 { background: var(--red-5); }
+button.day:hover, button.day:focus-visible, button.day[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: 0; }
+.cal-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 10px; font-size: 11.5px; color: var(--muted); }
+.cal-legend i { width: 12px; height: 12px; border-radius: 3px; }
+.cal-legend span { margin-inline-end: 8px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-inline-end: 6px; }
+.legend strong { font-weight: 400; color: var(--text); }
+.plot { position: relative; height: 170px; margin: 18px 0 0; margin-inline-start: 52px; }
+.gridline { position: absolute; inset-inline: 0; border-top: 1px solid var(--line); }
+.gridline span { position: absolute; inset-inline-end: calc(100% + 8px); top: -8px; font-size: 11px; line-height: 16px; color: var(--muted); white-space: nowrap; }
+.columns { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(24, 1fr); }
+.column { display: flex; flex-direction: column-reverse; align-items: center; height: 100%; }
+.column:hover { background: var(--hover); }
+.column i { width: min(24px, calc(100% - 4px)); border-top: 2px solid var(--card); }   /* the gap between two kinds */
+.column i:last-child { border-top: 0; border-radius: 4px 4px 0 0; }
+.axis { display: grid; grid-template-columns: repeat(4, 1fr); margin-inline-start: 52px; padding-top: 4px; font-size: 11px; color: var(--muted); }
+.chart table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.chart th, .chart td { padding: 3px 10px; text-align: end; font-weight: 400; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.chart th { color: var(--muted); }
+.tip { position: fixed; z-index: 10; pointer-events: none; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--card); color: var(--muted); box-shadow: 0 6px 20px rgba(0, 0, 0, .25); font-size: 12px; }
+.tip strong { font-weight: 400; color: var(--text); }
+.tip .key { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-inline-end: 6px; vertical-align: middle; }
+#videos .label { overflow-wrap: anywhere; }
