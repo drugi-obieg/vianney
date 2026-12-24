@@ -1,0 +1,18 @@
+/* Browsing-history report. Colors, rows and controls come from ../options/options.css. */
+.report { width: min(720px, calc(100% - 32px)); margin: 26px auto; padding: 18px 24px 34px; background: var(--window); border: 1px solid var(--line-strong); border-radius: 12px; }
+#progress { width: 100%; }
+.grade { display: flex; align-items: center; gap: 18px; padding: 14px 18px; }
+.grade .letter { flex: none; min-width: 1em; font-size: 52px; line-height: 1; text-align: center; }
+.grade .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+/* One row per rule or site: name, bar, number. A click filters the list of pages. */
+.tally { all: unset; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) 38% 3.5em; align-items: center; gap: 12px; width: 100%; padding: 7px 14px; cursor: pointer; font-size: 13.5px; }
+.tally + .tally { border-top: 1px solid var(--line); }
+.tally:hover { background: var(--hover); }
+.tally:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tally[aria-pressed="true"] { background: var(--accent-soft); }
+.tally .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tally .bar { height: 8px; border-start-end-radius: 4px; border-end-end-radius: 4px; background: var(--accent); min-width: 2px; }
+.tally .n { text-align: end; font-variant-numeric: tabular-nums; }
+.report .log { max-height: none; }
+.report .log li > div { overflow-wrap: anywhere; }
+@media (max-width: 600px) { .report { width: auto; margin: 0; padding: 14px; border: 0; border-radius: 0; } }

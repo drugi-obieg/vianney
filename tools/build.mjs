@@ -38,8 +38,8 @@ const OPTIONS_PAGE = 'src/options/options.html';
 
 /** The TARGET line of src/shared/target.js for each build; the rest of the file is unchanged. */
 export const TARGET_LINE = {
-  firefox: "export const TARGET = Object.freeze({ name: 'firefox', kev: true });",
-  safari: "export const TARGET = Object.freeze({ name: 'safari', kev: false });",
+  firefox: "export const TARGET = Object.freeze({ name: 'firefox', kev: true, history: true });",
+  safari: "export const TARGET = Object.freeze({ name: 'safari', kev: false, history: false });",
 };
 
 export function targetFileText(chromeText, target) {
@@ -77,6 +77,7 @@ export function transformManifest(chrome, target) {
     // No local model here: no model files to store, no host permission to request, no WebAssembly to compile.
     m.permissions = m.permissions.filter((p) => p !== 'unlimitedStorage');
     delete m.optional_host_permissions;
+    delete m.optional_permissions;        // `history`: Safari has no history API
     m.content_security_policy = { extension_pages: "script-src 'self';" };
     const phone = (matches) => (matches.includes('https://www.youtube.com/*') && !matches.includes(PHONE_SITE) ? [...matches, PHONE_SITE] : matches);
     m.content_scripts = m.content_scripts.map((c) => ({ ...c, matches: phone(c.matches) }));

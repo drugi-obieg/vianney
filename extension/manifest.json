@@ -22,6 +22,7 @@
     "type": "module"
   },
   "permissions": ["storage", "offscreen", "unlimitedStorage"],
+  "optional_permissions": ["history"],
   "optional_host_permissions": ["https://huggingface.co/*", "https://*.hf.co/*"],
   "externally_connectable": {
     "matches": ["https://vianney.cc/*", "https://www.vianney.cc/*"]

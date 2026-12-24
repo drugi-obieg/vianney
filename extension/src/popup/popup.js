@@ -6,6 +6,7 @@ import { parseRules } from '../core/rules.js';
 import { formatDuration, isDue } from '../core/breaktimer.js';
 import { addToList } from '../core/lists.js';
 import { censor } from '../core/censor.js';
+import { TARGET } from '../shared/target.js';
 import { t, N_, initLanguage, applyDocument, language, languageTag } from '../shared/i18n.js';
 
 const $ = (id) => document.getElementById(id);
@@ -119,6 +120,7 @@ function renderActivity() {
   }
   box.append(list);
   box.append(h('div', { class: 'group-title' }, ''), h('div', { class: 'group' }, h('div', { class: 'row' }, h('button', { class: 'pill', type: 'button', onclick: () => openOptions('#log') }, t('Open Activity')))));
+  if (TARGET.history) box.append(...group(t('Browsing history'), [h('div', { class: 'row' }, h('button', { class: 'pill', type: 'button', onclick: () => { chrome.tabs.create({ url: chrome.runtime.getURL('src/history/report.html') }); window.close(); } }, t('Open report')))]));
 }
 
 function openOptions(hash) {

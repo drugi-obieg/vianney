@@ -17,6 +17,7 @@ import { normalizeTitles } from '../core/cleanup.js';
 import { t, tn, N_, initLanguage, applyDocument, LANGUAGES, AUTO, isLanguage, language, languageTag } from '../shared/i18n.js';
 import { icon } from './icons.js';
 import { createPictures } from './pictures.js';
+import { TARGET } from '../shared/target.js';
 import { picModel, modelSetting } from '../core/picmodels.js';
 
 const $ = (id) => document.getElementById(id);
@@ -961,6 +962,8 @@ function renderLog() {
 }
 
 function bindLog() {
+  $('history-group').hidden = !TARGET.history;
+  $('history-open').addEventListener('click', () => chrome.tabs.create({ url: chrome.runtime.getURL('src/history/report.html') }));
   $('log-flagged').addEventListener('change', renderLog);
   $('log-clear').addEventListener('click', async () => { await chrome.storage.local.set({ log: [] }); });
   $('log-export').addEventListener('click', () => {

@@ -89,6 +89,16 @@ The extension and the website exist in 17 languages. The extension follows the b
 - **Tools.** `node tools/i18n.mjs check` and `node tools/site-i18n.mjs check` compare the catalogs with the English texts. `node tools/make-site-pages.mjs` writes the page of each language, and `node tools/make-locales.mjs` writes the Chrome `_locales`. `node tools/speech-languages.mjs check` tests the speech lists (`tests/speech-languages.test.js`).
 - **Design.** `research/i18n.md`, `research/i18n-speech-lists.md` and `tools/i18n-guide.md`.
 
+## Browsing-history report
+
+An extra: **Open report**, in the pop-up (Activity) or on the settings page (Activity), grades the pages of the browsing history, on any site, by title and address alone.
+
+- **Rules.** The text rules for list titles, with your switches and sensitivity levels. The word lists decide alone; the on-device model is not asked, because a history has thousands of pages. Allowed and blocked videos count as such, and a site with a Catholic name is spared like a Catholic channel.
+- **Grade.** The share of flagged pages: A below 1%, B 3%, C 6%, D 12%, E 25%, otherwise F (chosen, not measured). A page counts once, however often it was opened, and fewer than 20 pages get no grade.
+- **Privacy.** The `history` permission is optional and asked for on the first report; *Withdraw permission* gives it back. The report is neither stored nor sent. Flagged pages are listed as text, not as links.
+- **Limits.** The word lists are mostly English and were written for video titles. Safari has no history API, so its build has no report.
+- **Where the code is.** `core/history.js` (what is read from an address, the verdict, the grade) and `src/history/` (the page). Tests: `tests/history.test.js`.
+
 ## Other browsers
 
 The code is the same for every browser. `tools/build.mjs` makes the three things that differ: the manifest, one small file (`extension/src/shared/target.js`, which states what the build offers) and, for Safari, the omission of the local model's files. Where a browser lacks a feature the code asks for the feature, not for the browser's name.

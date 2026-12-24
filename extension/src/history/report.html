@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n>Browsing history report</title>
+<link rel="icon" type="image/png" href="../../icons/icon32.png">
+<link rel="stylesheet" href="../options/options.css">
+<link rel="stylesheet" href="report.css">
+</head>
+<body>
+<main class="report">
+  <header class="pane-head">
+    <img class="app-icon" src="../../icons/icon128.png" alt="" width="44" height="44">
+    <div><h2 data-i18n>Browsing history report</h2><p data-i18n>Checks the title and address of each page you visited, with the rules and sensitivity you use on YouTube. The report is made on this computer and is not stored.</p></div>
+  </header>
+
+  <section id="ask" hidden>
+    <div class="group"><div class="row"><div class="label" data-i18n>The browser asks for permission to read your history.</div><div class="control"><button id="allow" class="primary" data-i18n>Continue</button></div></div></div>
+  </section>
+  <p id="message" class="muted" role="status" aria-live="polite"></p>
+
+  <section id="report" hidden>
+    <div class="row-bar">
+      <label class="inline"><span data-i18n>Period</span> <select id="period">
+        <option value="1" data-i18n>Last 24 hours</option>
+        <option value="7" selected data-i18n>Last 7 days</option>
+        <option value="30" data-i18n>Last 30 days</option>
+        <option value="0" data-i18n>Entire history</option>
+      </select></label>
+      <span class="spacer"></span>
+      <button id="withdraw" data-i18n>Withdraw permission</button>
+    </div>
+    <progress id="progress" max="1" value="0" hidden></progress>
+    <div id="result"></div>
+  </section>
+</main>
+<script type="module" src="report.js"></script>
+</body>
+</html>
