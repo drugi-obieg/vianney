@@ -28,6 +28,11 @@ export const TOKENS = ['shorts', 'games', 'movies', 'explore', 'more', 'banners'
 
 const hide = (token, selectors) => selectors.map((s) => `html[data-vianney-clean~="${token}"] ${s}`).join(',\n') + ' { display: none !important; }';
 const entry = (inner) => [`ytd-guide-entry-renderer:has(${inner})`, `ytd-mini-guide-entry-renderer:has(${inner})`];
+// Since the end of 2026 the sidebar can be one single section: Home, Shorts, Subscriptions, and a list "More" with the
+// entries of the former sections. There only the entries are hidden, never the section, which would take Home with it.
+const MORE_LIST = 'ytd-guide-collapsible-section-entry-renderer';
+const ownSection = (link) => `ytd-guide-section-renderer:has(${link}):not(:has(a[href="/"], ${MORE_LIST}))`;
+const inMore = (links) => `${MORE_LIST}:has(a[href="/premium"]) ytd-guide-entry-renderer:has(${links})`;
 const shortsLink = 'a[href^="/shorts/"]';
 
 export const CLEANUP_CSS = [
@@ -57,8 +62,8 @@ export const CLEANUP_CSS = [
     'ytd-shelf-renderer:has(ytd-movie-renderer)',
   ]),
   // the sidebar section with Music, Live, Gaming, Podcasts and so on; found by its Music entry (a link to a fixed channel)
-  hide('explore', ['ytd-guide-section-renderer:has(a[href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"])']),
-  hide('more', ['ytd-guide-section-renderer:has(a[href="/premium"])']),
+  hide('explore', [ownSection('a[href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"]'), inMore('a[href^="/channel/UC"], a[href^="/feed/storefront"], a[href="/feed/charts"], a[href="/gaming"], a[href="/podcasts"], a[href="/playables"]')]),
+  hide('more', [ownSection('a[href="/premium"]'), inMore('a[href="/premium"], a[href^="https://music.youtube.com"], a[href^="https://www.youtubekids.com"], a[href="/labs"]')]),
   hide('banners', [
     'ytd-feed-nudge-renderer',
     'ytd-rich-section-renderer:has(ytd-feed-nudge-renderer)',

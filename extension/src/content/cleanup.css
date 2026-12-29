@@ -27,8 +27,10 @@ html[data-vianney-clean~="movies"] ytd-movie-renderer,
 html[data-vianney-clean~="movies"] ytd-compact-movie-renderer,
 html[data-vianney-clean~="movies"] ytd-shelf-renderer:has(ytd-grid-movie-renderer),
 html[data-vianney-clean~="movies"] ytd-shelf-renderer:has(ytd-movie-renderer) { display: none !important; }
-html[data-vianney-clean~="explore"] ytd-guide-section-renderer:has(a[href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"]) { display: none !important; }
-html[data-vianney-clean~="more"] ytd-guide-section-renderer:has(a[href="/premium"]) { display: none !important; }
+html[data-vianney-clean~="explore"] ytd-guide-section-renderer:has(a[href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"]):not(:has(a[href="/"], ytd-guide-collapsible-section-entry-renderer)),
+html[data-vianney-clean~="explore"] ytd-guide-collapsible-section-entry-renderer:has(a[href="/premium"]) ytd-guide-entry-renderer:has(a[href^="/channel/UC"], a[href^="/feed/storefront"], a[href="/feed/charts"], a[href="/gaming"], a[href="/podcasts"], a[href="/playables"]) { display: none !important; }
+html[data-vianney-clean~="more"] ytd-guide-section-renderer:has(a[href="/premium"]):not(:has(a[href="/"], ytd-guide-collapsible-section-entry-renderer)),
+html[data-vianney-clean~="more"] ytd-guide-collapsible-section-entry-renderer:has(a[href="/premium"]) ytd-guide-entry-renderer:has(a[href="/premium"], a[href^="https://music.youtube.com"], a[href^="https://www.youtubekids.com"], a[href="/labs"]) { display: none !important; }
 html[data-vianney-clean~="banners"] ytd-feed-nudge-renderer,
 html[data-vianney-clean~="banners"] ytd-rich-section-renderer:has(ytd-feed-nudge-renderer),
 html[data-vianney-clean~="banners"] ytm-feed-nudge-renderer,

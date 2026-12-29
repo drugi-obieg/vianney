@@ -12,7 +12,7 @@
 // Which video a player shows comes from the player itself (players-main.js), so the cover stays while the page around it
 // changes to another place. The pictures over the time bar are covered by seekpreview.js.
 
-import { parseStoryboard, picturesOf, nextSheet, sheetAt, sheetUrl, coverSpans } from '../core/storyboard.js';
+import { parseStoryboard, picturesOf, nextSheet, sheetAt, sheetSources, sheetUrl, coverSpans } from '../core/storyboard.js';
 import { listVerdict } from '../core/lists.js';
 import { onNavigating } from '../shared/nav.js';
 import { t } from '../shared/i18n.js';
@@ -21,16 +21,27 @@ import { SeekPreviews } from './seekpreview.js';
 const TICK_MS = 200;
 const AHEAD_SECONDS = 150;           // how far ahead of the visible position the preview pictures are judged
 const RETRY_MS = 5000;
+const FETCH_MS = 5000;
 const BOARD_HOLD_SECONDS = 12;       // with preview pictures one judgement settles a long stretch, so it is waited for: loading the model takes a few seconds
 const PLAYER = '#movie_player, .html5-video-player';
 const MIN_SIDE = 160;                // smaller videos (previews, stickers) are left alone
 
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-async function fetchBase64(url) {
-  const res = await fetch(url, { credentials: 'omit' });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const bytes = new Uint8Array(await res.arrayBuffer());
+async function fetchSheet(url) {
+  let error;
+  for (const source of sheetSources(url)) {
+    try {
+      const res = await fetch(source, { credentials: 'omit', signal: AbortSignal.timeout(FETCH_MS) });
+      if (res.ok) return await res.blob();
+      error = new Error(`HTTP ${res.status}`);
+    } catch (e) { error = e; }
+  }
+  throw error;
+}
+
+async function toBase64(blob) {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
   let s = '';
   for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192));
   return btoa(s);
@@ -129,7 +140,7 @@ export class VideoGuard {
   }
 
   start() {
-    this.previews = new SeekPreviews({ trackOf: (id) => this.tracks.get(`id:${id}`), wanted: () => this.work() });
+    this.previews = new SeekPreviews({ trackOf: (id) => this.tracks.get(`id:${id}`), wanted: () => this.work(), allowed: (tr) => this.allowed(tr.details), judge: (url, crop) => this.judgePart(url, crop) });
     window.addEventListener('message', (e) => {
       if (e.source !== window || !e.data || e.data.source !== 'vianney-main') return;
       if (e.data.type === 'video') this.onDetails(e.data.video);
@@ -174,6 +185,7 @@ export class VideoGuard {
   settingsChanged() {
     const model = this.engine.mediaModel();
     if (this.model !== model) this.tracks.clear();
+    if (this.previews) this.previews.forget();
     this.model = model;
     for (const tr of this.tracks.values()) this.plan(tr);
     if (this.previews) this.previews.refresh();
@@ -258,7 +270,7 @@ export class VideoGuard {
     if (sheet === null) return;
     const ask = { type: 'video-sheet', spec: this.specOf(tr.board), sheet, categories: this.categories() };
     let r = await this.send(ask);
-    if (r && r.error === 'need-image') r = await this.send({ ...ask, image: await fetchBase64(sheetUrl(tr.board, sheet)) });
+    if (r && r.error === 'need-image') r = await this.send({ ...ask, image: await toBase64(await fetchSheet(sheetUrl(tr.board, sheet))) });
     if (!r || !r.scores) { this.failed(tr); return; }
     tr.sheets.set(sheet, true);
     tr.wanted.delete(sheet);
@@ -280,6 +292,19 @@ export class VideoGuard {
     if (!r || !r.scores) { this.failed(tr); return; }
     tr.scores.set(frame.t, r.scores);
     this.plan(tr);
+  }
+
+  /** Judges a part of a sheet whose video is not known (seekpreview.js). `crop` in fractions of the sheet. */
+  async judgePart(url, crop) {
+    const sheet = await createImageBitmap(await fetchSheet(url));
+    const canvas = document.createElement('canvas');
+    canvas.width = 320;
+    canvas.height = 180;
+    canvas.getContext('2d').drawImage(sheet, crop.x * sheet.width, crop.y * sheet.height, crop.w * sheet.width, crop.h * sheet.height, 0, 0, 320, 180);
+    sheet.close();
+    const r = await this.send({ type: 'video-frame', image: canvas.toDataURL('image/jpeg', 0.9).split(',')[1], categories: this.categories() });
+    if (!r || !r.scores) throw new Error((r && r.error) || 'no answer');
+    return !!this.engine.judgeScores(r.scores);
   }
 
   askAhead(video) {

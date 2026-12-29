@@ -51,7 +51,7 @@ test('a picture over the time bar is dark while its stretch is flagged or not ju
   const board = parseStoryboard('https://i.ytimg.com/sb/abcdefghijk/storyboard3_L$L/$N.jpg?sqp=x|320#180#104#3#3#5000#M$M#rs$C');
   const tr = { board, spans: [{ start: 12.5, end: 27.5 }], sheets: new Map([[0, true]]), gaveUp: false };
   assert.deepEqual(darkTimes(tr, [5, 15, 20, 30, 45]), [false, true, true, false, true], 'second 45 is on sheet 1');
-  assert.deepEqual(darkTimes({ ...tr, gaveUp: true }, [5, 15, 45]), [false, true, false]);
+  assert.deepEqual(darkTimes({ ...tr, gaveUp: true }, [5, 15, 45]), [false, true, true], 'after a failure it stays black until the next try');
 });
 
 test('a source keeps the video its player named, whatever the address bar says by then', () => {
@@ -71,4 +71,10 @@ test('a source keeps the video its player named, whatever the address bar says b
   assert.equal(g.track(video('blob:1', player('movie_player', true))).key, 'src:blob:1', 'an ad is judged by itself');
   g.details = null;
   assert.equal(g.track(video('blob:1', main)).key, 'id:aaaaaaaaaaa', 'the page is being left');
+});
+
+test('a stretch the user chose to see is not dark over the time bar either', () => {
+  const board = parseStoryboard('https://i.ytimg.com/sb/abcdefghijk/storyboard3_L$L/$N.jpg?sqp=x|320#180#104#3#3#5000#M$M#rs$C');
+  const tr = { board, spans: [{ start: 12.5, end: 27.5 }], shown: new Set([12.5]), sheets: new Map([[0, true]]), gaveUp: false };
+  assert.deepEqual(darkTimes(tr, [15, 45]), [false, true]);
 });

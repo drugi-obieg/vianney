@@ -32,6 +32,9 @@ test('the selectors name what was measured: element names, what a shelf holds, w
   assert.match(rule('movies'), /ytd-movie-renderer/);
   assert.match(rule('movies'), /ytd-grid-movie-renderer/);
   assert.match(rule('explore'), /UC-9-kyTW8ZkZNDHQJ6FgpwQ/);
+  for (const token of ['explore', 'more']) {
+    for (const sel of rule(token).split(/,\n/).filter((l) => /~="\w+"\] ytd-guide-section-renderer/.test(l))) assert.match(sel, /:not\(:has\(a\[href="\/"\]/, 'a section with Home in it is never hidden as a whole');
+  }
   assert.match(rule('more'), /a\[href="\/premium"\]/);
   assert.match(rule('banners'), /ytd-feed-nudge-renderer/);
   assert.match(CLEANUP_CSS, /\[data-vianney-shelf="hidden"\] \{ display: none !important; \}/);

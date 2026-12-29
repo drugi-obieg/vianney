@@ -1472,6 +1472,9 @@ const CLEANUP_DEFAULTS = Object.freeze({
 const TOKENS = ['shorts', 'games', 'movies', 'explore', 'more', 'banners'];
 const hide = (token, selectors) => selectors.map((s) => `html[data-vianney-clean~="${token}"] ${s}`).join(',\n') + ' { display: none !important; }';
 const entry = (inner) => [`ytd-guide-entry-renderer:has(${inner})`, `ytd-mini-guide-entry-renderer:has(${inner})`];
+const MORE_LIST = 'ytd-guide-collapsible-section-entry-renderer';
+const ownSection = (link) => `ytd-guide-section-renderer:has(${link}):not(:has(a[href="/"], ${MORE_LIST}))`;
+const inMore = (links) => `${MORE_LIST}:has(a[href="/premium"]) ytd-guide-entry-renderer:has(${links})`;
 const shortsLink = 'a[href^="/shorts/"]';
 const CLEANUP_CSS = [
   hide('shorts', [
@@ -1497,8 +1500,8 @@ const CLEANUP_CSS = [
     'ytd-shelf-renderer:has(ytd-grid-movie-renderer)',
     'ytd-shelf-renderer:has(ytd-movie-renderer)',
   ]),
-  hide('explore', ['ytd-guide-section-renderer:has(a[href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"])']),
-  hide('more', ['ytd-guide-section-renderer:has(a[href="/premium"])']),
+  hide('explore', [ownSection('a[href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"]'), inMore('a[href^="/channel/UC"], a[href^="/feed/storefront"], a[href="/feed/charts"], a[href="/gaming"], a[href="/podcasts"], a[href="/playables"]')]),
+  hide('more', [ownSection('a[href="/premium"]'), inMore('a[href="/premium"], a[href^="https://music.youtube.com"], a[href^="https://www.youtubekids.com"], a[href="/labs"]')]),
   hide('banners', [
     'ytd-feed-nudge-renderer',
     'ytd-rich-section-renderer:has(ytd-feed-nudge-renderer)',
@@ -1653,7 +1656,7 @@ function createOverlay({ title, reason, anyway, onWatch, onLeave }) {
 return { createOverlay };
 })();
 M["core/storyboard.js"] = (() => {
-const HOST = /^https:\/\/i\.ytimg\.com\/sb\/([\w-]{11})\//;
+const HOST = /^https:\/\/i\d*\.ytimg\.com\/sb\/([\w-]{11})\//;      // i, i1 … i9: the same pictures on several servers
 const MAX_PICTURES = 5000;
 const MARGIN = 2.5;                  // seconds
 function parseStoryboard(spec) {
@@ -1678,6 +1681,9 @@ function parseStoryboard(spec) {
 function sheetUrl(board, sheet) {
   return `${board.base.replace('$L', board.level).replace('$N', board.name.replace('$M', sheet))}&sigh=${encodeURIComponent(board.signature).replace(/%24/g, '$')}`;
 }
+function sheetSources(url) {
+  return [...new Set([url.replace(/^https:\/\/i\d*\.ytimg\.com\//, 'https://i.ytimg.com/'), url])];
+}
 function picturesOf(board, sheet) {
   const out = [];
   for (let i = 0; i < board.perSheet; i++) {
@@ -1694,7 +1700,7 @@ function nextSheet(board, now, ahead, done) {
   return null;
 }
 function tilesOf(board, { image, position, size, width }) {
-  const m = /\/sb\/([\w-]{11})\/storyboard\d*_L(\d+)\/([\w-]+)\.jpg/.exec(image || '');
+  const m = /\/sb\/([\w-]{11})\/storyboard\d*_L(\d+)\/([\w-]+)\.\w+/.exec(image || '');
   if (!m) return null;
   const l = board && board.id === m[1] && board.levels[Number(m[2])];
   if (!l) return { id: m[1] };
@@ -1706,6 +1712,21 @@ function tilesOf(board, { image, position, size, width }) {
   const first = sheet * l.cols * l.rows + row * l.cols + col;
   const shown = Math.min(l.cols - col, Math.max(1, Math.round(width / w)));
   return { id: m[1], times: Array.from({ length: shown }, (_, i) => first + i).filter((n) => n < l.count).map((n) => n * l.step) };
+}
+function cropsOf({ position, size, width, height }) {
+  const [, W, H] = (/^([\d.]+)px\s+([\d.]+)px$/.exec(size || '') || []).map(Number);
+  const [, px, py] = (/(-?[\d.]+)px\s+(-?[\d.]+)px/.exec(position || '') || []).map(Number);
+  if (!(W > 0 && H > 0 && width > 0 && height > 0) || px === undefined) return [];
+  const across = Math.min(width, W + px);                            // the last row may end early
+  const n = Math.max(1, Math.round(across / ((height * 16) / 9)));
+  const w = n > 1 ? across / n : width;
+  return Array.from({ length: n }, (_, i) => ({ x: (i * w - px) / W, y: -py / H, w: w / W, h: height / H })).filter((c) => c.x > -0.01 && c.y > -0.01 && c.x < 1 && c.y < 1);
+}
+function withNeighbors(crop) {
+  const cols = Math.max(1, Math.round(1 / crop.w));
+  const rows = Math.max(1, Math.round(1 / crop.h));
+  const n = Math.round(crop.y / crop.h) * cols + Math.round(crop.x / crop.w);
+  return [n, n - 1, n + 1].filter((i) => i >= 0 && i < cols * rows).map((i) => (i === n ? crop : { ...crop, x: (i % cols) * crop.w, y: Math.floor(i / cols) * crop.h }));
 }
 function coverSpans(flagged, step) {
   const reach = step + Math.min(MARGIN, step / 2);
@@ -1719,7 +1740,7 @@ function coverSpans(flagged, step) {
   }
   return out;
 }
-return { parseStoryboard, sheetUrl, picturesOf, sheetAt, nextSheet, tilesOf, coverSpans };
+return { parseStoryboard, sheetUrl, sheetSources, picturesOf, sheetAt, nextSheet, tilesOf, cropsOf, withNeighbors, coverSpans };
 })();
 M["shared/nav.js"] = (() => {
 const NAV_START = ['yt-navigate-start', 'state-navigatestart'];
@@ -1729,16 +1750,21 @@ const onNavigating = (fn) => { for (const name of NAV_START) window.addEventList
 return { NAV_START, NAV_END, onNavigated, onNavigating };
 })();
 M["content/seekpreview.js"] = (() => {
-const { sheetAt, tilesOf } = M["core/storyboard.js"];
-const SHOWN = '.ytp-tooltip-bg, .ytp-storyboard-framepreview-img, .ytp-fine-scrubbing-thumbnail';
+const { cropsOf, sheetAt, tilesOf, withNeighbors } = M["core/storyboard.js"];
+const SHOWN = '[style*="ytimg.com/sb/"]';
+const RETRY_MS = 5000;
+const MAX_KEPT = 400;
 function darkTimes(tr, times) {
-  return times.map((time) => tr.spans.some((s) => time >= s.start && time <= s.end) || (!tr.gaveUp && !tr.sheets.has(sheetAt(tr.board, time))));
+  return times.map((time) => tr.spans.some((s) => time >= s.start && time <= s.end && !(tr.shown && tr.shown.has(s.start))) || !tr.sheets.has(sheetAt(tr.board, time)));
 }
 class SeekPreviews {
-  constructor({ trackOf, wanted }) {
+  constructor({ trackOf, wanted, allowed, judge }) {
     this.trackOf = trackOf;
     this.wanted = wanted;
+    this.allowed = allowed;
+    this.judge = judge;
     this.watched = new Set();
+    this.known = new Map();          // part of a sheet -> true (indecent), false, a promise, or the time of the next try
     this.observer = new MutationObserver((records) => { for (const el of new Set(records.map((r) => r.target))) this.update(el); });     // runs before the change is drawn
   }
   tick(on) {
@@ -1754,22 +1780,46 @@ class SeekPreviews {
     }
   }
   refresh() { if (this.on) for (const el of this.watched) this.update(el); }
+  forget() { this.known.clear(); }
   update(el) {
     const s = el.style;
-    const width = parseFloat(s.width) || el.offsetWidth;
-    const about = { image: s.backgroundImage, position: s.backgroundPosition, size: s.backgroundSize, width };
+    const about = { image: s.backgroundImage, position: s.backgroundPosition, size: s.backgroundSize, width: parseFloat(s.width) || el.offsetWidth, height: parseFloat(s.height) || el.offsetHeight };
     const named = tilesOf(null, about);
-    const tr = named && this.trackOf(named.id);
+    if (!named) { this.mark(el, /\/sb\//.test(about.image) ? 'black' : 'ok'); return; }                         // no preview picture, for example that of the next video
+    const tr = this.trackOf(named.id);
+    if (tr && this.allowed(tr)) { this.mark(el, 'ok'); return; }
     const times = tr && tr.board ? tilesOf(tr.board, about).times : null;
-    if (!times) { this.mark(el, 'ok'); return; }                                   // another kind of picture, or a video this script knows nothing about
-    const dark = darkTimes(tr, times);
-    const missing = tr.gaveUp ? [] : [...new Set(times.map((time) => sheetAt(tr.board, time)))].filter((n) => !tr.sheets.has(n) && !tr.wanted.has(n));
+    this.paint(el, times && times.length ? this.byTime(el, tr, times) : this.byPicture(el, about));
+  }
+  byTime(el, tr, times) {
+    const missing = [...new Set(times.map((time) => sheetAt(tr.board, time)))].filter((n) => !tr.sheets.has(n) && !tr.wanted.has(n));
     if (missing.length && this.inView(el)) { for (const n of missing) tr.wanted.add(n); this.wanted(); }
+    return darkTimes(tr, times);
+  }
+  byPicture(el, about) {
+    const url = (/url\(["']?([^"')]+)/.exec(about.image) || [])[1];
+    const crops = cropsOf(about);
+    if (!url || !crops.length) return [true];
+    const ask = this.inView(el);
+    const isDark = (crop) => {
+      const key = `${url}|${[crop.x, crop.y, crop.w, crop.h].map((n) => n.toFixed(2))}`;
+      const known = this.known.get(key);
+      if (ask && (known === undefined || (typeof known === 'number' && Date.now() >= known))) this.look(key, url, crop);
+      return known !== false;
+    };
+    return crops.map((crop) => withNeighbors(crop).map(isDark).includes(true));
+  }
+  look(key, url, crop) {
+    if (this.known.size > MAX_KEPT) this.known.clear();
+    const asked = this.judge(url, crop).catch(() => Date.now() + RETRY_MS).then((answer) => { if (this.known.get(key) === asked) this.known.set(key, answer); this.refresh(); });
+    this.known.set(key, asked);
+  }
+  inView(el) { const r = el.getBoundingClientRect(); return r.right > 0 && r.left < innerWidth && r.width > 0; }
+  paint(el, dark) {
     if (dark.every((d) => d)) this.mark(el, 'black');
     else if (!dark.includes(true)) this.mark(el, 'ok');
     else this.mark(el, 'part', `linear-gradient(90deg, ${dark.map((d, i) => `${d ? '#000' : 'transparent'} ${(100 * i) / dark.length}% ${(100 * (i + 1)) / dark.length}%`).join(', ')})`);
   }
-  inView(el) { const r = el.getBoundingClientRect(); return r.right > 0 && r.left < innerWidth && r.width > 0; }
   mark(el, state, fill = '') {
     if (el.dataset.vianneySeek !== state) el.dataset.vianneySeek = state;
     if (el.style.getPropertyValue('--vianney-seek') !== fill) { if (fill) el.style.setProperty('--vianney-seek', fill); else el.style.removeProperty('--vianney-seek'); }
@@ -1778,7 +1828,7 @@ class SeekPreviews {
 return { darkTimes, SeekPreviews };
 })();
 M["content/videoguard.js"] = (() => {
-const { parseStoryboard, picturesOf, nextSheet, sheetAt, sheetUrl, coverSpans } = M["core/storyboard.js"];
+const { parseStoryboard, picturesOf, nextSheet, sheetAt, sheetSources, sheetUrl, coverSpans } = M["core/storyboard.js"];
 const { listVerdict } = M["core/lists.js"];
 const { onNavigating } = M["shared/nav.js"];
 const { t } = M["shared/i18n.js"];
@@ -1786,14 +1836,24 @@ const { SeekPreviews } = M["content/seekpreview.js"];
 const TICK_MS = 200;
 const AHEAD_SECONDS = 150;           // how far ahead of the visible position the preview pictures are judged
 const RETRY_MS = 5000;
+const FETCH_MS = 5000;
 const BOARD_HOLD_SECONDS = 12;       // with preview pictures one judgement settles a long stretch, so it is waited for: loading the model takes a few seconds
 const PLAYER = '#movie_player, .html5-video-player';
 const MIN_SIDE = 160;                // smaller videos (previews, stickers) are left alone
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-async function fetchBase64(url) {
-  const res = await fetch(url, { credentials: 'omit' });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const bytes = new Uint8Array(await res.arrayBuffer());
+async function fetchSheet(url) {
+  let error;
+  for (const source of sheetSources(url)) {
+    try {
+      const res = await fetch(source, { credentials: 'omit', signal: AbortSignal.timeout(FETCH_MS) });
+      if (res.ok) return await res.blob();
+      error = new Error(`HTTP ${res.status}`);
+    } catch (e) { error = e; }
+  }
+  throw error;
+}
+async function toBase64(blob) {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
   let s = '';
   for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192));
   return btoa(s);
@@ -1876,7 +1936,7 @@ class VideoGuard {
     this.frameWaits = null;
   }
   start() {
-    this.previews = new SeekPreviews({ trackOf: (id) => this.tracks.get(`id:${id}`), wanted: () => this.work() });
+    this.previews = new SeekPreviews({ trackOf: (id) => this.tracks.get(`id:${id}`), wanted: () => this.work(), allowed: (tr) => this.allowed(tr.details), judge: (url, crop) => this.judgePart(url, crop) });
     window.addEventListener('message', (e) => {
       if (e.source !== window || !e.data || e.data.source !== 'vianney-main') return;
       if (e.data.type === 'video') this.onDetails(e.data.video);
@@ -1913,6 +1973,7 @@ class VideoGuard {
   settingsChanged() {
     const model = this.engine.mediaModel();
     if (this.model !== model) this.tracks.clear();
+    if (this.previews) this.previews.forget();
     this.model = model;
     for (const tr of this.tracks.values()) this.plan(tr);
     if (this.previews) this.previews.refresh();
@@ -1984,7 +2045,7 @@ class VideoGuard {
     if (sheet === null) return;
     const ask = { type: 'video-sheet', spec: this.specOf(tr.board), sheet, categories: this.categories() };
     let r = await this.send(ask);
-    if (r && r.error === 'need-image') r = await this.send({ ...ask, image: await fetchBase64(sheetUrl(tr.board, sheet)) });
+    if (r && r.error === 'need-image') r = await this.send({ ...ask, image: await toBase64(await fetchSheet(sheetUrl(tr.board, sheet))) });
     if (!r || !r.scores) { this.failed(tr); return; }
     tr.sheets.set(sheet, true);
     tr.wanted.delete(sheet);
@@ -2003,6 +2064,17 @@ class VideoGuard {
     if (!r || !r.scores) { this.failed(tr); return; }
     tr.scores.set(frame.t, r.scores);
     this.plan(tr);
+  }
+  async judgePart(url, crop) {
+    const sheet = await createImageBitmap(await fetchSheet(url));
+    const canvas = document.createElement('canvas');
+    canvas.width = 320;
+    canvas.height = 180;
+    canvas.getContext('2d').drawImage(sheet, crop.x * sheet.width, crop.y * sheet.height, crop.w * sheet.width, crop.h * sheet.height, 0, 0, 320, 180);
+    sheet.close();
+    const r = await this.send({ type: 'video-frame', image: canvas.toDataURL('image/jpeg', 0.9).split(',')[1], categories: this.categories() });
+    if (!r || !r.scores) throw new Error((r && r.error) || 'no answer');
+    return !!this.engine.judgeScores(r.scores);
   }
   askAhead(video) {
     return new Promise((resolve) => {

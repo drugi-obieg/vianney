@@ -6,7 +6,7 @@
 //   width # height # pictures # columns # rows # milliseconds between pictures # sheet name (M$M) # signature
 // A sheet is one JPEG with columns x rows pictures. Pure functions, used by the content script and the service worker.
 
-const HOST = /^https:\/\/i\.ytimg\.com\/sb\/([\w-]{11})\//;
+const HOST = /^https:\/\/i\d*\.ytimg\.com\/sb\/([\w-]{11})\//;      // i, i1 … i9: the same pictures on several servers
 const MAX_PICTURES = 5000;
 const MARGIN = 2.5;                  // seconds
 
@@ -36,6 +36,14 @@ export function parseStoryboard(spec) {
 
 export function sheetUrl(board, sheet) {
   return `${board.base.replace('$L', board.level).replace('$N', board.name.replace('$M', sheet))}&sigh=${encodeURIComponent(board.signature).replace(/%24/g, '$')}`;
+}
+
+/**
+ * Where a sheet can be fetched. YouTube's page may load it from a server with a number, which shows it but often refuses
+ * to let a script read it; `i.ytimg.com` has the same sheet and allows it.
+ */
+export function sheetSources(url) {
+  return [...new Set([url.replace(/^https:\/\/i\d*\.ytimg\.com\//, 'https://i.ytimg.com/'), url])];
 }
 
 /** The pictures of a sheet: number in the video, second it shows, and place on the sheet. */
@@ -69,7 +77,7 @@ export function nextSheet(board, now, ahead, done) {
  * @returns {{id: string, times?: number[]}|null} null: no preview pictures; without `times`: they belong to another video
  */
 export function tilesOf(board, { image, position, size, width }) {
-  const m = /\/sb\/([\w-]{11})\/storyboard\d*_L(\d+)\/([\w-]+)\.jpg/.exec(image || '');
+  const m = /\/sb\/([\w-]{11})\/storyboard\d*_L(\d+)\/([\w-]+)\.\w+/.exec(image || '');
   if (!m) return null;
   const l = board && board.id === m[1] && board.levels[Number(m[2])];
   if (!l) return { id: m[1] };
@@ -81,6 +89,30 @@ export function tilesOf(board, { image, position, size, width }) {
   const first = sheet * l.cols * l.rows + row * l.cols + col;
   const shown = Math.min(l.cols - col, Math.max(1, Math.round(width / w)));
   return { id: m[1], times: Array.from({ length: shown }, (_, i) => first + i).filter((n) => n < l.count).map((n) => n * l.step) };
+}
+
+/**
+ * The same without knowing the video: where the shown pictures lie on their sheet, as fractions of its size. A wide element
+ * shows several pictures side by side.
+ * @param {{position: string, size: string, width: number, height: number}} style the background and the size of the element
+ * @returns {{x: number, y: number, w: number, h: number}[]} empty when the style does not tell
+ */
+export function cropsOf({ position, size, width, height }) {
+  const [, W, H] = (/^([\d.]+)px\s+([\d.]+)px$/.exec(size || '') || []).map(Number);
+  const [, px, py] = (/(-?[\d.]+)px\s+(-?[\d.]+)px/.exec(position || '') || []).map(Number);
+  if (!(W > 0 && H > 0 && width > 0 && height > 0) || px === undefined) return [];
+  const across = Math.min(width, W + px);                            // the last row may end early
+  const n = Math.max(1, Math.round(across / ((height * 16) / 9)));
+  const w = n > 1 ? across / n : width;
+  return Array.from({ length: n }, (_, i) => ({ x: (i * w - px) / W, y: -py / H, w: w / W, h: height / H })).filter((c) => c.x > -0.01 && c.y > -0.01 && c.x < 1 && c.y < 1);
+}
+
+/** A picture on a sheet (cropsOf) with the ones before and after it, which end or start on the neighboring row at the edge. */
+export function withNeighbors(crop) {
+  const cols = Math.max(1, Math.round(1 / crop.w));
+  const rows = Math.max(1, Math.round(1 / crop.h));
+  const n = Math.round(crop.y / crop.h) * cols + Math.round(crop.x / crop.w);
+  return [n, n - 1, n + 1].filter((i) => i >= 0 && i < cols * rows).map((i) => (i === n ? crop : { ...crop, x: (i % cols) * crop.w, y: Math.floor(i / cols) * crop.h }));
 }
 
 /**

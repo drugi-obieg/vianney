@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { coverSpans, nextSheet, parseStoryboard, picturesOf, sheetAt, sheetUrl, tilesOf } from '../extension/src/core/storyboard.js';
+import { coverSpans, cropsOf, nextSheet, parseStoryboard, picturesOf, sheetAt, sheetSources, sheetUrl, tilesOf, withNeighbors } from '../extension/src/core/storyboard.js';
 
 const SPEC = 'https://i.ytimg.com/sb/abcdefghijk/storyboard3_L$L/$N.jpg?sqp=x|48#27#100#10#10#0#default#rs$A|80#45#104#10#10#5000#M$M#rs$B|320#180#104#3#3#5000#M$M#rs$C';
 const board = parseStoryboard(SPEC);
@@ -44,4 +44,29 @@ test('the pictures over the time bar: the sheet, its place and its scale give th
   assert.equal(tilesOf(board, { image: bg(0, 'default'), position: '-48px -27px', size: '480px 270px', width: 48 }).times[0], 11 * 5.2);
   assert.equal(tilesOf(board, { image: 'url("https://i.ytimg.com/vi/abcdefghijk/mqdefault.jpg")' }), null, 'the picture of the next video');
   assert.deepEqual(tilesOf(null, { image: bg(2, 'M3') }), { id: 'abcdefghijk' });
+});
+
+test('the pictures of every image server are read', () => {
+  for (const host of ['i', 'i1', 'i9']) assert.equal(parseStoryboard(SPEC.replace('//i.', `//${host}.`)).id, 'abcdefghijk', host);
+  assert.equal(parseStoryboard(SPEC.replace('//i.ytimg.com', '//i.ytimg.com.evil.example')), null);
+  assert.deepEqual(tilesOf(board, { image: 'url("https://i9.ytimg.com/sb/abcdefghijk/storyboard3_L2/M0.jpg?sqp=x")', position: '-243px 0px', size: '729px 411px', width: 240 }).times, [5]);
+});
+
+test('without the video, the place on the sheet comes from the style alone', () => {
+  const near = (c) => [c.x, c.y, c.w, c.h].map((n) => Math.round(n * 100) / 100);
+  assert.deepEqual(cropsOf({ position: '-243px -136px', size: '729px 408px', width: 243, height: 136 }).map(near), [[0.33, 0.33, 0.33, 0.33]]);
+  assert.deepEqual(cropsOf({ position: '0px -90px', size: '800px 450px', width: 800, height: 90 }).map(near), [0, 0.2, 0.4, 0.6, 0.8].map((x) => [x, 0.2, 0.2, 0.2]), 'a strip of five');
+  assert.deepEqual(cropsOf({ position: '0px 0px', size: 'auto', width: 243, height: 136 }), [], 'not told');
+});
+
+test('a sheet is read from the server that allows it, whichever server showed it', () => {
+  assert.deepEqual(sheetSources('https://i9.ytimg.com/sb/abcdefghijk/storyboard3_L1/M0.jpg?sigh=x'), ['https://i.ytimg.com/sb/abcdefghijk/storyboard3_L1/M0.jpg?sigh=x', 'https://i9.ytimg.com/sb/abcdefghijk/storyboard3_L1/M0.jpg?sigh=x']);
+  assert.equal(sheetSources('https://i.ytimg.com/sb/abcdefghijk/storyboard3_L1/M0.jpg').length, 1);
+});
+
+test('a picture is judged with the ones before and after it, across the edge of the sheet', () => {
+  const places = (x, y) => withNeighbors({ x: x / 4, y: y / 4, w: 0.25, h: 0.25 }).map((c) => [c.x * 4, c.y * 4]);
+  assert.deepEqual(places(1, 1), [[1, 1], [0, 1], [2, 1]]);
+  assert.deepEqual(places(3, 1), [[3, 1], [2, 1], [0, 2]], 'the next one starts a row');
+  assert.deepEqual(places(0, 0), [[0, 0], [1, 0]], 'the first one');
 });

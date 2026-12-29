@@ -118,6 +118,8 @@ The pictures of a video are judged before you see them (`content/videoguard.js`)
 - **Cover.** A flagged scene is covered, the sound goes on, and *Show* and *Skip* are on the cover. A stretch that is not judged yet is covered too: with preview pictures for at most 12 seconds, because loading the model takes a few; otherwise for 4 (both switches and the time: Images, *Advanced*).
   - Every video on the screen has a cover of its own, and the `<video>` element is made black as well. The player itself says which video it shows (`content/players-main.js`), so the cover stays while YouTube moves the player into the corner or loads another page around it.
 - **Seek bar.** The small picture under the mouse, the large one while you drag, and the strip of the exact search are black in the same stretches, and until they are judged (`content/seekpreview.js`).
+  - They are found by the address of their picture (`i.ytimg.com/sb/`, or a server with a number), not by names of elements. When the page does not tell which video they belong to, the picture itself is judged, with the one before and after it.
+  - When a judgement fails they stay black and are tried again. The previews of a video or channel you allowed are always shown.
 - **Spoken words.** When the player gives no captions, the transcript that YouTube shows on its own page is read instead (`/youtubei/v1/get_panel`), so words can be muted before they are heard.
 - **Limits.** The preview pictures are small (at most 320 by 180), and the model misses scenes. The browser's own picture-in-picture window cannot be covered, and the seek bar of the mobile site is not covered. In a documentary with a known scene from 2:13 to 2:27 the cover lies from 2:12.5 to 2:27.5.
 
