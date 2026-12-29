@@ -12,7 +12,7 @@ import { tokenize } from './text.js';
  * - Chosen, not measured. A word placed by its letters can be off by the speaker's pace and pauses;
  *   the ceiling keeps a long line from being muted whole.
  * - To be tuned on real manual captions with known word times. A signed-out test browser gets none:
- *   YouTube answers the caption request with an empty body.
+ *   YouTube answers the caption request with an empty body (it does get the transcript, see parseTranscript).
  */
 export const SLACK = { fraction: 0.15, min: 0.25, max: 0.6 };
 export const slackFor = (lineSeconds) => Math.min(SLACK.max, Math.max(SLACK.min, SLACK.fraction * lineSeconds));
@@ -69,6 +69,41 @@ export function parseJson3(input) {
     });
   }
   return { tokens, approx, events };
+}
+
+/** Seconds added to the slack of a transcript line: its time is given in whole seconds, rounded down. */
+export const TRANSCRIPT_SLACK = 0.5;
+
+/**
+ * Reads the answer of YouTube's transcript panel into word tokens, as parseJson3 does.
+ * - It is asked for as soon as a video opens and usually arrives before the captions, which the player may load late or,
+ *   for a signed-out viewer, not at all. The captions replace it when they come, because their times are exact.
+ * - It gives one time per line, in whole seconds. The words are placed by their letters, with a wider slack.
+ * @param {string|object} input the JSON answer
+ */
+export function parseTranscript(input) {
+  const data = typeof input === 'string' ? JSON.parse(input) : input;
+  const lines = [];
+  const walk = (x) => {
+    if (!x || typeof x !== 'object') return;
+    const s = x.transcriptSegmentViewModel;
+    if (s && typeof s.simpleText === 'string' && /^\d+(:\d\d){1,2}$/.test(s.timestamp || '')) {
+      lines.push({ start: s.timestamp.split(':').reduce((sum, n) => sum * 60 + Number(n), 0), text: s.simpleText });
+      return;
+    }
+    for (const v of Array.isArray(x) ? x : Object.values(x)) walk(v);
+  };
+  walk(data);
+  lines.sort((a, b) => a.start - b.start);
+  const at = (i) => lines[i].start + (lines[i].start ? TRANSCRIPT_SLACK : 0);          // the middle of the second it was rounded down from
+  const events = lines.map((l, i) => ({
+    tStartMs: at(i) * 1000,
+    dDurationMs: (i + 1 < lines.length ? Math.min(at(i + 1) - at(i), 15) : 6) * 1000,   // no line lasts longer than about 10 s; a gap is a pause
+    segs: [{ utf8: l.text }],
+  }));
+  const parsed = parseJson3({ events });
+  for (const t of parsed.tokens) t.slack = (t.slack || SLACK.min) + TRANSCRIPT_SLACK;
+  return { ...parsed, approx: true };
 }
 
 /**

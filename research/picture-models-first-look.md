@@ -26,3 +26,17 @@ The question (the owner's): does a local picture model black out some immodesty 
 - The default level 0.50 is too high for this standard: it blacks out 27% of the clear cases. 0.20 would take 47% with 4% of the clean ones; 0.10 63% with 7%. A strict reader would pick 0.10 to 0.20 `[choice]`; the slider of the rule `nsfw_pictures` does it, and the Activity list and the "This was wrong" button show the cost.
 - No model here treats shirtless or muscular men as NSFW. If they are to be hidden, a classifier of this kind will not do it; it needs another model, a rule on a different signal, or acceptance.
 - Not measured: recall on pictures of the same kind from other regions or languages; the labeller's own consistency (borderline cases were not labelled twice); the quantised against the full-precision weights; preprocessing against a reference implementation (the WebAssembly and WebGPU scores agree, and the label order was checked against the cards, but no Python reference run was made).
+
+## Second look: scenes of videos, and SigLIP 2 (2026-12-29)
+
+The occasion: a documentary shows a couple flirting for a quarter of a minute, and nothing covered it. The classifiers above were trained on nudity and give such a scene almost nothing. So a model was tried that compares a picture with written descriptions.
+
+- **Method.** 302 preview pictures (storyboards, at most 320 by 180) from ordinary videos: a film trailer, a fashion show, ballroom dancing, a gym workout, cooking, woodworking, news, a homily, a Linux lesson, a family vlog and the documentary. Labelled blind by the same single labeller (Claude) with the same strict standard before any score was looked at: 8 clear, 24 borderline, 270 harmless. One video in which a child presents was left out. The pictures were deleted afterwards.
+- **SigLIP 2 base 224**, picture half, 4-bit, 51 descriptions (`extension/src/core/concepts.js`), at the level of the rule: 8 of 8 clear, 19 of 24 borderline, 4 of 270 harmless (all from the fashion show).
+- **AdamCodd** at 0.20 on the same pictures: 2 of 8, 3 of 24, 2 of 270.
+- **Sacred pictures** (12 from Wikimedia Commons, found by searches such as crucifix, Infant Jesus of Prague, Pietà, Saint Sebastian and Sistine Chapel): none above 0.05. The descriptions name them on the harmless side for that reason. Twelve is a small sample.
+- **Half precision is wrong.** `vision_model_q4f16.onnx` on the graphics chip found only 2 of the 8 clear pictures; the same file was right on the processor. Only the 4-bit file with full-precision arithmetic is offered.
+- **The scene itself** scores 0.918 and is covered from 2:12.5 to 2:27.5 (seen from 2:13 to 2:27). With every picture flagged on purpose, 1,074 drawn frames were counted and none was uncovered.
+- **Time.** About 0.08 s per picture with WebGPU on an M2, 1.0 s without.
+
+What it does not say: the level was chosen on these same pictures, so the numbers flatter the model. SigLIP 2 has not been run on the 295 thumbnails of the first look. The sample has only 8 clear cases.

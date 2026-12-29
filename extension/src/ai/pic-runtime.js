@@ -8,10 +8,12 @@
 //  2. The bytes become Float32 values `(byte / 255 - mean) / std`, ordered channel, row, column (`toTensorData` in
 //     core/picmodels.js).
 //  3. The graph returns one number per label. Logits become probabilities with a softmax; a graph that already ends
-//     in a softmax returns probabilities.
+//     in a softmax returns probabilities. A model without classes (SigLIP 2) returns a vector, which is compared with
+//     the vectors of written descriptions (concepts-runtime.js); each description then counts as a label.
 //  4. The result is the sum of the probabilities of the labels of the asked category (`nsfw`, `gore`).
 // The picture is not stored.
 import { picModel, filesFor, setOf, probabilities, categoryScore, toTensorData, offers } from '../core/picmodels.js';
+import { conceptLogits } from './concepts-runtime.js';
 import { completeSet, openFile } from './pic-store.js';
 import { probeGpu } from './kev-gpu.js';
 import { configureRuntime, provideFiles } from './tf-env.js';
@@ -134,8 +136,9 @@ export class PicRuntime {
     const t0 = performance.now();
     const data = toTensorData(rgba, model.input);
     const out = await loaded({ [model.input.name]: new Tensor('float32', data, [1, 3, model.input.size, model.input.size]) });
-    const tensor = out.logits || out[model.output] || Object.values(out)[0];
-    const probs = probabilities(model, tensor.to('float32').data);
+    const tensor = out.logits || out[model.tensor || model.output] || Object.values(out)[0];
+    const values = tensor.to('float32').data;
+    const probs = probabilities(model, model.output === 'concepts' ? conceptLogits(values) : values);
     this.lastMs = Math.round(performance.now() - t0);
     return probs;
   }

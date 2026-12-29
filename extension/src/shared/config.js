@@ -27,14 +27,20 @@ export const DEFAULT_SETTINGS = {
   // The default of 2 per side, examples first, scored best of 11 configurations of Kev-0.6B on the rule examples;
   // 3 and 5 scored worse (research/kev-accuracy-smoke.md).
   ai: { enabled: true, shots: 2 },
-  // Thumbnail judging with a small picture model that the settings page downloads (default: AdamCodd, 50 MB).
-  // On by default. No thumbnail is judged until the model is downloaded, and a picture that cannot be judged is shown.
+  // Picture judging with a small model that is downloaded after the installation (SigLIP 2, 63 MB; ai/auto-setup.js).
+  // On by default. No thumbnail is judged until the model is there, and a picture that cannot be judged is shown.
   media: {
     enabled: true,
     // hold: keep a thumbnail invisible until it was checked; after holdSeconds it is shown anyway (0 = never show unchecked)
-    // model: the id of the picture classifier that looks at them (core/picmodels.js)
-    thumbnails: { enabled: true, hold: true, holdSeconds: 6, maxPerPage: 60, nearViewOnly: true, model: DEFAULT_MODEL },
+    // model: the id of the picture model that looks at them (core/picmodels.js); chosen: the user picked it
+    thumbnails: { enabled: true, hold: true, holdSeconds: 6, maxPerPage: 60, nearViewOnly: true, model: DEFAULT_MODEL, chosen: false },
+    // The playing video, judged ahead of time by the same model and rules (content/videoguard.js).
+    // hold: cover a stretch that is not judged yet, for at most holdSeconds.
+    video: { enabled: true, hold: true, holdSeconds: 4 },
   },
+  // Other websites (core/sites.js). Off until the user switches it on, because the browser must ask for access to them.
+  // off: hosts that are not checked.
+  sites: { enabled: false, pages: true, words: true, links: true, pictures: true, videos: true, off: [] },
   // Allow and block lists. They always win over a classifier; allow wins over block.
   lists: { allowVideos: [], allowChannels: [], denyVideos: [], denyChannels: [] },
   log: { enabled: true, max: 500 },
@@ -90,10 +96,12 @@ export async function loadPack(settings) {
   const parsed = parseRules(rulesText);
   const names = new Set(parsed.rules.flatMap((r) => [...r.lexicon, ...(r.spareChannel ? [r.spareChannel] : []), ...(r.spareWords ? [r.spareWords] : [])]));
   const lexicons = {};
+  const texts = {};                // the word lists as written: the parsed ones hold patterns, which a message cannot carry
   const problems = [...parsed.errors.map((e) => ({ where: 'rules', line: e.line, message: e.message }))];
   for (const name of names) {
     try {
-      const lex = parseLexicon(await fetchText(`lexicon/${name}.txt`), name);
+      texts[name] = await fetchText(`lexicon/${name}.txt`);
+      const lex = parseLexicon(texts[name], name);
       lexicons[name] = lex;
       for (const e of lex.errors) problems.push({ where: `lexicon ${name}`, line: e.line, message: e.message });
     } catch (e) {
@@ -101,5 +109,5 @@ export async function loadPack(settings) {
       problems.push({ where: `lexicon ${name}`, line: 0, message: 'file not found' });
     }
   }
-  return { rulesText, parsed, lexicons, problems };
+  return { rulesText, parsed, lexicons, texts, problems };
 }

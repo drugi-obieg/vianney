@@ -7,6 +7,7 @@ import { formatDuration, isDue } from '../core/breaktimer.js';
 import { addToList } from '../core/lists.js';
 import { censor } from '../core/censor.js';
 import { TARGET } from '../shared/target.js';
+import { SITES_PERMISSION, hostOf, setSite, siteOn, websiteOf } from '../core/sites.js';
 import { t, N_, initLanguage, applyDocument, language, languageTag } from '../shared/i18n.js';
 
 const $ = (id) => document.getElementById(id);
@@ -33,6 +34,7 @@ let log = [];
 let breakState = null;
 let names = {};
 let flaggedOnly = true;
+let site = null;   // {allowed: the browser gives access to other websites, host: that of the open tab, '' on YouTube and on pages that are no website}
 
 const read = (path) => path.reduce((o, k) => (o == null ? o : o[k]), settings);
 async function write(path, value) {
@@ -58,6 +60,24 @@ function stepperRow(label, path, format, { min, max, step }) {
     h('div', { class: 'stepper' }, h('button', { type: 'button', 'aria-label': t('Less: {label}', { label }), onclick: () => move(-1) }, '−'), h('button', { type: 'button', 'aria-label': t('More: {label}', { label }), onclick: () => move(1) }, '+')));
 }
 
+/** The website of the open tab. Its address can only be read once the browser gives access to all websites. */
+async function readSite() {
+  if (!TARGET.sites) return null;
+  const allowed = await chrome.permissions.contains(SITES_PERMISSION).catch(() => false);
+  const [tab] = allowed ? await chrome.tabs.query({ active: true, currentWindow: true }).catch(() => []) : [];
+  const host = tab && /^https?:/.test(tab.url || '') ? hostOf(tab.url) : '';
+  return { allowed, host: /(?:^|\.)youtube\.com$/.test(host) ? '' : host };
+}
+
+function siteRows() {
+  const open = h('div', { class: 'row' }, h('button', { class: 'pill', type: 'button', onclick: () => openOptions('#sites') }, t('Set up')));
+  if (!settings.sites.enabled || !site.allowed) return [open];
+  if (!site.host) return [switchRow(t('Check other websites'), ['sites', 'enabled'])];
+  const input = h('input', { type: 'checkbox', checked: siteOn({ ...settings, enabled: true }, site.host) });
+  input.addEventListener('change', async () => { settings = mergeSettings(settings); settings.sites = setSite(settings.sites, site.host, input.checked); await saveSettings(settings); });
+  return [h('div', { class: 'row' }, h('span', { class: 'label' }, t('Check {site}', { site: site.host })), h('label', { class: 'switch' }, input, h('span', { class: 'knob' })))];
+}
+
 const group = (title, rows) => [h('div', { class: 'group-title' }, title), h('div', { class: 'group' }, rows)];
 
 function renderSettings() {
@@ -68,6 +88,7 @@ function renderSettings() {
   box.append(
     ...group(t('Hide'), HIDE.map(([l, p]) => switchRow(t(l), p))), // i18n-dynamic: labels are marked with N_()
     ...group(t('Check'), CHECK.map(([l, p]) => switchRow(t(l), p))), // i18n-dynamic: labels are marked with N_()
+    ...(site ? group(t('Other websites'), siteRows()) : []),
     ...group(t('Break reminder'), [switchRow(t('Reminders'), ['brk', 'enabled']), stepperRow(t('Remind after'), ['brk', 'afterMinutes'], (n) => t('{n} min', { n }), { min: 15, max: 480, step: 15 })]),
   );
 }
@@ -114,7 +135,7 @@ function renderActivity() {
       acts.append(btn);
     };
     if (/^[\w-]{11}$/.test(e.id || '')) offer(flagged ? t('Allow video') : t('Block video'), flagged ? 'allowVideos' : 'denyVideos', e.id);
-    if (e.channel && e.surface !== 'comment') offer(flagged ? t('Allow channel') : t('Block channel'), flagged ? 'allowChannels' : 'denyChannels', e.channel);
+    if (e.channel && e.surface !== 'comment' && !websiteOf(e)) offer(flagged ? t('Allow channel') : t('Block channel'), flagged ? 'allowChannels' : 'denyChannels', e.channel);
     if (acts.children.length) entry.append(acts);
     list.append(entry);
   }
@@ -141,6 +162,7 @@ async function init() {
   await initLanguage(settings.language);   // must precede drawing: the page markup and every text built below use the catalog
   applyDocument();
   ({ log = [], breakState = null } = await chrome.storage.local.get(['log', 'breakState']));
+  site = await readSite();
   try { names = Object.fromEntries(parseRules(settings.rulesText != null ? settings.rulesText : await loadDefaultRulesText()).rules.map((r) => [r.id, r.name])); } catch (e) { names = {}; }
 
   $('enabled').addEventListener('change', async () => { await write(['enabled'], $('enabled').checked); renderStatus(); renderSettings(); });

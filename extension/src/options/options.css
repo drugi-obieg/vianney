@@ -266,6 +266,12 @@ dl#ai-machine dt {  }
 dl#ai-machine dd { margin: 0; }
 dl#ai-machine .note { display: block; color: var(--muted); font-size: 12px; }
 details.advanced, details.machine, details.examples { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px 14px 8px; }
+details.advanced > summary { color: var(--muted); }
+.setup-row { align-items: center; padding-block: 12px; }
+.setup-row progress { width: 100%; margin: 6px 0 2px; }
+.setup-row .ready { color: var(--ok); }
+.setup-row .ready::before { content: "\2713  "; }
+.setup-row .problem { color: var(--warn); }
 .credits { margin: 28px 0 0; text-align: center; font-size: 11.5px; }
 
 /* ------------------------------------------------------------ narrow window: the sidebar becomes a strip on top */

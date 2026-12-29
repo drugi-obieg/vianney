@@ -38,7 +38,7 @@ globalThis.chrome = {
     },
     set: async (o) => { calls.push(['storage.set', Object.keys(o)]); for (const [k, v] of Object.entries(o)) store[k] = structuredClone(v); },
     remove: async () => {},
-  } },
+  }, onChanged: { addListener() {} } },
   offscreen: { createDocument: async () => { calls.push('createDocument'); docOpen = true; }, closeDocument: async () => { calls.push('closeDocument'); docOpen = false; } },
   action: { setBadgeText: async () => {} },
   tabs: { create: async () => ({ id: 1 }), query: async () => [] },
@@ -93,7 +93,7 @@ test('a page of the extension sees every model, which files are on disk, and wha
   download(adam, 'q4');
   docOpen = true;                    // the offscreen document exists and answers the status below
   const r = await send({ type: 'pic-status' }, PAGE);
-  assert.deepEqual(Object.keys(r.models), ['adamcodd-vit-384', 'falconsai-vit-224', 'marqo-vit-tiny-384', 'owen-xs-224']);
+  assert.deepEqual(Object.keys(r.models), ['siglip2-base-224', 'adamcodd-vit-384', 'falconsai-vit-224', 'marqo-vit-tiny-384', 'owen-xs-224']);
   assert.equal(r.models['adamcodd-vit-384'].stored.complete, true);
   assert.equal(r.models['adamcodd-vit-384'].stored.set, 'q4');
   assert.equal(r.models['falconsai-vit-224'].stored.complete, false);
@@ -102,14 +102,15 @@ test('a page of the extension sees every model, which files are on disk, and wha
   assert.ok(r.onDisk['adamcodd-vit-384'] > 57e6, 'the size on disk is reported');
 });
 
-test('what can judge pictures follows the setting: AdamCodd by default, also for the value that meant Chrome\'s model, "downloadable" when a classifier is chosen and not there', async () => {
+test('what can judge pictures follows the setting: SigLIP 2 by default, also for the value that meant Chrome\'s model, "downloadable" when a classifier is chosen and not there', async () => {
   delete store.settings;
+  download(picModel('siglip2-base-224'), 'q4');
   const first = await send({ type: 'media-status', force: true }, CONTENT);
-  assert.deepEqual([first.image, first.imageModel], ['available', 'adamcodd-vit-384'], 'the default model, with its files in place');
+  assert.deepEqual([first.image, first.imageModel], ['available', 'siglip2-base-224'], 'the default model, with its files in place');
   assert.deepEqual(Object.keys(first).sort(), ['image', 'imageModel'], 'a picture model is all there is to ask about');
   settings('prompt');
   const old = await send({ type: 'media-status', force: true }, CONTENT);
-  assert.deepEqual([old.image, old.imageModel], ['available', 'adamcodd-vit-384'], 'an old setting for Chrome\'s own model (no longer offered) is the default model');
+  assert.deepEqual([old.image, old.imageModel], ['available', 'siglip2-base-224'], 'an old setting for Chrome\'s own model (no longer offered) is the default model');
   settings('adamcodd-vit-384');
   const ok = await send({ type: 'media-status', force: true }, CONTENT);
   assert.deepEqual([ok.image, ok.imageModel], ['available', 'adamcodd-vit-384']);

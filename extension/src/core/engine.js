@@ -248,6 +248,21 @@ export class Engine {
     return { surface: 'thumbnail', results, flagged, ps, action: strongestAction(flagged.map((r) => r.action)), top: flagged[0] || null, model: this.mediaModel() };
   }
 
+  /** The picture rules in force, as `{ruleId, title, category, flagAt}`: for the pictures of a video and of other websites. */
+  pictureRules() {
+    return this.rulesFor('thumbnail').map((r) => ({ ruleId: r.id, title: r.name, category: r.classifier, flagAt: flagAtFor(r, this.settings), action: this.actionFor(r, 'thumbnail') }));
+  }
+
+  /** The strongest picture rule that these scores (`{nsfw: p, gore: p}`) reach, or null. */
+  judgeScores(scores) {
+    let top = null;
+    for (const r of this.pictureRules()) {
+      const p = scores ? scores[r.category] : undefined;
+      if (typeof p === 'number' && isFlagged(p, r.flagAt) && (!top || p > top.p)) top = { ...r, p };
+    }
+    return top;
+  }
+
   /**
    * The deterministic stage alone, for every enabled rule, synchronously: what the word lists decide without a model.
    * The feed filter applies it in the same task in which a card appears, so a card the word lists flag is never painted.
@@ -304,15 +319,15 @@ export class Engine {
 
   /** Masks words of visible caption text that flag by the lexicon alone (no model, so it is instant). */
   maskText(text, mask = '\u25ae\u25ae\u25ae') {
-    let out = text;
+    const tokens = tokenize(text);
+    if (!tokens.length) return text;
+    const ranges = [];
     for (const rule of this.rulesFor('subtitles')) {
       if (!rule.lexicon.length) continue;
       const flagAt = flagAtFor(rule, this.settings);
-      const { tokens, hits } = this.matcher.matchText(out, rule.lexicon);
-      const ranges = hits.filter((h) => isFlagged(h.weight, flagAt)).map((h) => ({ from: h.from, to: h.to }));
-      if (ranges.length) out = maskTokens(out, tokens, ranges, mask);
+      for (const h of this.matcher.match(tokens, rule.lexicon)) if (isFlagged(h.weight, flagAt)) ranges.push({ from: h.from, to: h.to });
     }
-    return out;
+    return ranges.length ? maskTokens(text, tokens, ranges, mask) : text;
   }
 
   /**

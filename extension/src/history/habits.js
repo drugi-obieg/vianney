@@ -2,7 +2,8 @@
 // habits that are over a limit, and the YouTube videos watched. The arithmetic is in core/habits.js.
 
 import { CATEGORIES, categoryOf } from '../core/sitecategory.js';
-import { WEEKS, NIGHT, DAY_LIMIT, buildTimeline, dayStart, dayTotals, habitsOf, videosOf } from '../core/habits.js';
+import { WEEKS, NIGHT, DAY_LIMIT, buildTimeline, dayStart, dayTotals, habitsOf, sitesOf, videosOf } from '../core/habits.js';
+import { siteOf } from '../core/sites.js';
 import { cleanTitle, youtubeId } from '../core/history.js';
 import { readHistoryFile } from '../core/historyfile.js';
 import { watchKeys } from '../core/watchlog.js';
@@ -51,7 +52,7 @@ export function createHabits({ h, box, engine, breakMinutes }) {
       try { url = new URL(r.url); } catch (e) { continue; }
       if (url.protocol !== 'https:' && url.protocol !== 'http:') continue;
       const id = youtubeId(url);
-      out.push({ t: r.t, length: r.length, category: siteCategory(url.hostname), id, title: id ? cleanTitle(r.title, true) : '' });
+      out.push({ t: r.t, length: r.length, category: siteCategory(url.hostname), site: siteOf(url.hostname), id, title: id ? cleanTitle(r.title, true) : '' });
     }
     return out.sort((a, b) => a.t - b.t);
   }
@@ -238,6 +239,8 @@ export function createHabits({ h, box, engine, breakMinutes }) {
   return {
     load,
     loaded: () => !!data,
+    /** The websites used most in the whole time that was read (core/habits.js). */
+    sites: () => sitesOf(data.visits, data.watched, data.timeline.start, data.now),
     show(next) { range = next; picked = null; videoRows = VIDEO_ROWS; draw(); },
     clear() { data = null; box.replaceChildren(); },
   };

@@ -28,6 +28,30 @@
       <span id="toolbar-note" class="toolbar-note" role="status" aria-live="polite"></span>
     </div>
 
+    <!-- ===================================================== Setup -->
+    <section class="pane" id="setup" data-title="Setup" data-icon="download" data-color="purple" data-about="Two AI models are downloaded once. They run on this computer; nothing you see is sent anywhere." data-i18n-attr="data-title data-about">
+      <div class="group" id="setup-rows"></div>
+      <p id="setup-note" class="muted"></p>
+      <details class="advanced">
+        <summary data-i18n>Advanced</summary>
+      <div class="group">
+        <div class="row"><div class="label" data-i18n>Use on-device AI</div><div class="control"><label class="switch"><input type="checkbox" id="ai-enabled"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>Model availability</span> <span data-help="Looks at Kev-0.6B (downloaded by this extension) and at this computer." data-i18n-attr="data-help"></span><div class="sub" id="ai-status"></div></div><div class="control"><button id="ai-check" class="primary" data-i18n>Check</button></div></div>
+      </div>
+      <div id="ai-models" class="models"></div>
+      <div id="ai-advice" class="advice" aria-live="polite"></div>
+      <details class="examples">
+        <summary><span data-i18n>Check on the rule examples</span> <span data-help="Runs the example and spared titles of every rule that has a question through the real rules: once with the word lists alone, once with the on-device models behind them. It counts how many examples are flagged and how many spared titles are flagged by mistake. The lines are the rule author's illustrations, not a measurement of accuracy. A question takes about 0.1 s on a graphics chip and about 2 s on the processor (measured on one computer), and only some lines are asked, so a run takes from under a minute to a few minutes." data-i18n-attr="data-help"></span></summary>
+        <div class="btn-row"><button id="ai-examples-run" data-i18n>Run the check</button><button id="ai-examples-stop" hidden data-i18n>Stop</button><progress id="ai-examples-progress" max="1" value="0" hidden></progress><span id="ai-examples-count" class="muted"></span></div>
+        <div id="ai-examples-out" class="result"></div>
+      </details>
+      <details class="machine">
+        <summary><span data-i18n>System details</span> <span data-help="What this page can read about this computer: the graphics chip, which decides whether the models run on it or on the processor, and the free disk space." data-i18n-attr="data-help"></span></summary>
+        <dl id="ai-machine"></dl>
+      </details>
+      </details>
+    </section>
+
     <!-- ===================================================== Rules -->
     <section class="pane" id="rules" data-title="Rules" data-icon="shield-check" data-color="indigo" data-i18n-attr="data-title">
       <div class="group">
@@ -112,36 +136,40 @@
       <div class="group"><div class="row stack"><textarea id="cl-titles" rows="3" spellcheck="false" placeholder="Shelf title" data-i18n-attr="placeholder"></textarea></div></div>
     </section>
 
-    <!-- ===================================================== On-device AI -->
-    <section class="pane" id="ai" data-title="On-device AI" data-icon="cpu" data-color="purple" data-about="Resolves cases the word lists cannot decide." data-i18n-attr="data-title data-about">
+    <!-- ===================================================== Other websites -->
+    <section class="pane" id="sites" data-title="Other websites" data-icon="globe" data-color="blue" data-about="Applies the rules outside YouTube." data-i18n-attr="data-title data-about">
       <div class="group">
-        <div class="row"><div class="label" data-i18n>Use on-device AI</div><div class="control"><label class="switch"><input type="checkbox" id="ai-enabled"><span class="knob"></span></label></div></div>
-        <div class="row"><div class="label"><span data-i18n>Model availability</span> <span data-help="Looks at Kev-0.6B (downloaded by this extension) and at this computer." data-i18n-attr="data-help"></span><div class="sub" id="ai-status"></div></div><div class="control"><button id="ai-check" class="primary" data-i18n>Check</button></div></div>
+        <div class="row"><div class="label"><span data-i18n>Check other websites</span> <span data-help="The browser asks for access to all websites. Only the rules on swearing, blasphemy, lewdness and pictures apply. Everything is checked on this computer." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="sites-enabled"><span class="knob"></span></label></div></div>
       </div>
-      <div id="ai-models" class="models"></div>
-      <div id="ai-advice" class="advice" aria-live="polite"></div>
-      <details class="examples">
-        <summary><span data-i18n>Check on the rule examples</span> <span data-help="Runs the example and spared titles of every rule that has a question through the real rules: once with the word lists alone, once with the on-device models behind them. It counts how many examples are flagged and how many spared titles are flagged by mistake. The lines are the rule author's illustrations, not a measurement of accuracy. A question takes about 0.1 s on a graphics chip and about 2 s on the processor (measured on one computer), and only some lines are asked, so a run takes from under a minute to a few minutes." data-i18n-attr="data-help"></span></summary>
-        <div class="btn-row"><button id="ai-examples-run" data-i18n>Run the check</button><button id="ai-examples-stop" hidden data-i18n>Stop</button><progress id="ai-examples-progress" max="1" value="0" hidden></progress><span id="ai-examples-count" class="muted"></span></div>
-        <div id="ai-examples-out" class="result"></div>
-      </details>
-      <details class="machine">
-        <summary><span data-i18n>System details</span> <span data-help="What this page can read about this computer: the graphics chip, which decides whether the models run on it or on the processor, and the free disk space." data-i18n-attr="data-help"></span></summary>
-        <dl id="ai-machine"></dl>
-      </details>
+      <p id="sites-note" class="muted"></p>
+      <div class="group">
+        <div class="row"><div class="label"><span data-i18n>Page title and address</span> <span data-help="A flagged page is covered by a warning." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="site-pages"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>Words</span> <span data-help="Flagged words are masked in the text." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="site-words"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>Links and headings</span> <span data-help="Flagged links and headings are blurred. A click shows them." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="site-links"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>Pictures</span> <span data-help="Flagged pictures are blacked out. Uses the model under Images." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="site-pictures"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>Videos</span> <span data-help="Flagged scenes are covered. Uses the model under Images." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="site-videos"><span class="knob"></span></label></div></div>
+      </div>
+      <div class="group-title"><span data-i18n>Websites that are not checked</span> <span data-help="One website per line, for example example.com. Its subdomains are left alone as well." data-i18n-attr="data-help"></span></div>
+      <textarea id="sites-off" rows="4" spellcheck="false" placeholder="example.com"></textarea>
     </section>
 
     <!-- ===================================================== Images -->
-    <section class="pane" id="media" data-title="Images" data-icon="image" data-color="pink" data-about="Experimental. Analyzes thumbnails on this computer."
+    <section class="pane" id="media" data-title="Images" data-icon="image" data-color="pink" data-about="Hides indecent pictures and covers such scenes in videos."
              data-help="Uses a small picture model that this extension downloads. It can flag wrongly or miss. Allow &amp; Block lists always take precedence." data-i18n-attr="data-title data-about data-help">
       <div class="group">
         <div class="row"><div class="label" data-i18n>Enable</div><div class="control"><label class="switch"><input type="checkbox" id="media-enabled"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label" data-i18n>Thumbnails</div><div class="control"><label class="switch"><input type="checkbox" id="th-enabled"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>Videos</span> <span data-help="A flagged scene is covered while the sound goes on. You can show or skip it." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="vd-enabled"><span class="knob"></span></label></div></div>
+      </div>
+      <details class="advanced">
+        <summary data-i18n>Advanced</summary>
+      <div class="group">
         <div class="row"><div class="label"><span data-i18n>Compatibility</span> <span id="media-help"></span><div class="sub" id="media-status"></div></div><div class="control"><button id="media-recheck" data-i18n>Recheck</button></div></div>
       </div>
 
-      <div class="group-title"><span data-i18n>Picture model</span> <span data-help="Which model looks at thumbnails. The small models are 13 to 58 MB, run on any computer, and answer one question: is this picture indecent? (one of them also knows gore). Try one, browse, and compare the models under What each model did. A flagged thumbnail is blacked out; the rule can be changed under Rules." data-i18n-attr="data-help"></span></div>
+      <div class="group-title"><span data-i18n>Picture model</span> <span data-help="Which model looks at the pictures. The models are 13 to 63 MB and run on any computer. SigLIP 2 also finds flirting, embraces and immodest dress; the others mostly look for bare skin (one of them also knows gore). The rule can be changed under Rules." data-i18n-attr="data-help"></span></div>
       <div class="group">
-        <div class="row"><div class="label"><span data-i18n>Model for thumbnails</span> <div class="sub" id="pic-model-note"></div></div><div class="control"><select id="pic-model"></select></div></div>
+        <div class="row"><div class="label"><span data-i18n>Model for pictures</span> <div class="sub" id="pic-model-note"></div></div><div class="control"><select id="pic-model"></select></div></div>
       </div>
       <div id="pic-models" class="models"></div>
 
@@ -150,11 +178,16 @@
 
       <div class="group-title"><span data-i18n>Thumbnails</span> <span data-help="Each thumbnail is checked once per rule. Results are cached for 30 days." data-i18n-attr="data-help"></span></div>
       <div class="group">
-        <div class="row"><div class="label" data-i18n>Analyze thumbnails</div><div class="control"><label class="switch"><input type="checkbox" id="th-enabled"><span class="knob"></span></label></div></div>
         <div class="row"><div class="label" data-i18n>Near viewport only</div><div class="control"><label class="switch"><input type="checkbox" id="th-near"><span class="knob"></span></label></div></div>
         <div class="row"><div class="label"><span data-i18n>Hide until checked</span> <span data-help="Never shows a flagged thumbnail, but a slow model leaves empty frames." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="th-hold"><span class="knob"></span></label></div></div>
         <div class="row"><div class="label"><span data-i18n>Reveal after</span> <span data-help="Shows a thumbnail that is still unchecked after this time. 0 never shows it." data-i18n-attr="data-help"></span></div><div class="control"><input type="number" id="th-hold-s" min="0" step="1"> <span class="unit" data-i18n>seconds</span></div></div>
         <div class="row"><div class="label" data-i18n>Max per page</div><div class="control"><input type="number" id="th-max" min="1" step="1"> <span class="unit" data-i18n>thumbnails</span></div></div>
+      </div>
+
+      <div class="group-title"><span data-i18n>Videos</span> <span data-help="Checks the pictures of a video before you see them. YouTube has preview pictures of the whole video; in ads, live videos and on other websites the check runs up to 12 seconds ahead." data-i18n-attr="data-help"></span></div>
+      <div class="group">
+        <div class="row"><div class="label" data-i18n>Cover until checked</div><div class="control"><label class="switch"><input type="checkbox" id="vd-hold"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>Reveal after</span> <span data-help="Shows a scene that is still unchecked after this time." data-i18n-attr="data-help"></span></div><div class="control"><input type="number" id="vd-hold-s" min="1" step="1"> <span class="unit" data-i18n>seconds</span></div></div>
       </div>
 
       <div class="btn-row"><button id="media-clear">Clear media cache</button></div>
@@ -162,6 +195,7 @@
       <div class="group-title"><span data-i18n>Test a file</span> <span data-help="Analyzes an image file from this computer with the picture model above. Nothing is uploaded." data-i18n-attr="data-help"></span></div>
       <div class="btn-row"><input type="file" id="media-file" accept="image/*"><button id="media-run" class="primary" data-i18n>Analyze</button></div>
       <div id="media-result" class="result"></div>
+      </details>
     </section>
 
     <!-- ===================================================== Allow & Block -->

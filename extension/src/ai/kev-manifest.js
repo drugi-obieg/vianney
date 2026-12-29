@@ -52,8 +52,6 @@ export const KEV = Object.freeze({
   language: 'en',
   /** Where the files are fetched from. Only a test build with debug enabled may use another base (see downloadUrl). */
   host: 'https://huggingface.co',
-  /** Host permissions requested when the user clicks "Download": the Hugging Face site and the CDN it redirects to. */
-  hostPermissions: ['https://huggingface.co/*', 'https://*.hf.co/*'],
   common: COMMON,
   sets: SETS,
 

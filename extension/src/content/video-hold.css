@@ -1,0 +1,4 @@
+/* The first moment of a video page: early.js sets the attribute before the page is drawn, content/videoguard.js removes it
+   as soon as it covers flagged scenes by itself. The animation ends the hold if the script never starts. */
+@keyframes vianney-video-reveal { to { visibility: visible; } }
+html[data-vianney-video-hold] #movie_player video { visibility: hidden; animation: vianney-video-reveal 0s linear 4s forwards; }

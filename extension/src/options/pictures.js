@@ -3,7 +3,7 @@
 // thumbnails it would flag at the current rule level, the thumbnails marked as false alarms ("This was wrong" in the
 // Activity pane) and the time it takes.
 // The text of each row comes from core/picinfo.js; this file draws it and sends the button messages to the service worker.
-import { PIC_MODELS, PIC_HOST_PERMISSIONS, picModel, modelSetting, chooseSet } from '../core/picmodels.js';
+import { PIC_MODELS, picModel, modelSetting, setupModel, chooseSet } from '../core/picmodels.js';
 import { picStatusInfo, picStatsLines } from '../core/picinfo.js';
 import { flagAtFor } from '../core/sensitivity.js';
 import { probeGpu } from '../ai/kev-gpu.js';
@@ -11,9 +11,10 @@ import { TARGET } from '../shared/target.js';
 import { t } from '../shared/i18n.js';
 
 /**
- * @param {{$: Function, h: Function, help: Function, getSettings: () => object, update: (fn: Function) => Promise<void>, getPack: () => object}} deps
+ * @param {{$: Function, h: Function, help: Function, getSettings: () => object, update: (fn: Function) => Promise<void>, getPack: () => object, changed: () => void}} deps
+ *   changed: called when the state of a model was drawn again
  */
-export function createPictures({ $, h, help, getSettings, update, getPack }) {
+export function createPictures({ $, h, help, getSettings, update, getPack, changed }) {
   const ui = { gpu: null, status: null, stats: {}, confirm: {}, notes: {}, views: new Map(), unsupported: !TARGET.kev };
 
   const send = (type, extra = {}) => chrome.runtime.sendMessage({ type, ...extra }).catch((e) => ({ ok: false, error: String((e && e.message) || e) }));
@@ -57,25 +58,13 @@ export function createPictures({ $, h, help, getSettings, update, getPack }) {
     const note = $('pic-model-note');
     if (note) {
       const i = infos.get(current);
-      note.textContent = i && i.id !== 'ready' && i.id !== 'error' ? t('This model is not downloaded yet: download it below, or thumbnails are left alone.') : '';
+      note.textContent = i && i.id !== 'ready' && i.id !== 'error' ? t('This model is not downloaded yet: download it below, or pictures are left alone.') : '';
     }
   }
 
   // ---------------------------------------------------------------- one row per classifier
   async function download(model) {
-    // Chrome grants a permission request only during a user gesture, so it is issued before any await (as for Kev-0.6B).
-    const asked = chrome.permissions.request({ origins: [...PIC_HOST_PERMISSIONS] });
     ui.notes[model.id] = '';
-    let granted = false;
-    try { granted = await asked; } catch (e) {
-      try { granted = await chrome.permissions.contains({ origins: [...PIC_HOST_PERMISSIONS] }); } catch (e2) { /* keep the first reason */ }
-      if (!granted) ui.notes[model.id] = t('Could not ask for permission: {reason}', { reason: (e && e.message) || e });
-    }
-    if (!granted) {
-      ui.notes[model.id] = ui.notes[model.id] || t('{name} is downloaded from huggingface.co. Without that permission nothing was downloaded.', { name: model.name });
-      paintModels(true);
-      return;
-    }
     const { set } = chooseSet(model, ui.gpu || {});
     const r = await send('pic-download', { model: model.id, set });
     if (!r || r.ok === false || r.error) ui.notes[model.id] = r && r.error === 'busy' ? t('Another model is being downloaded: wait for it, or cancel it.') : t('The download could not start: {reason}', { reason: (r && r.error) || t('no answer') });
@@ -102,6 +91,7 @@ export function createPictures({ $, h, help, getSettings, update, getPack }) {
    * updated, so a click never lands on a button that was just replaced.
    */
   function paintModels(force = false) {
+    changed();
     const box = $('pic-models');
     if (!box) return;
     for (const model of PIC_MODELS) {
@@ -214,7 +204,7 @@ export function createPictures({ $, h, help, getSettings, update, getPack }) {
     const sel = $('pic-model');
     if (!sel) return;
     sel.addEventListener('change', async () => {
-      await update((s) => { s.media.thumbnails.model = sel.value; });
+      await update((s) => { s.media.thumbnails.model = sel.value; s.media.thumbnails.chosen = true; });
       paintSelect();
     });
     chrome.runtime.onMessage.addListener((m) => {
@@ -230,6 +220,15 @@ export function createPictures({ $, h, help, getSettings, update, getPack }) {
     refresh();
   }
 
-  return { bind, refresh, paintStats, testFile, state: ui };
+  /** For the page Setup, which shows only the model that is downloaded by itself. */
+  const setupPick = () => picModel(setupModel(getSettings()));
+
+  return {
+    bind, refresh, paintStats, testFile, state: ui,
+    known: fetchStatus,
+    setupInfo: () => infoOf(setupPick()),
+    setupAct: (id) => act(setupPick(), id),
+    settingsChanged() { paintSelect(); paintModels(true); },
+  };
 }
 

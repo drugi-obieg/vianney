@@ -8,10 +8,14 @@
 import { loadSettings, saveSettings, loadPack } from '../shared/config.js';
 import { Engine } from '../core/engine.js';
 import { GRADES, LOWEST, pagesFrom, judgePage, summarize } from '../core/history.js';
-import { dayStart } from '../core/habits.js';
+import { WEEKS, dayStart } from '../core/habits.js';
+import { formatDuration } from '../core/breaktimer.js';
 import { createHabits } from './habits.js';
+import { SITES_PERMISSION, setSite, siteOn } from '../core/sites.js';
+import { switchSites } from '../shared/sites-switch.js';
 import { addToList } from '../core/lists.js';
 import { censor } from '../core/censor.js';
+import { TARGET } from '../shared/target.js';
 import { t, tn, initLanguage, applyDocument, language, languageTag } from '../shared/i18n.js';
 
 const $ = (id) => document.getElementById(id);
@@ -39,6 +43,7 @@ let habits;
 let run = 0;          // number of the current run; an older run that is still working stops
 let filter = null;    // {kind: 'rule'|'site', id} or null
 let rows = PAGE_ROWS;
+let siteRows = TOP;
 
 const locale = () => (language() === 'en' ? undefined : languageTag());
 const percent = (x) => new Intl.NumberFormat(locale(), { style: 'percent', maximumFractionDigits: 1 }).format(x);
@@ -79,6 +84,43 @@ function pageRow(page) {
     }, t('Allow this video'))) : null);
 }
 
+function toggle(label, checked, onChange) {
+  const input = h('input', { type: 'checkbox', 'aria-label': label });
+  input.checked = checked;
+  input.addEventListener('change', () => onChange(input.checked));
+  return h('div', { class: 'control' }, h('label', { class: 'switch' }, input, h('span', { class: 'knob' })));
+}
+
+const about = (s) => `≈ ${formatDuration(Math.max(60, s.seconds))} · ${tn('{n} visit', '{n} visits', s.visits, { n: number(s.visits) })}`;
+
+/**
+ * The websites used most, over the whole history that the browser keeps. Once other websites are checked, each has a switch.
+ * "Copy list" is for telling somebody which websites need rules of their own.
+ */
+async function drawSites() {
+  const box = $('sites');
+  const list = habits.sites();
+  if (!list.length) { box.replaceChildren(); return; }
+  const allowed = TARGET.sites && await chrome.permissions.contains(SITES_PERMISSION).catch(() => false);
+  const on = settings.sites.enabled && allowed;
+  const save = async (change) => { settings = await loadSettings(); change(settings); await saveSettings(settings); };
+  const copy = h('button', { type: 'button', class: 'small', id: 'copy-sites', onclick: async () => {
+    await navigator.clipboard.writeText(list.slice(0, 100).map((s, i) => `${i + 1}. ${s.site}: ${about(s)}`).join('\n'));
+    copy.textContent = t('Copied');
+    setTimeout(() => { copy.textContent = t('Copy list'); }, 2000);
+  } }, t('Copy list'));
+  box.replaceChildren(...[
+    h('div', { class: 'group-title' }, t('Most used websites'), ' ', copy),
+    h('p', { class: 'muted' }, t('Last {n} weeks, by estimated time.', { n: WEEKS })),
+    TARGET.sites ? h('div', { class: 'group' }, h('div', { class: 'row' }, h('div', { class: 'label' }, t('Check other websites'), h('div', { class: 'sub' }, t('Applies the rules outside YouTube.'))),
+      toggle(t('Check other websites'), on, async (want) => { await switchSites(want, (enabled) => save((s) => { s.sites.enabled = enabled; })); drawSites(); }))) : null,
+    h('div', { class: 'group', id: 'site-list' }, list.slice(0, siteRows).map((s) => h('div', { class: 'row' },
+      h('div', { class: 'label' }, s.site, h('div', { class: 'sub' }, about(s))),
+      on && s.site !== 'youtube.com' ? toggle(s.site, siteOn({ ...settings, enabled: true }, s.site), async (want) => { await save((x) => { x.sites = setSite(x.sites, s.site, want); }); drawSites(); }) : null))),
+  ].filter(Boolean));
+  if (list.length > siteRows) box.append(h('div', { class: 'btn-row' }, h('button', { type: 'button', onclick: () => { siteRows += PAGE_ROWS; drawSites(); } }, t('Show more'))));
+}
+
 function draw(flagged, total) {
   const box = $('result');
   const sum = summarize(flagged, total);
@@ -112,10 +154,13 @@ async function grade() {
   $('report').hidden = false;
   $('result').replaceChildren();
   $('habits').hidden = true;
+  $('sites').replaceChildren();
   say(t('Reading the history…'));
   bar.value = 0;
   bar.hidden = false;
   try {
+    if (!habits.loaded()) await habits.load({ stopped: () => mine !== run, progress: (x) => { bar.value = x; } });
+    if (mine !== run) return;
     const days = Number($('period').value);          // whole calendar days, today included; 0 = everything
     const from = days ? dayStart(Date.now(), days - 1) : 0;
     const entries = await chrome.history.search({ text: '', startTime: from, maxResults: MAX_ENTRIES });
@@ -136,8 +181,7 @@ async function grade() {
     if (mine !== run) return;
     say(pages.length ? '' : t('No pages in this period.'));
     if (pages.length) draw(flagged, pages.length);
-    if (!habits.loaded()) await habits.load({ stopped: () => mine !== run, progress: (x) => { bar.value = x; } });
-    if (mine !== run) return;
+    await drawSites();
     $('habits').hidden = false;
     habits.show({ from, days, label: $('period').selectedOptions[0].textContent });
   } catch (e) {

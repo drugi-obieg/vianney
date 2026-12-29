@@ -1459,9 +1459,9 @@ def scenario_options(env):
     time.sleep(0.4)
     # Sidebar
     items = o.eval("[...document.querySelectorAll('#nav .nav-item span:nth-child(2)')].map(e => e.textContent)")
-    check('the sidebar lists the sections', items == ['Rules', 'Break reminder', 'Scope', 'Clean up', 'On-device AI', 'Images', 'Allow & Block', 'Activity', 'Test rules'], str(items))
+    check('the sidebar lists the sections', items == ['Setup', 'Rules', 'Break reminder', 'Scope', 'Clean up', 'Other websites', 'Images', 'Allow & Block', 'Activity', 'Test rules'], str(items))
     tiles = o.eval("[...document.querySelectorAll('#nav .tile svg')].length")
-    check('each section has an icon', tiles == 9, str(tiles))
+    check('each section has an icon', tiles == 10, str(tiles))
     o.eval("document.querySelector('#nav [data-pane=break]').click()")
     time.sleep(0.5)
     check('choosing a section shows it and marks it', o.eval("!document.getElementById('break').hidden && document.querySelector('#nav [data-pane=break]').getAttribute('aria-current') === 'page'") is True)
@@ -1591,7 +1591,7 @@ def scenario_resets(env):
     after_reload()
     s = env.ctrl.eval("chrome.storage.local.get(['settings', 'log', 'breakState']).then((r) => r)")
     st = s['settings']
-    check('every setting is the shipped one again', st['enabled'] is True and st['brk']['afterMinutes'] == 120 and st['ai']['enabled'] is True and st['media']['enabled'] is True and st['media']['thumbnails']['model'] == 'adamcodd-vit-384' and st['ruleEnabled'] == {} and st['lists']['denyChannels'] == [], json.dumps({k: st[k] for k in ('enabled', 'ai', 'ruleEnabled')}))
+    check('every setting is the shipped one again', st['enabled'] is True and st['brk']['afterMinutes'] == 120 and st['ai']['enabled'] is True and st['media']['enabled'] is True and st['media']['thumbnails']['model'] == 'siglip2-base-224' and st['ruleEnabled'] == {} and st['lists']['denyChannels'] == [], json.dumps({k: st[k] for k in ('enabled', 'ai', 'ruleEnabled')}))
     check('the test switch was not touched', st.get('debug') is True)
     check('the activity log and the watch time are still there', len(s['log']) == 1 and s['log'][0]['title'] == 'kept' and s['breakState']['accumSeconds'] == 77, json.dumps([s['log'], s['breakState']]))
     check('the sidebar switch shows it', o.eval("document.getElementById('enabled').checked") is True)
@@ -1675,6 +1675,11 @@ THUMB_ID_JS = """(() => { const out = []; for (const i of document.querySelector
   const m = (i.getAttribute('src') || '').match(/ytimg\\.com\\/vi(?:_webp|_lc)?\\/([\\w-]{11})\\//); if (m && !out.includes(m[1])) out.push(m[1]); } return out; })()"""
 
 
+def open_advanced(s):
+    """Opens the "Advanced" sections of the settings page: a click by mouse needs its target on the screen."""
+    s.eval("document.querySelectorAll('details.advanced').forEach((d) => { d.open = true; })")
+
+
 def scenario_media_options(env):
     print('\n== media options: the Images section renders, saves and explains itself')
     env.reset()
@@ -1729,7 +1734,7 @@ def scenario_media_options(env):
     env.settings(media={'enabled': True, 'votes': 3, 'refusalIsFlag': True, 'rememberFlagged': True, 'audio': {'enabled': True, 'windowSeconds': 8}, 'thumbnails': {'enabled': True, 'model': 'prompt'}}, ai={'enabled': True, 'backend': 'prompt', 'shots': 2})
     o.goto(f'chrome-extension://{env.ext}/src/options/options.html#media', wait=2)
     wait_for(o, "document.getElementById('pic-model') && document.getElementById('pic-model').options.length > 2", 15)
-    check('old settings (model "prompt", the sound check, votes, a backend) load: the model for thumbnails is the default picture model, and the switch is kept', o.eval("document.getElementById('pic-model').value") == 'adamcodd-vit-384' and o.eval("document.getElementById('media-enabled').checked") is True)
+    check('old settings (model "prompt", the sound check, votes, a backend) load: the model for pictures is the default picture model, and the switch is kept', o.eval("document.getElementById('pic-model').value") == 'siglip2-base-224' and o.eval("document.getElementById('media-enabled').checked") is True)
     shot(o, 'options-media')
     o.__exit__(None, None, None)
 
@@ -1798,10 +1803,10 @@ def scenario_media_thumbnails(env):
     check('a judged, clean thumbnail is visible again', shown == 'visible', str(shown))
 
     log = env.fake_log()
-    check('the model was asked once per picture and rule, with the model of the settings and the category of the rule (nsfw: the only picture rule that AdamCodd answers)', len(log) >= 4 and all(r['model'] == 'adamcodd-vit-384' and r['category'] == 'nsfw' for r in log), json.dumps(log[:3]))
+    check('the model was asked once per picture and rule, with the model of the settings and the category of the rule (nsfw: the only picture rule that SigLIP 2 answers)', len(log) >= 4 and all(r['model'] == 'siglip2-base-224' and r['category'] == 'nsfw' for r in log), json.dumps(log[:3]))
     check('flagged thumbnails are counted', cmd(p, 'snapshot')['thumbs']['counts']['flagged'] >= 1, json.dumps(cmd(p, 'snapshot')['thumbs']['counts']))
     logged = env.ctrl.eval("chrome.storage.local.get('log').then(r => (r.log||[]).filter(e => e.surface === 'thumbnail' && e.flagged.length).map(e => [e.id, e.via, e.model]))")
-    check('the flagged thumbnail is in the log, with the way it was judged (classifier) and the model', [bad, 'classifier', 'adamcodd-vit-384'] in logged, str(logged))
+    check('the flagged thumbnail is in the log, with the way it was judged (classifier) and the model', [bad, 'classifier', 'siglip2-base-224'] in logged, str(logged))
     shot(p, 'media-thumbnails')
 
     # Action "blackout": the picture turns pure black; the card and its title stay.
@@ -2660,7 +2665,7 @@ def scenario_kev(env):
     answering on a sleeping Mac.
     - With --disable-gpu (the default of tools/e2e-chrome.sh) Chrome has no WebGPU and the 383 MB WebAssembly files
       are used; with E2E_GPU_FLAG=" " the 346 MB WebGPU files are.
-    - KEV_REAL=1 (and `tools/kev-test-ext.py <folder> --hf`) downloads from huggingface.co instead of the test
+    - KEV_REAL=1 downloads from huggingface.co (with the extension itself, no copy needed) instead of the test
       server, so there is no cut and no corrupted byte.
     - KEV_SKIP_CHECK=1 skips the run over all rule examples (it takes minutes on the CPU)."""
     import re, socket, subprocess, urllib.request
@@ -2669,8 +2674,6 @@ def scenario_kev(env):
     files = os.environ.get('KEV_FILES')
     manifest = json.load(open(os.path.join(EXT_DIR, 'manifest.json'), encoding='utf-8'))
     hosts = ' '.join(manifest.get('host_permissions', []))
-    if real and 'huggingface.co' not in hosts:
-        print('   (KEV_REAL=1 needs a copy of the extension from tools/kev-test-ext.py --hf: skipped)'); return
     if not real and not (files and os.path.isdir(files) and '127.0.0.1' in hosts):
         print('   (KEV_FILES and a copy of the extension from tools/kev-test-ext.py are needed: skipped)'); return
 
@@ -2716,9 +2719,11 @@ def scenario_kev(env):
             env.settings(kevMirror=f"http://127.0.0.1:{mirror['port']}/", ai={'enabled': True})
         o = Session().__enter__()
         o.call('Emulation.setDeviceMetricsOverride', {'width': 1100, 'height': 1200, 'deviceScaleFactor': 1, 'mobile': False})
-        o.goto(f'chrome-extension://{env.ext}/src/options/options.html#ai', wait=2)
+        o.goto(f'chrome-extension://{env.ext}/src/options/options.html#setup', wait=2)
+        open_advanced(o)
         o.eval("chrome.runtime.sendMessage({type: 'kev-delete'})")        # clean start: remove files left by a previous run
         o.eval('location.reload()'); time.sleep(2)
+        open_advanced(o)
         wait_row(o, 'not-downloaded', 30)
 
         # ---- 1. Model row before any download
@@ -2937,18 +2942,11 @@ def scenario_pictures(env):
     shown real thumbnails of harmless videos through the service worker. The answers are cached and counted. The
     switcher, the download row and the statistics of the settings page are checked as well.
 
-    Needs a copy of the extension that may talk to Hugging Face without a permission prompt (a prompt cannot be
-    clicked here):
-      python3 tools/kev-test-ext.py <folder> --hf
-      E2E_EXT_DIR=<folder> python3 tools/e2e.py pictures
     Restart Chrome first (tools/e2e-chrome.sh); with E2E_GPU_FLAG=" " WebGPU is available.
-    PICS_MODELS=adamcodd-vit-384,owen-xs-224 selects the models to try (default: all of them, about 150 MB in all).
+    PICS_MODELS=adamcodd-vit-384,owen-xs-224 selects the models to try (default: all of them, about 210 MB in all).
     Only harmless pictures are used (thumbnails of famous music videos)."""
     print('\n== pictures: the picture models, downloaded and run for real')
-    manifest = json.load(open(os.path.join(EXT_DIR, 'manifest.json'), encoding='utf-8'))
-    if 'huggingface.co' not in ' '.join(manifest.get('host_permissions', [])):
-        print('   (a copy of the extension from tools/kev-test-ext.py --hf is needed: skipped)'); return
-    wanted = [m for m in os.environ.get('PICS_MODELS', 'adamcodd-vit-384,falconsai-vit-224,marqo-vit-tiny-384,owen-xs-224').split(',') if m]
+    wanted = [m for m in os.environ.get('PICS_MODELS', 'siglip2-base-224,adamcodd-vit-384,falconsai-vit-224,marqo-vit-tiny-384,owen-xs-224').split(',') if m]
     HARMLESS = ['dQw4w9WgXcQ', 'kJQP7kiw5Fk', '9bZkp7q19f0']
     env.reset()
     sw = env.attach_sw()
@@ -2972,7 +2970,7 @@ def scenario_pictures(env):
             check(f'{model}: before the download: not stored, and the chosen model is "downloadable"', bool(info) and not info['stored']['complete'] and env.media_status(force=True)['image'] == 'downloadable', json.dumps(env.media_status(force=True)))
             r = ask(model, 'nsfw', HARMLESS[0])
             check(f'{model}: asked before the download: an error, no answer, nothing counted', r.get('p') is None and r.get('error') == 'unavailable' and not stats(), json.dumps(r))
-            set_id = {'adamcodd-vit-384': 'q4f16' if gpu['f16'] else 'q4', 'falconsai-vit-224': 'q4f16' if gpu['f16'] else 'q4'}.get(model, 'fp32')
+            set_id = {'adamcodd-vit-384': 'q4f16' if gpu['f16'] else 'q4', 'falconsai-vit-224': 'q4f16' if gpu['f16'] else 'q4', 'siglip2-base-224': 'q4'}.get(model, 'fp32')
             t0 = time.time()
             r = env.ctrl.eval(f"chrome.runtime.sendMessage({{type: 'pic-download', model: {json.dumps(model)}, set: {json.dumps(set_id)}}})")
             check(f'{model}: the download starts', bool(r) and r.get('ok') is True, json.dumps(r))
@@ -3015,15 +3013,10 @@ def scenario_pictures(env):
 
 def scenario_pictures_ui(env):
     """Settings page of the picture models, for real: the switcher, one row per model, a download by mouse (with Pause
-    and Resume), the model in use, "Test a file", the Activity row with "This was wrong", the statistics, and Delete.
-
-    Needs the same test copy of the extension as `pictures` (tools/kev-test-ext.py --hf)."""
+    and Resume), the model in use, "Test a file", the Activity row with "This was wrong", the statistics, and Delete."""
     import re, urllib.request, tempfile
     print('\n== pictures-ui: the switcher, the rows, the download by mouse, test a file, "This was wrong", the statistics')
-    manifest = json.load(open(os.path.join(EXT_DIR, 'manifest.json'), encoding='utf-8'))
-    if 'huggingface.co' not in ' '.join(manifest.get('host_permissions', [])):
-        print('   (a copy of the extension from tools/kev-test-ext.py --hf is needed: skipped)'); return
-    MODEL = 'adamcodd-vit-384'
+    MODEL = 'siglip2-base-224'
     VID = 'dQw4w9WgXcQ'
 
     def click(s, selector):
@@ -3053,35 +3046,36 @@ def scenario_pictures_ui(env):
         o = Session().__enter__()
         o.call('Emulation.setDeviceMetricsOverride', {'width': 1100, 'height': 1500, 'deviceScaleFactor': 1, 'mobile': False})
         o.goto(f'chrome-extension://{env.ext}/src/options/options.html#media', wait=2)
+        open_advanced(o)
         wait_row(o, MODEL, 'not-downloaded', 30)
 
         # ---- 1. Switcher and rows before any download
         opts = o.eval("[...document.querySelectorAll('#pic-model option')].map((x) => [x.value, x.textContent, x.disabled])")
-        check('the switcher offers the four small models, each with its size (and no Chrome\'s own model)', [x[0] for x in opts] == ['adamcodd-vit-384', 'falconsai-vit-224', 'marqo-vit-tiny-384', 'owen-xs-224'] and all(re.search(r'\d+ MB', x[1]) for x in opts), json.dumps(opts))
-        check('it starts on AdamCodd, the default model', o.eval("document.getElementById('pic-model').value") == 'adamcodd-vit-384')
+        check('the switcher offers the five small models, each with its size (and no Chrome\'s own model)', [x[0] for x in opts] == ['siglip2-base-224', 'adamcodd-vit-384', 'falconsai-vit-224', 'marqo-vit-tiny-384', 'owen-xs-224'] and all(re.search(r'\d+ MB', x[1]) for x in opts), json.dumps(opts))
+        check('it starts on SigLIP 2, the default model', o.eval("document.getElementById('pic-model').value") == MODEL)
         names = o.eval("[...document.querySelectorAll('#pic-models .model')].map((x) => x.dataset.model + ':' + x.querySelector('strong').textContent + ':' + x.dataset.state)")
-        check('four rows, one for each model, all "not-downloaded"', len(names) == 4 and all(n.endswith(':not-downloaded') for n in names), json.dumps(names))
+        check('five rows, one for each model, all "not-downloaded"', len(names) == 5 and all(n.endswith(':not-downloaded') for n in names), json.dumps(names))
         r = row(o, MODEL)
-        m = re.match(r'Download \((50|58) MB\)$', r['buttons'][0][1] if r and r['buttons'] else '')
-        check('the AdamCodd row has one button, with the size of the files this computer needs', bool(m) and r['pill'] == 'Not downloaded' and r['title'] == 'AdamCodd ViT-base 384', json.dumps(r))
-        check('and says what the model is for in its own words, with the licence and the privacy fact', 'cleavage' in r['lede'] and 'Apache-2.0' in r['facts'] and 'nothing is sent anywhere' in r['facts'], json.dumps(r))
+        m = re.match(r'Download \(63 MB\)$', r['buttons'][0][1] if r and r['buttons'] else '')
+        check('the SigLIP 2 row has one button, with the size of its files', bool(m) and r['pill'] == 'Not downloaded' and 'SigLIP 2' in r['title'], json.dumps(r))
+        check('and says what the model is for in its own words, with the licence and the privacy fact', 'embraces' in r['lede'] and 'Apache-2.0' in r['facts'] and 'nothing is sent anywhere' in r['facts'], json.dumps(r))
         line = wait_for(o, "document.getElementById('media-status').textContent", 15, 0.3)
-        check('the compatibility line names the model and that it is not downloaded', 'Images:' in (line or '') and 'AdamCodd ViT' in (line or '') and 'not downloaded yet' in (line or ''), str(line))
+        check('the compatibility line names the model and that it is not downloaded', 'Images:' in (line or '') and 'SigLIP 2' in (line or '') and 'not downloaded yet' in (line or ''), str(line))
 
         # ---- 2. Choosing a model
         o.eval("(() => { const s = document.getElementById('pic-model'); s.value = 'owen-xs-224'; s.dispatchEvent(new Event('change')); })()")
         time.sleep(1.0)
         saved = env.ctrl.eval("chrome.storage.local.get('settings').then((r) => r.settings.media.thumbnails.model)")
         check('choosing a model saves it in the settings', saved == 'owen-xs-224', str(saved))
-        o.eval("(() => { const s = document.getElementById('pic-model'); s.value = 'adamcodd-vit-384'; s.dispatchEvent(new Event('change')); })()")
+        o.eval("(() => { const s = document.getElementById('pic-model'); s.value = 'siglip2-base-224'; s.dispatchEvent(new Event('change')); })()")
         time.sleep(1.0)
         saved = env.ctrl.eval("chrome.storage.local.get('settings').then((r) => r.settings.media.thumbnails.model)")
-        check('and choosing AdamCodd again saves that', saved == MODEL, str(saved))
+        check('and choosing SigLIP 2 again saves that', saved == MODEL, str(saved))
         note = o.eval("document.getElementById('pic-model-note').textContent")
         check('a model that is not downloaded says so beside the switcher', 'not downloaded yet' in note, note)
         o.eval("document.getElementById('media-recheck').click()"); time.sleep(1.0)
         status_line = o.eval("document.getElementById('media-status').textContent")
-        check('the compatibility line names the model and that it is not downloaded', 'AdamCodd ViT' in status_line and 'not downloaded yet' in status_line, status_line)
+        check('the compatibility line names the model and that it is not downloaded', 'SigLIP 2' in status_line and 'not downloaded yet' in status_line, status_line)
 
         # ---- 3. Download by mouse, pause, resume
         check('(the download button is clicked like a person would: with the mouse)', click(o, f'#pic-models [data-model="{MODEL}"] button[data-act="download"]'))
@@ -3098,7 +3092,7 @@ def scenario_pictures_ui(env):
             if paused == 'paused':
                 check('paused: the row says so, shows how much is on disk, and offers Resume and Delete', 'MB downloaded' in r['progress'] and [b[0] for b in r['buttons']] == ['download', 'delete'], json.dumps(r))
                 have = opfs(o)
-                check('the part that was written stays on disk', any(v.get('onnx__model_q4.onnx', 0) > 0 or v.get('onnx__model_q4f16.onnx', 0) > 0 for v in have.values()), json.dumps(have))
+                check('the part that was written stays on disk', any(v.get('onnx__vision_model_q4.onnx', 0) > 0 for v in have.values()), json.dumps(have))
                 check('(Resume is clicked)', click(o, f'#pic-models [data-model="{MODEL}"] button[data-act="download"]'))
             else:
                 print('   (the download had finished before Pause could take effect: that is fine)')
@@ -3106,11 +3100,11 @@ def scenario_pictures_ui(env):
         r = row(o, MODEL)
         check('the download finishes by itself: the row says "In use" (it is the chosen model) and offers only Delete', ready == 'ready' and r['pill'] == 'In use' and [b[0] for b in r['buttons']] == ['delete'], json.dumps(r))
         have = opfs(o)
-        sizes = {v for d in have.values() for k, v in d.items() if k.startswith('onnx__model_q4')}
-        check('and the files are on disk at their pinned size (every SHA-256 was checked while writing)', bool(sizes) and sizes <= {50302325, 57925254}, json.dumps(have))
+        sizes = {v for d in have.values() for k, v in d.items() if k.startswith('onnx__vision_model_q4')}
+        check('and the files are on disk at their pinned size (every SHA-256 was checked while writing)', bool(sizes) and sizes <= {63267466}, json.dumps(have))
         o.eval("document.getElementById('media-recheck').click()"); time.sleep(1.0)
         status_line = o.eval("document.getElementById('media-status').textContent")
-        check('the compatibility line says the model is ready', 'AdamCodd ViT, ready' in status_line, status_line)
+        check('the compatibility line says the model is ready', 'SigLIP 2, ready' in status_line, status_line)
         check('the note beside the switcher is gone', o.eval("document.getElementById('pic-model-note').textContent") == '')
 
         # ---- 4. Test a file
@@ -3121,22 +3115,22 @@ def scenario_pictures_ui(env):
         o.call('DOM.setFileInputFiles', {'files': [jpg], 'nodeId': node})
         check('(Analyze is clicked)', click(o, '#media-run'))
         text = wait_for(o, "(() => { const t = document.getElementById('media-result').textContent; return t && t !== 'Analyzing…' ? t : ''; })()", 60, 0.3)
-        check('"Test a file" shows a harmless thumbnail to the chosen model: its score and every label', bool(text) and 'AdamCodd ViT: indecent' in text and 'sfw' in text and 'nsfw' in text, str(text))
+        check('"Test a file" shows a harmless thumbnail to the chosen model: its score and every label', bool(text) and 'SigLIP 2: indecent' in text, str(text))
         check('and it was neither counted nor remembered', not stats(), json.dumps(stats()))
 
         # ---- 5. Model statistics and "This was wrong"
         for vid in ['dQw4w9WgXcQ', 'kJQP7kiw5Fk', '9bZkp7q19f0']:
             env.ctrl.eval(f"chrome.runtime.sendMessage({{type: 'media-ask', media: {{videoId: {json.dumps(vid)}}}, classifier: {{model: {json.dumps(MODEL)}, category: 'nsfw'}}}})")
         time.sleep(1.0)
-        line = wait_for(o, "(() => { const e = document.querySelector('#pic-stats [data-stats=\"adamcodd-vit-384\"] .stat-line'); return e ? e.textContent : ''; })()", 20, 0.3)
+        line = wait_for(o, "(() => { const e = document.querySelector('#pic-stats [data-stats=\"siglip2-base-224\"] .stat-line'); return e ? e.textContent : ''; })()", 20, 0.3)
         check('the statistics show the model with its count, what it flags at the level of the rule now, what was marked wrong, and its speed', bool(line) and '3 checked since' in line and 'at 0.20 or more' in line and '0 marked wrong' in line and ' s on average' in line, str(line))
-        bars = o.eval("document.querySelectorAll('#pic-stats [data-stats=\"adamcodd-vit-384\"] .hist i').length")
+        bars = o.eval("document.querySelectorAll('#pic-stats [data-stats=\"siglip2-base-224\"] .hist i').length")
         check('with a small histogram of twenty steps', bars == 20, str(bars))
         # An Activity log entry of a flagged thumbnail, in the form the content script writes it.
-        env.ctrl.eval("chrome.storage.local.set({log: [{surface: 'thumbnail', id: 'dQw4w9WgXcQ', title: 'A harmless video', channel: 'Some channel', ps: {nsfw_pictures: 0.91}, flagged: ['nsfw_pictures'], uncertain: [], action: 'blackout', via: 'classifier', model: 'adamcodd-vit-384', n: 1, t: Date.now(), t0: Date.now()}]})")
+        env.ctrl.eval("chrome.storage.local.set({log: [{surface: 'thumbnail', id: 'dQw4w9WgXcQ', title: 'A harmless video', channel: 'Some channel', ps: {nsfw_pictures: 0.91}, flagged: ['nsfw_pictures'], uncertain: [], action: 'blackout', via: 'classifier', model: 'siglip2-base-224', n: 1, t: Date.now(), t0: Date.now()}]})")
         o.goto(f'chrome-extension://{env.ext}/src/options/options.html#log', wait=2)
         item = wait_for(o, "(() => { const li = document.querySelector('#log-list li'); return li ? li.textContent : ''; })()", 20, 0.3)
-        check('the Activity row names the picture model, the rule, the action and the score', 'AdamCodd ViT' in item and 'Indecent pictures' in item and 'Black out' in item and '91%' in item, str(item))
+        check('the Activity row names the picture model, the rule, the action and the score', 'SigLIP 2' in item and 'Indecent pictures' in item and 'Black out' in item and '91%' in item, str(item))
         wrong = o.eval("(() => { const b = document.querySelector('#log-list button[data-wrong]'); return b ? [b.textContent, b.dataset.wrong] : null; })()")
         check('it has the button "This was wrong" next to the allow buttons', wrong == ['This was wrong', 'no'], str(wrong))
         check('(the button is clicked)', click(o, '#log-list button[data-wrong]'))
@@ -3150,9 +3144,10 @@ def scenario_pictures_ui(env):
         check('and the mark is taken back', stats().get(f'{MODEL}|nsfw', {}).get('wrong') == {}, json.dumps(stats().get(f'{MODEL}|nsfw')))
         click(o, '#log-list button[data-wrong]'); time.sleep(0.8)
         o.goto(f'chrome-extension://{env.ext}/src/options/options.html#media', wait=2)
-        line = wait_for(o, "(() => { const e = document.querySelector('#pic-stats [data-stats=\"adamcodd-vit-384\"] .stat-line'); return e ? e.textContent : ''; })()", 20, 0.3)
+        open_advanced(o)
+        line = wait_for(o, "(() => { const e = document.querySelector('#pic-stats [data-stats=\"siglip2-base-224\"] .stat-line'); return e ? e.textContent : ''; })()", 20, 0.3)
         check('the statistics count the mark', '1 marked wrong' in (line or ''), str(line))
-        check('("Start again" is clicked)', click(o, '#pic-stats button[data-reset="adamcodd-vit-384"]'))
+        check('("Start again" is clicked)', click(o, '#pic-stats button[data-reset="siglip2-base-224"]'))
         time.sleep(1.0)
         check('and the statistics start again from nothing', not stats() and 'Nothing yet' in o.eval("document.getElementById('pic-stats').textContent"), json.dumps(stats()))
 
@@ -3184,18 +3179,15 @@ def scenario_pictures_page(env, mobile=False):
     without a real hit, they turn black, and the Activity log and the statistics of the model record it. With the
     normal level no picture is black.
 
-    Needs the test copy of the extension (tools/kev-test-ext.py --hf). PICS_PAGE_MODEL names the model (default
+    PICS_PAGE_MODEL names the model (default
     owen-xs-224)."""
     print('\n== pictures-%s: thumbnails on a real page, judged by a picture model: black frames, the log, the statistics' % ('mobile (the mobile site, a phone emulation)' if mobile else 'page'))
-    manifest = json.load(open(os.path.join(EXT_DIR, 'manifest.json'), encoding='utf-8'))
-    if 'huggingface.co' not in ' '.join(manifest.get('host_permissions', [])):
-        print('   (a copy of the extension from tools/kev-test-ext.py --hf is needed: skipped)'); return
     model = os.environ.get('PICS_PAGE_MODEL', 'owen-xs-224')
     env.reset()
     env.attach_sw()
     env.ctrl.eval(f"chrome.runtime.sendMessage({{type: 'pic-delete', model: {json.dumps(model)}}})")
     gpu = env.ctrl.eval("(async () => { try { const a = await navigator.gpu.requestAdapter(); return a ? {webgpu: true, f16: a.features.has('shader-f16')} : {webgpu: false, f16: false}; } catch (e) { return {webgpu: false, f16: false}; } })()")
-    set_id = {'adamcodd-vit-384': 'q4f16' if gpu['f16'] else 'q4', 'falconsai-vit-224': 'q4f16' if gpu['f16'] else 'q4'}.get(model, 'fp32')
+    set_id = {'adamcodd-vit-384': 'q4f16' if gpu['f16'] else 'q4', 'falconsai-vit-224': 'q4f16' if gpu['f16'] else 'q4', 'siglip2-base-224': 'q4'}.get(model, 'fp32')
     env.ctrl.eval(f"chrome.runtime.sendMessage({{type: 'pic-download', model: {json.dumps(model)}, set: {json.dumps(set_id)}}})")
     done = wait_for(env.ctrl, f"chrome.runtime.sendMessage({{type: 'pic-status'}}).then((s) => s.models[{json.dumps(model)}].stored.complete && (!s.job || s.job.phase === 'idle') ? 'done' : '')", 300, 1.0)
     check(f'{model} is downloaded', done == 'done')
@@ -3272,9 +3264,9 @@ def scenario_pictures_page(env, mobile=False):
 def scenario_defaults(env):
     """The settings of a new install.
 
-    Every rule is on, Images is on with the picture model AdamCodd (not downloaded yet, so no picture is judged or
+    Every rule is on, Images is on with the picture model SigLIP 2 (not downloaded yet, so no picture is judged or
     held), and every switch of Clean up is on except music videos. Only the debug switch is stored."""
-    print('\n== defaults: a new install has every rule on, pictures judged by AdamCodd once it is downloaded, and music videos the one switch of Clean up that is off')
+    print('\n== defaults: a new install has every rule on, pictures judged by SigLIP 2 once it is downloaded, and music videos the one switch of Clean up that is off')
     env.reset(shipped=True)
     st = env.ctrl.eval("chrome.storage.local.get('settings').then(r => r.settings || {})")
     check('nothing is stored but the test switch', list(st) == ['debug'], json.dumps(st))
@@ -3288,7 +3280,7 @@ def scenario_defaults(env):
         check(f'all {rule_count()} rules are listed and every one of them is switched on', len(rows) == rule_count() and not off, f'{len(rows)} rows, off: {off}')
         check('Images is on', o.eval("document.getElementById('media-enabled').checked") is True)
         wait_for(o, "document.getElementById('pic-model') && document.getElementById('pic-model').options.length > 2", 15)
-        check('and the model for thumbnails is AdamCodd', o.eval("document.getElementById('pic-model').value") == 'adamcodd-vit-384', o.eval("document.getElementById('pic-model').value"))
+        check('and the model for pictures is SigLIP 2', o.eval("document.getElementById('pic-model').value") == 'siglip2-base-224', o.eval("document.getElementById('pic-model').value"))
         clean = o.eval("Object.fromEntries(['shorts', 'shortsAsVideos', 'games', 'movies', 'explore', 'more', 'banners', 'music'].map((k) => [k, document.getElementById('cl-' + k).checked]))")
         check('every switch of Clean up is on except music videos (chant and hymns are music)', clean.pop('music') is False and all(clean.values()), json.dumps(clean))
         summary = o.eval("document.getElementById('rules-summary').textContent")
@@ -3296,7 +3288,7 @@ def scenario_defaults(env):
     finally:
         o.__exit__(None, None, None)
     status = env.media_status(force=True)
-    check('thumbnails: AdamCodd is the model, it is not downloaded yet, so the answer is "downloadable"', status.get('imageModel') == 'adamcodd-vit-384' and status.get('image') == 'downloadable', json.dumps(status))
+    check('thumbnails: SigLIP 2 is the model, it is not downloaded yet, so the answer is "downloadable"', status.get('imageModel') == 'siglip2-base-224' and status.get('image') == 'downloadable', json.dumps(status))
     p = env.open_page('https://www.youtube.com/results?search_query=beach+vlog', SEARCH_READY)
     try:
         snap = cmd(p, 'snapshot')

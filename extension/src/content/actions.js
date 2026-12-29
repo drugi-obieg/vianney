@@ -12,6 +12,10 @@ export const THUMB_SELECTORS = ['img[src*="ytimg.com/vi"]', 'img[src*="ytimg.com
 export const THUMB_IMG = THUMB_SELECTORS.join(', ');
 const within = (before, after = '') => THUMB_SELECTORS.map((s) => `${before} ${s}${after}`).join(', ');
 
+// How long a card or comment that nobody has looked at stays hidden (see "new cards stay hidden until scanned"). On a slow
+// computer a scan can come 700 ms after the card.
+export const REVEAL_MS = 800;
+
 const CSS = `
 [data-vianney-state="hide"] { display: none !important; }
 [data-vianney-state="blank"] { visibility: hidden !important; }
@@ -37,7 +41,7 @@ const CSS = `
 }
 .vianney-badge button:hover { background: rgba(255,255,255,.32); }
 /* new comments stay invisible until they have been looked at, as new cards do (they are shown by themselves after REVEAL_MS if the script is busy) */
-html[data-vianney-armed-comments] :is(ytd-comment-view-model, ytd-comment-renderer, ytm-comment-renderer, comments-entry-point-teaser-view-model):not([data-vianney-seen]) { visibility: hidden; animation: vianney-reveal 0s linear 180ms forwards; }
+html[data-vianney-armed-comments] :is(ytd-comment-view-model, ytd-comment-renderer, ytm-comment-renderer, comments-entry-point-teaser-view-model):not([data-vianney-seen]) { visibility: hidden; animation: vianney-reveal 0s linear ${REVEAL_MS}ms forwards; }
 @keyframes vianney-reveal { to { visibility: visible; } }
 /* pictures: until a thumbnail has been checked it stays invisible (only while the picture check is on and able) */
 ${within('html[data-vianney-hold]', ':not([data-vianney-seen])')} { visibility: hidden !important; }
@@ -66,12 +70,11 @@ ytd-video-preview[data-vianney-preview="dim"] { opacity: .12 !important; filter:
 // ------------------------------------------------------------------ new cards stay hidden until scanned
 // A scan runs after the page inserts a card, so a flagged card could be painted once before it is hidden.
 // Cards that are not scanned yet are therefore hidden by a CSS rule whose animation makes them visible after REVEAL_MS.
-// The animation runs even if this script is busy or stopped, so a card cannot stay hidden by accident.
+// The animation runs even if this script is stopped, so a card cannot stay hidden by accident.
 // A scanned card gets data-vianney-seen and is shown at once, or stays hidden if a rule flagged it.
 // Card tag names are learned from the structure-based card finder (feed.js).
 // DEFAULT_CARD_TAGS only covers the first paint.
 // If YouTube renames its elements the rule matches no element and filtering is unaffected.
-export const REVEAL_MS = 180;
 export const DEFAULT_CARD_TAGS = ['ytd-video-renderer', 'ytd-rich-item-renderer', 'ytd-compact-video-renderer', 'ytd-grid-video-renderer', 'yt-lockup-view-model', 'ytd-playlist-video-renderer'];
 const CARDS_STYLE_ID = 'vianney-cards';
 

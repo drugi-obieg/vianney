@@ -31,7 +31,7 @@ test('every model has a pinned commit, pinned files with a size and a SHA-256, a
       for (const l of labels) assert.ok(m.labels.includes(l), `${m.id}: ${cat} uses the label ${l}`);
     }
     assert.ok(offers(m, 'nsfw'), `${m.id}: every model answers nsfw`);
-    assert.ok(['logits', 'probs'].includes(m.output));
+    assert.ok(['logits', 'probs', 'concepts'].includes(m.output));
     assert.ok(m.input.size >= 224 && m.input.size <= 448 && m.input.mean.length === 3 && m.input.std.length === 3 && m.input.name);
     // config.json, which Transformers.js reads, is pinned too; the whole download stays under 100 MB.
     assert.ok(m.common.some((f) => f.path === 'config.json'));
@@ -51,7 +51,7 @@ test('the models that were measured in the research are the ones pinned, with th
 });
 
 test('the setting names a model; anything unknown (also the \'prompt\' of the removed Chrome model) falls back to the default one', () => {
-  assert.equal(DEFAULT_MODEL, 'adamcodd-vit-384');
+  assert.equal(DEFAULT_MODEL, 'siglip2-base-224');
   assert.ok(picModel(DEFAULT_MODEL), 'the default is a model of the registry');
   assert.equal(modelSetting({}), DEFAULT_MODEL);
   assert.equal(modelSetting({ media: { thumbnails: {} } }), DEFAULT_MODEL);

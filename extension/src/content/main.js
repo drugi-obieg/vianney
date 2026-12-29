@@ -13,6 +13,7 @@ import { BreakUI } from './breakcard.js';
 import { startWatchTimeTracking } from './watchtime.js';
 import { findCards, videoIdOf, inPlayer } from './discover.js';
 import { ThumbnailGuard } from './thumbs.js';
+import { VideoGuard } from './videoguard.js';
 import { startPreviewGuard } from './preview.js';
 import { startCleanup } from './cleanup.js';
 import { CommentFilter } from './comments.js';
@@ -54,6 +55,7 @@ export async function start() {
   const thumbs = new ThumbnailGuard({ engine, log, getSettings: () => settings, rescan: () => feed.schedule(0) });
   const feed = new FeedFilter({ engine, log, getSettings: () => settings, onCards: (cards) => thumbs.observe(cards) });
   const watch = new WatchGuard({ engine, log, getSettings: () => settings });
+  const pictures = new VideoGuard({ engine, send, log, getSettings: () => settings });
   const comments = new CommentFilter({ engine, log, getSettings: () => settings });
 
   // ---- break reminder
@@ -99,12 +101,13 @@ export async function start() {
     const want = !!settings.enabled && !!m.enabled;
     const r = want ? await send({ type: 'media-status' }) : null;
     const before = JSON.stringify(backend.mediaEnabled);
-    backend.mediaEnabled = { image: !!(want && m.thumbnails.enabled && r && r.image === 'available') };
+    backend.mediaEnabled = { image: !!(want && r && r.image === 'available') };   // thumbs.js and videoguard.js look at their own switch
     return JSON.stringify(backend.mediaEnabled) !== before;
   }
   async function applyMedia() {
     await refreshMedia();
     thumbs.refresh();
+    pictures.settingsChanged();
   }
 
   feed.start();
@@ -112,6 +115,7 @@ export async function start() {
   const cleanup = startCleanup(() => settings);
   startPreviewGuard();
   thumbs.start();
+  pictures.start();
   watch.start();
   startWatchTimeTracking((seconds, video) => send({ type: 'watch-tick', seconds, video }), () => {
     const id = /^\/(?:watch|shorts\/|live\/)/.test(location.pathname) ? videoIdFrom(location.href.replace('/live/', '/shorts/')) : null;
@@ -121,7 +125,7 @@ export async function start() {
   refreshAi();
   setInterval(refreshAi, 60000);
   applyMedia();
-  setInterval(async () => { if (await refreshMedia()) thumbs.refresh(); }, 60000);
+  setInterval(async () => { if (await refreshMedia()) { thumbs.refresh(); pictures.settingsChanged(); } }, 60000);
 
   chrome.storage.onChanged.addListener(async (changes, area) => {
     if (area !== 'local') return;
@@ -136,6 +140,7 @@ export async function start() {
         comments.engine = engine;
         watch.engine = engine;
         thumbs.engine = engine;
+        pictures.engine = engine;
       }
       engine.setSettings(settings);
       cleanup.refresh();
@@ -172,6 +177,7 @@ export async function start() {
           watch: watch.snapshot(),
           comments: comments.snapshot(),
           thumbs: thumbs.snapshot(),
+          pictures: pictures.snapshot(),
           media: backend.mediaEnabled,
           brk: { due: isDue(breakState, settings.brk), state: breakState, ui: breakUI.state() },
           rules: pack.parsed.rules.map((r) => r.id),

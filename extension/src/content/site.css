@@ -1,0 +1,6 @@
+/* Other websites (content/site.js). Loaded before the page is drawn. */
+@keyframes vianney-site-reveal { to { visibility: visible; } }
+/* A picture stays invisible until it was judged, but never longer than a few seconds, whatever happens to the script. */
+html[data-vianney-pics] img:not([data-vianney-pic]) { visibility: hidden; animation: vianney-site-reveal 0s linear 4s forwards; }
+img[data-vianney-pic="black"] { filter: brightness(0) !important; }
+[data-vianney-site="blur"] { filter: blur(7px) saturate(.5) !important; cursor: help !important; }

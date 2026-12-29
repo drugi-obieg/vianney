@@ -79,7 +79,7 @@ test('the stylesheet that the manifest loads at document_start is the one in cor
   const early = manifest.content_scripts.find((c) => (c.js || []).includes('src/content/early.js'));
   assert.ok(early, 'the manifest runs early.js');
   assert.equal(early.run_at, 'document_start');
-  assert.deepEqual(early.css, ['src/content/cleanup.css']);
+  assert.deepEqual(early.css, ['src/content/cleanup.css', 'src/content/video-hold.css']);
   const tokens = readFileSync(new URL('src/content/early.js', root), 'utf8').match(/\[('shorts'[^\]]*)\]\.filter/)[1].split(',').map((t) => t.trim().replace(/'/g, ''));
   assert.deepEqual(tokens, TOKENS);
 });

@@ -16,7 +16,7 @@ test('the manifest that is committed is the one for Chrome, and making the other
   for (const t of TARGETS) transformManifest(chrome, t);
   assert.equal(JSON.stringify(chrome), before);
   assert.ok(chrome.background.service_worker && chrome.key && chrome.permissions.includes('offscreen'));
-  assert.match(targetJs, /TARGET = Object\.freeze\(\{ name: 'chrome', kev: true, history: true \}\)/);
+  assert.match(targetJs, /TARGET = Object\.freeze\(\{ name: 'chrome', kev: true, sites: true, history: true \}\)/);
   assert.throws(() => transformManifest(chrome, 'opera'), /unknown target/);
 });
 
@@ -24,8 +24,8 @@ test('Firefox: an event page instead of a service worker, no key or permission t
   const m = transformManifest(chrome, 'firefox');
   assert.deepEqual(m.background, { scripts: ['src/background/service-worker.js'], type: 'module' });
   for (const k of ['key', 'minimum_chrome_version', 'externally_connectable']) assert.equal(k in m, false, k);
-  assert.deepEqual(m.permissions, ['storage', 'unlimitedStorage']);
-  assert.deepEqual(m.optional_host_permissions, chrome.optional_host_permissions, 'the local model is downloaded here too');
+  assert.deepEqual(m.permissions, ['storage', 'unlimitedStorage', 'scripting']);
+  assert.deepEqual(m.optional_host_permissions, chrome.optional_host_permissions, 'other websites can be checked here too');
   assert.deepEqual(m.optional_permissions, ['history'], 'the history report works here too');
   assert.equal(m.browser_specific_settings.gecko.id, GECKO_ID);
   assert.match(GECKO_ID, /^[a-zA-Z0-9-._]*@[a-zA-Z0-9-._]+$/);
@@ -44,7 +44,7 @@ test('Safari: also not persistent, no local model, and the phone\'s YouTube as w
   assert.deepEqual(m.browser_specific_settings, { safari: { strict_min_version: SAFARI_MIN } });
   assert.ok(parseInt(SAFARI_MIN, 10) >= 18, 'world: "MAIN" content scripts are in Safari 18');
   assert.deepEqual(m.permissions, ['storage'], 'no offscreen, no unlimitedStorage: nothing is stored that is large');
-  assert.equal('optional_host_permissions' in m, false, 'nothing to download');
+  assert.equal('optional_host_permissions' in m, false, 'nothing outside YouTube');
   assert.equal('optional_permissions' in m, false, 'no history API, so no history report');
   assert.equal(m.content_security_policy.extension_pages, "script-src 'self';", 'no WebAssembly to compile');
   for (const c of m.content_scripts) assert.deepEqual(c.matches, ['https://www.youtube.com/*', 'https://m.youtube.com/*']);
@@ -70,7 +70,7 @@ test('the line of target.js is the only thing that differs, and only in the buil
     assert.equal(a.filter((l, i) => l !== b[i]).length, 1, t);
     assert.match(text, new RegExp(`name: '${t}'`));
   }
-  assert.match(targetFileText(targetJs, 'safari'), /kev: false, history: false/);
+  assert.match(targetFileText(targetJs, 'safari'), /kev: false, sites: false, history: false/);
   assert.match(targetFileText(targetJs, 'firefox'), /kev: true/);
   assert.throws(() => targetFileText('export const X = 1;', 'safari'), /no TARGET line/);
 });

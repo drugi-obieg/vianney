@@ -24,7 +24,7 @@ globalThis.chrome = {
     get: async (k) => (typeof k === 'string' ? { [k]: store[k] } : {}),
     set: async (o) => { calls.push(['storage.set', Object.keys(o)]); Object.assign(store, o); },
     remove: async () => {},
-  } },
+  }, onChanged: { addListener() {} } },
   offscreen: { createDocument: async () => { calls.push('createDocument'); }, closeDocument: async () => { calls.push('closeDocument'); } },
   action: { setBadgeText: async () => {} },
   tabs: { create: async (o) => { calls.push(['tabs.create', o.url]); return { id: 1 }; }, query: async () => [] },
@@ -132,5 +132,5 @@ test('a browser without the event for messages of a website still starts the wor
   assert.match(text, /if \(chrome\.runtime\.onMessageExternal\) \{\s+chrome\.runtime\.onMessageExternal\.addListener/);
   // All other events registered at load time exist in every browser.
   const events = [...text.matchAll(/^chrome\.([a-zA-Z.]+)\.addListener/gm)].map((m) => m[1]);
-  assert.deepEqual(events.sort(), ['runtime.onInstalled', 'runtime.onMessage']);
+  assert.deepEqual(events.sort(), ['runtime.onInstalled', 'runtime.onMessage', 'storage.onChanged']);
 });

@@ -12,8 +12,9 @@ export const SECTION_KEYS = {
   break: ['brk'],
   subtitles: ['surfaces', 'subtitles'],                           // the pane "Scope"
   cleanup: ['cleanup'],
-  ai: ['ai'],
+  setup: ['ai'],
   media: ['media'],
+  sites: ['sites'],
   lists: ['lists'],                                               // the allow and block lists
 };
 

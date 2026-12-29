@@ -17,7 +17,10 @@ import { normalizeTitles } from '../core/cleanup.js';
 import { t, tn, N_, initLanguage, applyDocument, LANGUAGES, AUTO, isLanguage, language, languageTag } from '../shared/i18n.js';
 import { icon } from './icons.js';
 import { createPictures } from './pictures.js';
+import { createSetup } from './setup.js';
 import { TARGET } from '../shared/target.js';
+import { setSite, siteOn, SITES_PERMISSION, websiteOf } from '../core/sites.js';
+import { switchSites } from '../shared/sites-switch.js';
 import { picModel, modelSetting } from '../core/picmodels.js';
 
 const $ = (id) => document.getElementById(id);
@@ -68,7 +71,11 @@ async function update(mutator) {
   await saveSettings(settings);
 }
 
-const pictures = createPictures({ $, h, help, getSettings: () => settings, update, getPack: () => pack });
+const pictures = createPictures({ $, h, help, getSettings: () => settings, update, getPack: () => pack, changed: () => setup.paint() });
+const setup = createSetup({ $, h, steps: [
+  { id: 'text', name: () => t('Text model'), about: () => t('Reads titles and comments when the word lists are unsure.'), download: () => t('Download text model'), info: () => kevInfo(), act: (id) => kevAct(id) },
+  { id: 'image', name: () => t('Image model'), about: () => t('Looks at thumbnails, videos and pictures.'), download: () => t('Download image model'), info: () => pictures.setupInfo(), act: (id) => pictures.setupAct(id) },
+] });
 
 const pct = (x) => Math.round(x * 100) + '%';
 // Display names for the engine's `via` values (how a verdict was reached).
@@ -81,13 +88,13 @@ const clock = (ms) => new Date(ms).toLocaleTimeString(language() === 'en' ? unde
 // ------------------------------------------------------------------ display names and rule groups
 const SURFACE_NAME = {
   'feed-card': N_('Lists and search results'), related: N_('Recommended videos'), 'watch-meta': N_('Video page'), comment: N_('Comments'), subtitles: N_('Subtitles'),
-  thumbnail: N_('Thumbnails'),
+  thumbnail: N_('Thumbnails'), video: N_('Videos'), site: N_('Other websites'),
 };
 const surfaceName = (surface) => t(SURFACE_NAME[surface] || surface); // i18n-dynamic: SURFACE_NAME is marked with N_
 // Display names of the actions a rule takes when it flags. The action in force is the user's choice, else the rule text's.
 const ACTION_LABEL = {
   hide: N_('Hide'), blank: N_('Blank'), dim: N_('Dim & label'), label: N_('Label'), blur: N_('Blur'), blackout: N_('Black out'), 'warn-overlay': N_('Pause & warn'),
-  'mute-word': N_('Mute word'), 'skip-segment': N_('Skip segment'), 'censor-caption': N_('Mask caption'),
+  cover: N_('Cover'), 'mute-word': N_('Mute word'), 'skip-segment': N_('Skip segment'), 'censor-caption': N_('Mask caption'),
 };
 const actionName = (action) => t(ACTION_LABEL[action] || action); // i18n-dynamic: ACTION_LABEL is marked with N_
 // Rule groups in display order. A rule whose group is not listed here falls under OTHER_GROUP.
@@ -444,13 +451,14 @@ const PANE_RESETS = {
   break: { keys: SECTION_KEYS.break, note: N_('The break reminder is back to its defaults.') },
   subtitles: { keys: SECTION_KEYS.subtitles, note: N_('Scope is back to its defaults.') },
   cleanup: { keys: SECTION_KEYS.cleanup, note: N_('Clean up is back to its defaults.') },
-  ai: { keys: SECTION_KEYS.ai, note: N_('On-device AI is back to its defaults.') },
+  sites: { keys: SECTION_KEYS.sites, note: N_('Other websites is back to its defaults.') },
+  setup: { keys: SECTION_KEYS.setup, note: N_('Setup is back to its defaults.') },
   media: { keys: SECTION_KEYS.media, note: N_('Images is back to its defaults.') },
   lists: { keys: SECTION_KEYS.lists, note: N_('The lists are empty again.'), warn: N_('This empties the allow and block lists.') },
 };
 
 function buildResets() {
-  for (const [id, spec] of Object.entries(PANE_RESETS)) $(id).append(resetControl(spec));
+  for (const [id, spec] of Object.entries(PANE_RESETS)) if ($(id)) ($(id).querySelector(':scope > details.advanced:last-of-type') || $(id)).append(resetControl(spec));
   $('nav').after(h('div', { class: 'sidebar-foot' }, resetControl({
     keys: allKeys(), small: true, label: N_('Reset all settings'), note: N_('All settings are back to their defaults.'),
     warn: N_('Every setting goes back to what it was at installation: the switches, the rules, the lists. The activity log and downloaded models stay.'),
@@ -517,6 +525,7 @@ async function renderCaptionDiag() {
   const counts = { words: captionDiag.words, flagged: captionDiag.flagged, track };
   const what = captionDiag.status === 'loaded'
     ? (track ? t('captions loaded. {words} words ({track}), {flagged} flagged.', counts) : t('captions loaded. {words} words, {flagged} flagged.', counts))
+    : captionDiag.status === 'transcript' ? t('transcript loaded. {words} words, {flagged} flagged.', counts)
     : CAPTION_TEXT[captionDiag.status] ? t(CAPTION_TEXT[captionDiag.status]) : captionDiag.status; // i18n-dynamic: CAPTION_TEXT is marked with N_
   el.textContent = captionDiag.title
     ? t('Last video ({when}, “{title}”): {what}', { when, title: captionDiag.title.slice(0, 60), what })
@@ -552,6 +561,41 @@ function bindCleanup() {
     await update((s) => { s.cleanup.shelfTitles = titles; });
     ta.value = titles.join('\n');
   });
+}
+
+// ------------------------------------------------------------------ other websites
+const NO_ACCESS = N_('The browser has not given access to other websites, so nothing is checked there.');
+
+/** The switch shows what is in force: the setting together with the permission, which can also be withdrawn in the browser. */
+async function renderSites() {
+  if (!$('sites')) return;
+  const allowed = await chrome.permissions.contains(SITES_PERMISSION).catch(() => false);
+  $('sites-enabled').checked = settings.sites.enabled && allowed;
+  $('sites-note').textContent = settings.sites.enabled && !allowed ? t(NO_ACCESS) : ''; // i18n-dynamic: marked with N_
+  if (document.activeElement !== $('sites-off')) $('sites-off').value = settings.sites.off.join('\n');
+}
+
+function bindSites() {
+  if (!$('sites')) return;
+  $('sites-enabled').addEventListener('change', async () => {
+    const on = $('sites-enabled').checked;
+    const allowed = await switchSites(on, (enabled) => update((s) => { s.sites.enabled = enabled; }));
+    await renderSites();
+    if (on && !allowed) $('sites-note').textContent = t(NO_ACCESS); // i18n-dynamic: marked with N_
+  });
+  for (const key of ['pages', 'words', 'links', 'pictures', 'videos']) {
+    const el = $('site-' + key);
+    el.checked = settings.sites[key] !== false;
+    el.addEventListener('change', () => update((s) => { s.sites[key] = el.checked; }));
+  }
+  $('sites-off').addEventListener('change', async () => {
+    const hosts = $('sites-off').value.split(/[\s,]+/).map(hostOf).filter((x) => x.includes('.') || x === 'localhost');
+    await update((s) => { s.sites.off = [...new Set(hosts)].sort(); });
+    $('sites-off').value = settings.sites.off.join('\n');
+  });
+  chrome.permissions.onAdded.addListener(renderSites);
+  chrome.permissions.onRemoved.addListener(renderSites);
+  renderSites();
 }
 
 // ------------------------------------------------------------------ on-device AI: Kev-0.6B and machine details
@@ -590,30 +634,16 @@ async function kevFetch() {
 
 async function kevRefresh() {
   await kevFetch();
-  paintKev();
+  paintText();
   renderAdvice();
 }
 
 const kevSend = (type, extra = {}) => chrome.runtime.sendMessage({ type, ...extra }).catch((e) => ({ ok: false, error: String((e && e.message) || e) }));
 
 async function kevDownload() {
-  // Chrome grants a permission request only during a user gesture, so it is issued before any await.
   // With the debug setting on, a test build may download from a local mirror; its origin is listed in the test manifest.
   const mirror = settings.debug && settings.kevMirror ? String(settings.kevMirror) : null;
-  const origins = mirror ? [`${new URL(mirror).origin}/*`] : KEV.hostPermissions;
-  const asked = chrome.permissions.request({ origins });
   kevUi.note = '';
-  let granted = false;
-  try { granted = await asked; } catch (e) {
-    // an origin the manifest already requires is not optional, so the request is rejected although the permission exists
-    try { granted = await chrome.permissions.contains({ origins }); } catch (e2) { /* keep the first reason */ }
-    if (!granted) kevUi.note = t('Could not ask for permission: {reason}', { reason: (e && e.message) || e });
-  }
-  if (!granted) {
-    kevUi.note = kevUi.note || t('{name} is downloaded from huggingface.co. Without that permission nothing was downloaded.', { name: 'Kev-0.6B' });
-    paintKev();
-    return;
-  }
   const set = kevInfo().set;
   const r = await kevSend('kev-download', { set, base: mirror });
   if (!r || r.ok === false || r.error) kevUi.note = t('The download could not start: {reason}', { reason: (r && r.error) || t('no answer') });
@@ -624,8 +654,8 @@ async function kevAct(id) {
   if (id === 'download' || id === 'retry') return kevDownload();
   if (id === 'pause') await kevSend('kev-pause');
   else if (id === 'cancel') await kevSend('kev-cancel');
-  else if (id === 'delete') { kevUi.confirmDelete = true; return paintKev(true); }
-  else if (id === 'delete-no') { kevUi.confirmDelete = false; return paintKev(true); }
+  else if (id === 'delete') { kevUi.confirmDelete = true; return paintText(true); }
+  else if (id === 'delete-no') { kevUi.confirmDelete = false; return paintText(true); }
   else if (id === 'delete-yes') { kevUi.confirmDelete = false; const r = await kevSend('kev-delete'); if (r && r.error) kevUi.note = t('Could not delete: {reason}', { reason: r.error }); kevUi.job = null; kevUi.runtime = null; }
   await kevRefresh();
 }
@@ -666,20 +696,26 @@ function paintKev(force = false) {
   kevUi.view = { key, article, bar, progressText };
 }
 
+/** The model's row under Advanced and the one of the page Setup. */
+function paintText(force = false) {
+  paintKev(force);
+  setup.paint();
+}
+
 function onKevMessage(m) {
   if (!m || m.type !== 'kev-progress') return;       // ignores other messages and sends no response
   kevUi.job = m.job;
   kevUi.runtime = m.runtime;
   const phase = m.job && m.job.phase;
   if (m.job && (m.job.finished || phase === 'idle' || phase === 'paused' || phase === 'error')) { kevRefresh(); return; }   // the stored files changed
-  paintKev();
+  paintText();
 }
 
 function renderModels() {
   const box = $('ai-models');
   box.textContent = '';
   kevUi.view = null;
-  paintKev(true);
+  paintText(true);
 }
 
 function renderAdvice() {
@@ -820,6 +856,7 @@ function bindMedia() {
   const checks = [
     ['media-enabled', (s) => s.media, 'enabled'],
     ['th-enabled', (s) => s.media.thumbnails, 'enabled'], ['th-near', (s) => s.media.thumbnails, 'nearViewOnly'], ['th-hold', (s) => s.media.thumbnails, 'hold'],
+    ['vd-enabled', (s) => s.media.video, 'enabled'], ['vd-hold', (s) => s.media.video, 'hold'],
   ];
   for (const [id, where, key] of checks) {
     const el = $(id);
@@ -831,6 +868,7 @@ function bindMedia() {
   }
   const numbers = [
     ['th-hold-s', (s) => s.media.thumbnails, 'holdSeconds', 0, 60], ['th-max', (s) => s.media.thumbnails, 'maxPerPage', 1, 500],
+    ['vd-hold-s', (s) => s.media.video, 'holdSeconds', 1, 60],
   ];
   for (const [id, where, key, lo, hi] of numbers) {
     const el = $(id);
@@ -893,6 +931,13 @@ function bindMedia() {
 
 // ------------------------------------------------------------------ log
 function logActions(e) {
+  const site = websiteOf(e);
+  if (site && siteOn(settings, site)) {
+    return h('div', { class: 'acts' }, h('button', {
+      class: 'small',
+      onclick: async () => { await update((s) => { s.sites = setSite(s.sites, site, false); }); renderSites(); renderLog(); },
+    }, t('Do not check {site}', { site })));
+  }
   if (!/^[\w-]{11}$/.test(e.id || '')) return null;
   const flagged = e.flagged && e.flagged.length;
   const row = h('div', { class: 'acts' });
@@ -910,7 +955,7 @@ function logActions(e) {
     if (e.channel) add(t('Allow this channel'), 'allowChannels', e.channel);
     // a picture classifier flagged it: the user can mark the verdict wrong; the model statistics
     // (Images, What each model did) count it
-    const category = e.model && picModel(e.model) ? ((pack.parsed.rules.find((r) => e.flagged.includes(r.id) && r.classifier) || {}).classifier || null) : null;
+    const category = e.surface === 'thumbnail' && e.model && picModel(e.model) ? ((pack.parsed.rules.find((r) => e.flagged.includes(r.id) && r.classifier) || {}).classifier || null) : null;
     if (category) {
       const p = Math.max(0, ...e.flagged.map((id) => (e.ps || {})[id] || 0));
       row.append(h('button', {
@@ -1012,6 +1057,7 @@ function bindTest() {
 // ------------------------------------------------------------------ storage changes
 function onStorage(changes, area) {
   if (area !== 'local') return;
+  if (changes.settings) { settings = mergeSettings(changes.settings.newValue); pictures.settingsChanged(); }   // saved by the pop-up or the service worker
   if (changes.log) { log = changes.log.newValue || []; renderLog(); }
   if (changes.breakState) renderBreakStatus();
   if (changes.captionDiag) renderCaptionDiag();
@@ -1048,7 +1094,7 @@ function showPane(id, arg) {
 
 function route() {
   const [id, arg] = location.hash.replace(/^#/, '').split('/');
-  showPane(id || 'rules', arg);
+  showPane(id || ($('setup') && setup.left() ? 'setup' : 'rules'), arg);
 }
 
 function syncHistoryButtons() {
@@ -1111,12 +1157,17 @@ async function init() {
   pack = await loadPack(settings);
   defaultRulesText = await loadDefaultRulesText();
   ({ log = [] } = await chrome.storage.local.get('log'));
+  if (!TARGET.sites) $('sites').remove();
+  if (!TARGET.kev) $('setup').remove();
   buildChrome();
   buildResets();
   bindLanguage(); bindGeneral(); renderRules(); renderProblems(); renderLexicons(); bindEditor();
-  bindBreak(); bindSubtitles(); bindCleanup(); bindAi(); bindMedia(); bindLog(); bindTest();
+  bindBreak(); bindSubtitles(); bindCleanup(); bindSites(); bindAi(); bindMedia(); bindLog(); bindTest();
   bindChrome();
+  const modelsKnown = TARGET.kev ? Promise.all([kevFetch(), pictures.known()]) : null;
+  await Promise.race([modelsKnown, new Promise((r) => setTimeout(r, 1500))]);   // the page opens on Setup while a model is missing
   route();
+  if ($('setup')) { setup.paint(); chrome.runtime.sendMessage({ type: 'setup-start' }).then(() => kevRefresh()).catch(() => {}); }
   chrome.storage.onChanged.addListener(onStorage);
 }
 

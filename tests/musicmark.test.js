@@ -35,7 +35,7 @@ test('the option: off until switched on (the one Clean-up switch that stays off 
   assert.equal(DEFAULT_SETTINGS.cleanup.music, false);
   for (const k of ['shorts', 'games', 'movies', 'explore', 'more', 'banners', 'shortsAsVideos']) assert.equal(CLEANUP_DEFAULTS[k], true, k);
   const html = read('extension/src/options/options.html');
-  const cleanup = html.slice(html.indexOf('id="cleanup"'), html.indexOf('id="ai"'));
+  const cleanup = html.slice(html.indexOf('id="cleanup"'), html.indexOf('id="sites"'));
   assert.match(cleanup, /<div class="label"><span data-i18n>Music videos<\/span> <span data-help="[^"]*note[^"]*official artist[^"]*" data-i18n-attr="data-help"><\/span><\/div><div class="control"><label class="switch"><input type="checkbox" id="cl-music">/);
   const js = read('extension/src/options/options.js');
   assert.match(js, /'banners', 'music'\]/, 'bound with the others');

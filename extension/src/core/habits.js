@@ -94,6 +94,26 @@ export function habitsOf({ start, minutes }, from, to) {
 }
 
 /**
+ * The websites used most since `from`, by estimated time: {site, seconds, visits}. Playback recorded by the extension runs
+ * while other pages are open, so YouTube counts the larger of the two times.
+ * @param {{t: number, site: string}[]} visits sorted by time
+ */
+export function sitesOf(visits, watched, from, now) {
+  const sites = new Map();
+  const ends = visitEnds(visits, now);
+  visits.forEach((v, i) => {
+    if (v.t < from) return;
+    const s = sites.get(v.site) || { site: v.site, seconds: 0, visits: 0 };
+    s.seconds += (ends[i] - v.t) / 1000;
+    s.visits++;
+    sites.set(v.site, s);
+  });
+  const tube = sites.get('youtube.com');
+  if (tube) tube.seconds = Math.max(tube.seconds, watched.reduce((sum, w) => sum + (w.t0 >= from ? w.s : 0), 0));
+  return [...sites.values()].sort((a, b) => b.seconds - a.seconds || b.visits - a.visits);
+}
+
+/**
  * YouTube videos between two times, longest first: {id, title, seconds, exact}. A video with recorded playback counts by
  * that; for the others the time is estimated from the visits.
  */

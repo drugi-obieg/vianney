@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0SfM0EFoQRofuQDYKXM+auDzsBWQ2dFWbqpr1tm9qAXmH1LipaQQEUMRPgpXcrhWUvqRysILpC8pJACuJI7P6dt5Lkcq2w7C0kuZtFzpTk4V4QG/VNKQP5v6UEXkTD71K9iDxfi/gLFtRPZu1+dvilwuBwuZhmUDw3NpXL8cuxeenZfTUbGTqwn0tlyNFbG6U9VR3zb9yuu5LBBzOovGU0yUWqstXPmokDRWUPkG7Yafc64/sVv1jW2en4zyW250YGhBM7K0eODtG/ZihRjwIOPNYeRZn6UYutjYNM2h5YTEpPJd5elYbXR4OlZqfGGZOiOCEZFqRM6mKtQMyf875wIDAQAB",
   "name": "Vianney Content Blocker",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "description": "__MSG_extDescription__",
   "default_locale": "en",
   "minimum_chrome_version": "138",
@@ -21,9 +21,9 @@
     "service_worker": "src/background/service-worker.js",
     "type": "module"
   },
-  "permissions": ["storage", "offscreen", "unlimitedStorage"],
+  "permissions": ["storage", "offscreen", "unlimitedStorage", "scripting"],
   "optional_permissions": ["history"],
-  "optional_host_permissions": ["https://huggingface.co/*", "https://*.hf.co/*"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
   "externally_connectable": {
     "matches": ["https://vianney.cc/*", "https://www.vianney.cc/*"]
   },
@@ -33,7 +33,7 @@
   "content_scripts": [
     {
       "matches": ["https://www.youtube.com/*", "https://m.youtube.com/*"],
-      "js": ["src/content/hook-main.js"],
+      "js": ["src/content/ahead-main.js", "src/content/hook-main.js"],
       "run_at": "document_start",
       "world": "MAIN"
     },
@@ -44,7 +44,7 @@
     },
     {
       "matches": ["https://www.youtube.com/*", "https://m.youtube.com/*"],
-      "css": ["src/content/cleanup.css"],
+      "css": ["src/content/cleanup.css", "src/content/video-hold.css"],
       "js": ["src/content/early.js"],
       "run_at": "document_start"
     }

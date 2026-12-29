@@ -95,3 +95,12 @@ test('a model error belongs to the sighting that had it', () => {
   log = addToLog(log, feed({ t: 2000 }));
   assert.equal('error' in log[0], false);
 });
+
+test('more findings of the same sighting (`again`) do not count as another one, and the mark is not stored', () => {
+  const e = (extra) => ({ surface: 'video', id: 'aaaaaaaaaaa', title: 'x', ps: {}, ...extra });
+  let log = addToLog([], e({ t: 1, again: false }));
+  log = addToLog(log, e({ t: 2, again: true, flagged: ['r'] }));
+  assert.deepEqual([log.length, log[0].n, log[0].flagged, 'again' in log[0]], [1, 1, ['r'], false]);
+  log = addToLog(log, e({ t: 3 }));
+  assert.equal(log[0].n, 2);
+});

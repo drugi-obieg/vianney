@@ -122,6 +122,9 @@ export async function remove(modelId) {
   return { ok: true, removed };
 }
 
+/** Which files of a model this computer needs. */
+export const setFor = (modelId, gpu) => chooseSet(picModel(modelId), gpu).set;
+
 /** Download size this computer needs for a model, e.g. "50 MB". */
 export function sizeLine(model, gpu) {
   const { set } = chooseSet(model, gpu);

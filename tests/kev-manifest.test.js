@@ -8,7 +8,6 @@ test('the pinned commit and licence are the ones that were checked', () => {
   assert.equal(KEV.commit, '5a827091b3d58fe4fdfc02a5a5b2ce364047d678');
   assert.equal(KEV.license, 'Apache-2.0');
   assert.equal(KEV.language, 'en');
-  assert.deepEqual(KEV.hostPermissions, ['https://huggingface.co/*', 'https://*.hf.co/*']);
 });
 
 test('every file has a size and a SHA-256, and the two sets add up to the sizes that the button shows', () => {

@@ -169,6 +169,7 @@ export function extractKeys(root) {
   for (const f of walk(path.join(ext, 'src'), ['.js', '.html'])) files.push(f);
   for (const f of files.sort()) {
     if (f.endsWith(path.join('shared', 'i18n.js'))) continue;
+    if (f.endsWith('.bundle.js')) continue;      // made from the other files (tools/make-site-bundle.mjs)
     const src = fs.readFileSync(f, 'utf8');
     const r = f.endsWith('.html') ? scanHtml(src, f) : scanJs(src, f);
     r.found.forEach(add);

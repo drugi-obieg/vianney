@@ -37,10 +37,11 @@ function mergeHits(a = [], b = []) {
   return out;
 }
 
-/** Merges the existing row `old` and a new `entry` for the same item into one row. */
+/** Merges the existing row `old` and a new `entry` for the same item into one row. `again`: the same sighting, now with more findings. */
 export function mergeEntry(old, entry) {
   const base = { ...old, ...entry };
-  base.n = (old.n || 1) + (entry.n || 1);
+  base.n = (old.n || 1) + (entry.again ? 0 : entry.n || 1);
+  delete base.again;
   base.t0 = Math.min(old.t0 || old.t || Infinity, entry.t0 || entry.t || Infinity);
   if (!Number.isFinite(base.t0)) delete base.t0;
   base.t = Math.max(old.t || 0, entry.t || 0);
@@ -69,7 +70,10 @@ export function addToLog(log, entry, max = Infinity) {
   // search from the end: the same item is usually near it
   for (let i = rows.length - 1; i >= 0; i--) if (logKey(rows[i]) === key) { at = i; break; }
   if (at >= 0) rows.push(mergeEntry(rows.splice(at, 1)[0], entry));
-  else rows.push({ ...entry, n: entry.n || 1, t0: entry.t0 || entry.t });
+  else {
+    const { again, ...row } = entry;
+    rows.push({ ...row, n: entry.n || 1, t0: entry.t0 || entry.t });
+  }
   return rows.length > max ? rows.slice(rows.length - max) : rows;
 }
 

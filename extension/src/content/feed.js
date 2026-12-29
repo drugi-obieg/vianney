@@ -5,6 +5,7 @@ import { applyCardAction, clearCard, ensureStyle, setCardTags, DEFAULT_CARD_TAGS
 import { listVerdict } from '../core/lists.js';
 import { onNavigated } from '../shared/nav.js';
 import { N_ } from '../shared/i18n.js';
+import { JobQueue } from '../shared/queue.js';
 
 // Scan scheduling.
 // - A change joins the scan that is already due instead of postponing it (no debounce). YouTube changes the page
@@ -13,6 +14,8 @@ import { N_ } from '../shared/i18n.js';
 //   before it is drawn.
 // - A scan waits until about three times its own cost has passed since the previous one, which keeps the filter under
 //   about a quarter of the CPU on a busy page.
+// - The model works through a queue of its own. A scan never waits for it: YouTube also puts other videos into cards that
+//   are already on the page, and the word lists must see those at once.
 const HIDDEN_TAB_MS = 250; // requestAnimationFrame does not run in a hidden tab
 const HEARTBEAT_MS = 1500;
 const CONCURRENCY = 3;
@@ -30,12 +33,11 @@ export class FeedFilter {
     this.log = log;
     this.getSettings = getSettings;
     this.onCards = onCards || (() => {});
-    this.seen = new WeakMap(); // element -> signature that was already evaluated
+    this.seen = new WeakMap(); // card element -> its last job {card, meta, surface, sig}: what was judged or is being judged
     this.timer = null;
     this.raf = 0;
     this.tags = new Set(DEFAULT_CARD_TAGS);  // tag names of cards: the defaults cover the first paint, the rest are learned (see actions.js)
-    this.running = false;
-    this.rerun = false;
+    this.queue = new JobQueue(CONCURRENCY, (job) => this.handle(job));   // cards that a model could still flag
     this.lastScanMs = 0;     // how long the last scan took, for diagnostics
     this.lastScanEnd = 0;
     this.observer = new MutationObserver(() => this.schedule());
@@ -80,6 +82,7 @@ export class FeedFilter {
   /** Discards earlier verdicts (rules or settings changed) and evaluates every card again. */
   refilter() {
     this.seen = new WeakMap();
+    this.queue.clear();
     for (const el of document.querySelectorAll('[data-vianney-state]')) clearCard(el);
     this.schedule(0);
   }
@@ -102,9 +105,7 @@ export class FeedFilter {
     else arm();
   }
 
-  async scan() {
-    if (this.running) { this.rerun = true; return; }
-    this.running = true;
+  scan() {
     const t0 = performance.now();
     try {
       const s = this.getSettings();
@@ -119,32 +120,27 @@ export class FeedFilter {
         if (s.surfaces[surface === 'related' ? 'related' : 'feed'] === false) continue;
         const meta = extractMeta(card);
         const sig = card.id + '|' + meta.title + '|' + meta.channel + '|' + surface + (meta.music ? '|music' : '');   // music badges can be drawn after the title
-        if (this.seen.get(card.el) === sig) continue;
-        this.seen.set(card.el, sig);
-        todo.push({ card, meta, surface });
+        const last = this.seen.get(card.el);
+        if (last && last.sig === sig) continue;
+        const job = { card, meta, surface, sig };
+        this.seen.set(card.el, job);
+        todo.push(job);
       }
-      // 1. Synchronously, before the next paint: the lists and the word lists. A card they flag is never shown.
+      // Synchronously, before the next paint: the lists and the word lists. A card they flag is never shown.
       const later = [];
       for (const job of todo) {
         try { if (!this.applyQuick(job)) later.push(job); } catch (e) { console.warn('[vianney] card failed', e); }
       }
       this.release(cards);
-      // 2. Cards that a model could still flag are evaluated by it (handle()).
-      let next = 0;
-      const worker = async () => {
-        while (next < later.length) {
-          const job = later[next++];
-          try { await this.handle(job.card, job.meta, job.surface); } catch (e) { console.warn('[vianney] card failed', e); }
-        }
-      };
-      await Promise.all(Array.from({ length: Math.min(CONCURRENCY, later.length) }, worker));
+      for (const job of later) this.queue.push(job);
     } finally {
       this.lastScanMs = Math.round(performance.now() - t0);
       this.lastScanEnd = performance.now();
-      this.running = false;
-      if (this.rerun) { this.rerun = false; this.schedule(); }
     }
   }
+
+  /** Whether the card still shows what the job is about: not another video, and the rules have not changed. */
+  current(job) { return this.seen.get(job.card.el) === job; }
 
   /** Applies the allow and block lists and the music mark. They take precedence over every rule. */
   decide(card, meta) {
@@ -192,8 +188,12 @@ export class FeedFilter {
   }
 
   /** The slow path for cards that a model could still flag. */
-  async handle(card, meta, surface) {
+  async handle(job) {
+    const { card, meta, surface } = job;
+    if (!this.current(job)) return;
+    if (!card.el.isConnected) { this.seen.delete(card.el); return; }      // judged again if it comes back
     const verdict = await this.engine.evaluate(meta, surface);
+    if (!this.current(job)) return;
     // The lists can change while the model works (a click on "Allow this channel" evaluates every card again, but this
     // answer is still on its way). The lists win over every answer, so they are checked again before it is used.
     const decided = this.decide(card, meta);

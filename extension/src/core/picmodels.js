@@ -1,6 +1,9 @@
-// Picture models: small classifiers that score how likely a thumbnail is to be indecent (one of them also scores
-// gore). They are the only judges of pictures. Nobody has measured them on this project's data, so the settings page
-// lets the user pick one and the Activity page counts what each model flagged and what was marked as a false alarm.
+// Picture models: small models that score how likely a picture is to be indecent (one of them also scores gore). They
+// are the only judges of pictures: thumbnails, the pictures of a video, and pictures on other websites.
+// - SigLIP 2, the default, compares a picture with written descriptions (core/concepts.js), so it also knows an embrace
+//   or an immodest dress. The others are classifiers trained on nudity.
+// - The settings page lets the user pick one, and the Activity page counts what each model flagged and what was marked
+//   as a false alarm. What small tests showed: research/picture-models-first-look.md.
 //
 // The entries are data pinned against Hugging Face. tools/pin-pic-model.mjs prints an entry and
 // tools/check-pic-manifest.mjs repeats the check.
@@ -16,6 +19,7 @@
 // t() in core/picinfo.js. The `label` of a file set is not shown as is: picinfo.js shows only its last part.
 
 import { N_ } from '../shared/i18n.js';
+import { CONCEPTS, IMMODEST } from './concepts.js';
 
 const HOST = 'https://huggingface.co';
 
@@ -27,6 +31,35 @@ const HOST = 'https://huggingface.co';
  * - `needs: 'any'` - everywhere.
  */
 export const PIC_MODELS = Object.freeze([
+  {
+    id: 'siglip2-base-224',
+    name: 'SigLIP 2 base 224',
+    short: 'SigLIP 2',
+    repo: 'onnx-community/siglip2-base-patch16-224-ONNX',
+    commit: 'dedd1e35000301332db9d8d769b3c0f9d5af72ad',
+    license: 'Apache-2.0',
+    baseModel: 'google/siglip2-base-patch16-224',
+    plain: N_('Compares a picture with written descriptions, such as "a couple embracing" or "a woman in a low-cut dress". It therefore also finds flirting, embraces and immodest dress, which models trained on nudity often miss.'),
+    source: N_('https://huggingface.co/google/siglip2-base-patch16-224 (the model, by Google); https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX (the ONNX files; only the picture half is downloaded)'),
+    labels: [...CONCEPTS],
+    output: 'concepts',                  // the graph returns the vector of the picture; ai/concepts-runtime.js turns it into one logit per description
+    tensor: 'pooler_output',
+    categories: { nsfw: [...IMMODEST] },
+    // Its scores lie higher than AdamCodd's: 0.50 separates best here, 0.20 there (the level of the rule nsfw_pictures).
+    // `middle` is moved to the level 0.20, so one slider fits every model.
+    middle: 0.5,
+    input: { name: 'pixel_values', size: 224, resize: 'squash', mean: [0.5, 0.5, 0.5], std: [0.5, 0.5, 0.5], scale: 1 / 255 },
+    load: { subfolder: 'onnx', file: 'vision_model' },
+    common: [
+      { path: 'config.json', size: 435, sha256: 'e43a9f7692d3819886a82cb2097048258d444f123c67d37ec825f9345b019cf2' },
+    ],
+    // The half-precision file of this repository (vision_model_q4f16.onnx) is not offered: on the graphics chip it gave
+    // wrong scores (2 of 8 clearly immodest pictures flagged instead of 8 of 8; right on the processor).
+    setOrder: ['q4'],
+    sets: {
+      q4: { id: 'q4', label: 'WebGPU or WebAssembly, 4-bit', needs: 'any', dtype: 'q4', files: [{ path: 'onnx/vision_model_q4.onnx', size: 63267466, sha256: '03e61be280fb24114facd87a1e1e6b2b654aad49845686da2f930c72740914aa' }] },
+    },
+  },
   {
     id: 'adamcodd-vit-384',
     name: 'AdamCodd ViT-base 384',
@@ -127,13 +160,14 @@ export const PIC_MODELS = Object.freeze([
 ]);
 
 /** Classifier of a new install, and the fallback for an unknown value of `media.thumbnails.model`. */
-export const DEFAULT_MODEL = 'adamcodd-vit-384';
+export const DEFAULT_MODEL = 'siglip2-base-224';
+const OLD_DEFAULT = 'adamcodd-vit-384';      // until version 0.7.1
+
+/** The rule level (`flag at`) that a model's own `middle` is moved to. */
+export const RULE_LEVEL = 0.2;
 
 /** Categories a rule can ask a classifier about (the `classifier:` key of a rule). */
 export const CATEGORIES = Object.freeze(['nsfw', 'gore']);
-
-/** Host permissions requested when the user clicks "Download": the Hugging Face site and the CDN it redirects to. */
-export const PIC_HOST_PERMISSIONS = Object.freeze(['https://huggingface.co/*', 'https://*.hf.co/*']);
 
 export function picModel(id) {
   return PIC_MODELS.find((m) => m.id === id) || null;
@@ -143,6 +177,15 @@ export function picModel(id) {
 export function modelSetting(settings) {
   const id = settings && settings.media && settings.media.thumbnails && settings.media.thumbnails.model;
   return picModel(id) ? id : DEFAULT_MODEL;
+}
+
+/**
+ * The model that is downloaded by itself: the default one, unless the user picked another. Installations from before
+ * SigLIP 2 have the old default in their settings without ever having chosen it.
+ */
+export function setupModel(settings) {
+  const { model, chosen } = (settings && settings.media && settings.media.thumbnails) || {};
+  return picModel(model) && (chosen || model !== OLD_DEFAULT) ? model : DEFAULT_MODEL;
 }
 
 /** Returns true when the model (an object or an id) has scores for `category`. */
@@ -214,7 +257,10 @@ export function categoryScore(model, probs, category) {
   if (!offers(model, category)) return null;
   let p = 0;
   for (const label of model.categories[category]) p += probs[model.labels.indexOf(label)];
-  return Math.min(1, Math.max(0, p));
+  p = Math.min(1, Math.max(0, p));
+  const m = model.middle;
+  if (m) p = p < m ? (p / m) * RULE_LEVEL : RULE_LEVEL + ((p - m) / (1 - m)) * (1 - RULE_LEVEL);
+  return p;
 }
 
 /**

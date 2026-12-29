@@ -38,8 +38,8 @@ const OPTIONS_PAGE = 'src/options/options.html';
 
 /** The TARGET line of src/shared/target.js for each build; the rest of the file is unchanged. */
 export const TARGET_LINE = {
-  firefox: "export const TARGET = Object.freeze({ name: 'firefox', kev: true, history: true });",
-  safari: "export const TARGET = Object.freeze({ name: 'safari', kev: false, history: false });",
+  firefox: "export const TARGET = Object.freeze({ name: 'firefox', kev: true, sites: true, history: true });",
+  safari: "export const TARGET = Object.freeze({ name: 'safari', kev: false, sites: false, history: false });",
 };
 
 export function targetFileText(chromeText, target) {
@@ -74,8 +74,9 @@ export function transformManifest(chrome, target) {
   if (target === 'safari') {
     m.background.persistent = false;
     m.browser_specific_settings = { safari: { strict_min_version: SAFARI_MIN } };
-    // No local model here: no model files to store, no host permission to request, no WebAssembly to compile.
-    m.permissions = m.permissions.filter((p) => p !== 'unlimitedStorage');
+    // No local model and no other websites here: no model files to store, no host permission to request, no scripts to
+    // register, no WebAssembly to compile.
+    m.permissions = m.permissions.filter((p) => p !== 'unlimitedStorage' && p !== 'scripting');
     delete m.optional_host_permissions;
     delete m.optional_permissions;        // `history`: Safari has no history API
     m.content_security_policy = { extension_pages: "script-src 'self';" };

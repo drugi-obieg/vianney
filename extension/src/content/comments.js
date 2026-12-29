@@ -14,6 +14,7 @@
 import { applyCommentAction, clearCard } from './actions.js';
 import { hashText } from '../core/text.js';
 import { onNavigated } from '../shared/nav.js';
+import { JobQueue } from '../shared/queue.js';
 
 export const TEASER = 'comments-entry-point-teaser-view-model';
 export const COMMENT = `ytd-comment-view-model, ytd-comment-renderer, ytm-comment-renderer, ${TEASER}`;
@@ -54,11 +55,10 @@ export class CommentFilter {
     this.engine = engine;
     this.log = log;
     this.getSettings = getSettings;
-    this.seen = new WeakMap();   // comment element -> text that was already judged
+    this.seen = new WeakMap();   // comment element -> its last job {el, text}: what was judged or is being judged
     this.raf = 0;
     this.timer = null;
-    this.running = false;
-    this.rerun = false;
+    this.queue = new JobQueue(CONCURRENCY, (job) => this.handle(job));   // comments that a model could still flag
     this.watched = [];           // the elements being observed (<ytd-comments>; on the mobile site the panel and the video page)
     this.observer = new MutationObserver(() => this.schedule());
     this.heartbeat = null;
@@ -83,6 +83,7 @@ export class CommentFilter {
   /** Forgets earlier verdicts (after a change of rules or settings) and judges every comment again. */
   refilter() {
     this.seen = new WeakMap();
+    this.queue.clear();
     for (const el of document.querySelectorAll('[data-vianney-kind="comment"]')) clearCard(el);
     this.schedule(0);
   }
@@ -103,35 +104,23 @@ export class CommentFilter {
     };
   }
 
-  async scan() {
-    if (this.running) { this.rerun = true; return; }
-    this.running = true;
-    try {
-      const s = this.getSettings();
-      const armed = !!s.enabled && s.surfaces.comments !== false;
-      document.documentElement.toggleAttribute('data-vianney-armed-comments', armed);   // when off, no comment is held back
-      if (!armed) return;
-      const later = [];
-      for (const el of document.querySelectorAll(COMMENT)) {
-        const text = commentText(el);
-        if (this.seen.get(el) === text) continue;
-        this.seen.set(el, text);
-        if (!text) continue;                                    // text not loaded yet: judged again when it arrives
-        try { if (!this.applyQuick(el, text)) later.push({ el, text }); } catch (e) { console.warn('[vianney] comment failed', e); }
-        el.setAttribute('data-vianney-seen', '');
-      }
-      let next = 0;
-      const worker = async () => {
-        while (next < later.length) {
-          const job = later[next++];
-          try { await this.handle(job.el, job.text); } catch (e) { console.warn('[vianney] comment failed', e); }
-        }
-      };
-      await Promise.all(Array.from({ length: Math.min(CONCURRENCY, later.length) }, worker));
-    } finally {
-      this.running = false;
-      if (this.rerun) { this.rerun = false; this.schedule(); }
+  scan() {
+    const s = this.getSettings();
+    const armed = !!s.enabled && s.surfaces.comments !== false;
+    document.documentElement.toggleAttribute('data-vianney-armed-comments', armed);   // when off, no comment is held back
+    if (!armed) return;
+    const later = [];
+    for (const el of document.querySelectorAll(COMMENT)) {
+      const text = commentText(el);
+      const last = this.seen.get(el);
+      if (last && last.text === text) continue;
+      const job = { el, text };
+      this.seen.set(el, job);
+      if (!text) continue;                                    // text not loaded yet: judged again when it arrives
+      try { if (!this.applyQuick(el, text)) later.push(job); } catch (e) { console.warn('[vianney] comment failed', e); }
+      el.setAttribute('data-vianney-seen', '');
     }
+    for (const job of later) this.queue.push(job);
   }
 
   /** Applies the verdict to the page: clears what an earlier verdict did to this comment (or its thread), then acts. */
@@ -154,9 +143,12 @@ export class CommentFilter {
     return true;
   }
 
-  async handle(el, text) {
+  async handle(job) {
+    const { el, text } = job;
+    if (this.seen.get(el) !== job) return;
+    if (!el.isConnected) { this.seen.delete(el); return; }      // judged again if it comes back
     const verdict = await this.engine.evaluate({ text }, 'comment');
-    if (commentText(el) !== text) return;                       // the comment changed while the model was running
+    if (this.seen.get(el) !== job || commentText(el) !== text) return;                       // the comment changed while the model was running
     this.show(el, verdict);
     this.logVerdict(el, text, verdict);
   }

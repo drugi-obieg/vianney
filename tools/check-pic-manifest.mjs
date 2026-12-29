@@ -5,7 +5,7 @@
 //     of every large file must equal the API's `lfs.sha256`.
 //  2. Downloads the small files (not stored with Git LFS): size and SHA-256 must equal the pin and the Git blob id
 //     the API's. config.json is parsed; its labels (`id2label` or `label_names`) and image size must equal those
-//     in picmodels.js.
+//     in picmodels.js. (SigLIP 2 has no labels of its own; its descriptions are in core/concepts.js.)
 //  3. Requests the first 16 bytes of each file with a `Range` header, through the redirect, and expects `206` and a
 //     `Content-Range` with the pinned total size (a resumed download relies on this).
 //  4. With --full, streams the large files and computes their SHA-256 (about 200 MB for all models; nothing is kept).
@@ -48,8 +48,8 @@ for (const model of PIC_MODELS.filter((m) => !only || m.id === only)) {
       const cfg = JSON.parse(buf.toString('utf8'));
       const labels = cfg.id2label ? Object.keys(cfg.id2label).sort((a, b) => a - b).map((k) => cfg.id2label[k]) : (cfg.label_names || (cfg.pretrained_cfg && cfg.pretrained_cfg.label_names));
       const norm = (l) => String(l).toLowerCase().replace(/^(safe|normal)$/, 'sfw');      // authors name the same label differently ("safe", "normal")
-      if (labels) check(JSON.stringify(labels.map(norm)) === JSON.stringify(model.labels.map(norm)), `config.json: labels ${JSON.stringify(labels)} agree with ${JSON.stringify(model.labels)}`);
-      const size = cfg.image_size || (cfg.pretrained_cfg && cfg.pretrained_cfg.input_size && cfg.pretrained_cfg.input_size[1]);
+      if (labels && model.output !== 'concepts') check(JSON.stringify(labels.map(norm)) === JSON.stringify(model.labels.map(norm)), `config.json: labels ${JSON.stringify(labels)} agree with ${JSON.stringify(model.labels)}`);
+      const size = cfg.image_size || (cfg.vision_config && cfg.vision_config.image_size) || (cfg.pretrained_cfg && cfg.pretrained_cfg.input_size && cfg.pretrained_cfg.input_size[1]);
       if (size) check(size === model.input.size, `config.json: image size ${size} equals the input size`);
     }
   }

@@ -32,24 +32,24 @@ test('the text layer is Kev alone: there is no choice of models any more, and an
     assert.deepEqual(merged.ai, { enabled: false, shots: 4 }, backend);
   }
   assert.deepEqual(mergeSettings({}).ai, { enabled: true, shots: 2 });
-  // "Reset to defaults" in the On-device AI pane restores the switch and the shots only.
-  assert.deepEqual(SECTION_KEYS.ai, ['ai']);
-  const reset = resetKeys({ ai: { enabled: false, shots: 0 }, enabled: false }, SECTION_KEYS.ai);
+  // "Reset to defaults" on the page Setup restores the switch and the shots only.
+  assert.deepEqual(SECTION_KEYS.setup, ['ai']);
+  const reset = resetKeys({ ai: { enabled: false, shots: 0 }, enabled: false }, SECTION_KEYS.setup);
   assert.deepEqual(reset.ai, { enabled: true, shots: 2 });
   assert.equal(reset.enabled, false);
 });
 
 test('settings from an earlier version (Chrome\'s own model, votes, sound) load without a fuss: what is gone is dropped, what stays is kept', () => {
-  assert.deepEqual(Object.keys(DEFAULT_SETTINGS.media).sort(), ['enabled', 'thumbnails']);
-  assert.deepEqual(Object.keys(DEFAULT_SETTINGS.media.thumbnails).sort(), ['enabled', 'hold', 'holdSeconds', 'maxPerPage', 'model', 'nearViewOnly']);
+  assert.deepEqual(Object.keys(DEFAULT_SETTINGS.media).sort(), ['enabled', 'thumbnails', 'video']);
+  assert.deepEqual(Object.keys(DEFAULT_SETTINGS.media.thumbnails).sort(), ['chosen', 'enabled', 'hold', 'holdSeconds', 'maxPerPage', 'model', 'nearViewOnly']);
   const old = mergeSettings({ media: { enabled: false, votes: 3, refusalIsFlag: true, rememberFlagged: false, rememberedAction: 'hide', audio: { enabled: true, window: 8 },
     thumbnails: { enabled: true, hold: false, holdSeconds: 9, model: 'prompt' } } });
-  assert.deepEqual(Object.keys(old.media).sort(), ['enabled', 'thumbnails'], 'votes, refusal, remembered verdicts and the sound check are gone');
+  assert.deepEqual(Object.keys(old.media).sort(), ['enabled', 'thumbnails', 'video'], 'votes, refusal, remembered verdicts and the sound check are gone');
   assert.equal(old.media.enabled, false, 'the switch of the feature is kept');
   assert.deepEqual([old.media.thumbnails.hold, old.media.thumbnails.holdSeconds], [false, 9], 'and so are the choices about thumbnails');
-  assert.equal(old.media.thumbnails.model, 'adamcodd-vit-384', 'the model "prompt" (Chrome\'s own) becomes the default picture model');
+  assert.equal(old.media.thumbnails.model, 'siglip2-base-224', 'the model "prompt" (Chrome\'s own) becomes the default picture model');
   assert.equal(mergeSettings({ media: { thumbnails: { model: 'owen-xs-224' } } }).media.thumbnails.model, 'owen-xs-224', 'a picture model that was chosen stays chosen');
-  assert.equal(mergeSettings({ media: { thumbnails: { model: 'a-model-nobody-knows' } } }).media.thumbnails.model, 'adamcodd-vit-384');
+  assert.equal(mergeSettings({ media: { thumbnails: { model: 'a-model-nobody-knows' } } }).media.thumbnails.model, 'siglip2-base-224');
 });
 
 const answer = (p, error) => async () => (p === undefined ? { p: null, error } : { p });

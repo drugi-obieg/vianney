@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { categoryOf, CATEGORIES } from '../extension/src/core/sitecategory.js';
-import { buildTimeline, dayStart, dayTotals, habitsOf, videosOf, visitEnds } from '../extension/src/core/habits.js';
+import { buildTimeline, dayStart, dayTotals, habitsOf, sitesOf, videosOf, visitEnds } from '../extension/src/core/habits.js';
 import { addWatch, expiredKeys, watchKey } from '../extension/src/core/watchlog.js';
 import { readHistoryFile } from '../extension/src/core/historyfile.js';
 
@@ -94,4 +94,11 @@ c.commit()`, file]);
     assert.ok(Math.abs(v.t - (13400000500000000 / 1000 - 11644473600000)) < 1);
   } finally { rmSync(dir, { recursive: true, force: true }); }
   assert.throws(() => readHistoryFile(new ArrayBuffer(4096)), /not an SQLite file/);
+});
+
+test('the most used websites are ranked by estimated time over the whole history, and YouTube counts recorded playback', () => {
+  const visits = [{ t: 0, site: 'a.org' }, { t: 10 * MIN, site: 'youtube.com', id: 'x' }, { t: 12 * MIN, site: 'a.org' }, { t: 13 * MIN, site: 'b.org' }];
+  const list = sitesOf(visits, [{ id: 'x', t0: 11 * MIN, t: 41 * MIN, s: 1800 }], 0, 100 * MIN);
+  assert.deepEqual(list, [{ site: 'youtube.com', seconds: 1800, visits: 1 }, { site: 'a.org', seconds: 11 * 60, visits: 2 }, { site: 'b.org', seconds: 120, visits: 1 }]);
+  assert.deepEqual(sitesOf(visits, [], 12 * MIN, 100 * MIN).map((s) => s.site), ['b.org', 'a.org'], 'only since the given time');
 });

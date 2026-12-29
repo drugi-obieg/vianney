@@ -48,13 +48,12 @@ TARGETS = [
     ('cleanup', '#cleanup', "[...document.querySelectorAll('#cleanup .group, #cleanup .group-title')]"),
     ('break', '#break', "[...document.querySelectorAll('#break .group')]"),
     ('media', '#rules', f"[{group('pictures')}]"),
-    # Only the first row of the pane ("Use on-device AI"). The rows below it (models, availability) stay on the settings
-    # page; the model row is the next block.
-    ('private', '#ai', "[(() => { const g = document.querySelector('#ai .group').cloneNode(true); [...g.children].slice(1).forEach((r) => r.remove()); return g; })()]"),
-    # The model row of the On-device AI pane before the model is downloaded ("Not downloaded", the state of a fresh profile).
+    # Only the first row of "Advanced" on the page Setup ("Use on-device AI"); the model row is the next block.
+    ('private', '#setup', "[(() => { const g = document.querySelector('#setup details .group').cloneNode(true); [...g.children].slice(1).forEach((r) => r.remove()); return g; })()]"),
+    # The model row under "Advanced" on the page Setup before the model is downloaded ("Not downloaded", the state of a fresh profile).
     # The size on its button depends on the graphics chip of the machine that makes the block: 346 MB with WebGPU and
     # half precision, 383 MB otherwise.
-    ('models', '#ai', "[...document.querySelectorAll('#ai-models article.model')].filter((a) => a.dataset.model === 'kev')"),
+    ('models', '#setup', "[...document.querySelectorAll('#ai-models article.model')].filter((a) => a.dataset.model === 'kev')"),
     ('test-result', '#test', "[document.querySelector('#test .row-bar'), document.getElementById('test-text'), document.getElementById('test-result')]",
      """(() => { document.getElementById('test-surface').value = 'feed-card'; const t = document.getElementById('test-text'); t.rows = 2; t.value = 'Witchcraft for beginners: love spells and a full moon ritual'; document.getElementById('test-run').click(); })()"""),
 ]

@@ -1,8 +1,10 @@
 // Runs in the page's own JavaScript world (manifest "world": "MAIN") to see what the YouTube player requests.
-// It captures two things and passes them to the isolated content script through window.postMessage:
+// It passes three things to the isolated content script through window.postMessage:
 //   - the timed-text (caption) responses that the player fetches with its own token
-//   - the details of the video being watched (title, channel, description, keywords)
-// It makes no requests of its own and posts messages only to its own window.
+//   - the details of the video being watched (title, channel, description, keywords, address of the preview pictures)
+//   - the transcript of the video, when the content script asks for it. This is the one request the script makes itself:
+//     the same one YouTube's "Show transcript" button makes, to YouTube, with the page's own data.
+// It posts messages only to its own window.
 (() => {
   if (window.__vianneyHook) return;
   window.__vianneyHook = true;
@@ -58,6 +60,29 @@
     return realSend.apply(this, args);
   };
 
+  // Addresses of the small preview pictures that YouTube shows over the time bar (read by core/storyboard.js).
+  function storyboardOf(playerResponse) {
+    const r = playerResponse.storyboards && playerResponse.storyboards.playerStoryboardSpecRenderer;
+    return (r && typeof r.spec === 'string' && r.spec) || '';
+  }
+
+  // The transcript. The panel takes a small protobuf message that holds the video id: field 149 { 1: id, 3: 4 }.
+  async function sendTranscript(id) {
+    let body = '';
+    try {
+      const context = window.ytcfg && window.ytcfg.get && window.ytcfg.get('INNERTUBE_CONTEXT');
+      if (context && /^[\w-]{11}$/.test(id)) {
+        const res = await realFetch('/youtubei/v1/get_panel?prettyPrint=false', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ context, panelId: 'PAmodern_transcript_view', params: btoa(`\xaa\x09\x0f\x0a\x0b${id}\x18\x04`) }),
+        });
+        if (res.ok) body = await res.text();
+      }
+    } catch (e) { /* no transcript: the captions are the other source */ }
+    post('transcript', { id, body });
+  }
+
   // video details
   function emitVideo(playerResponse) {
     const d = playerResponse && playerResponse.videoDetails;
@@ -72,6 +97,7 @@
         keywords: (d.keywords || []).join(', '),
         lengthSeconds: Number(d.lengthSeconds) || 0,
         isLive: !!d.isLive || !!d.isLiveContent,
+        storyboard: storyboardOf(playerResponse),
       },
     });
   }
@@ -116,7 +142,9 @@
   // The isolated content script may start after the messages above were sent.
   // It posts "hello", and the details are sent again.
   window.addEventListener('message', (e) => {
-    if (e.source !== window || !e.data || e.data.source !== 'vianney-iso' || e.data.type !== 'hello') return;
+    if (e.source !== window || !e.data || e.data.source !== 'vianney-iso') return;
+    if (e.data.type === 'want-transcript') { sendTranscript(String(e.data.id)); return; }
+    if (e.data.type !== 'hello') return;
     try {
       const want = urlVideoId();
       const pick = [latest, window.ytInitialPlayerResponse].find((pr) => pr && pr.videoDetails && pr.videoDetails.videoId === want);

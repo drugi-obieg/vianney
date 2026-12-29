@@ -20,9 +20,9 @@ const engine = (backend, thumbnails = {}, extra = {}) => {
 };
 const ids = (e) => e.rulesFor('thumbnail').map((r) => r.id);
 
-test('only the rules with a category that the chosen classifier offers run; an old or unknown model falls back to the default one (AdamCodd)', () => {
+test('only the rules with a category that the chosen classifier offers run; an old or unknown model falls back to the default one (SigLIP 2)', () => {
   const be = new Backend(() => ({ p: 0 }));
-  assert.deepEqual(ids(engine(be)), ['nsfw_pictures'], 'no model named in the settings: AdamCodd, which has no gore category, though the gore rule is on');
+  assert.deepEqual(ids(engine(be)), ['nsfw_pictures'], 'no model named in the settings: SigLIP 2, which has no gore category, though the gore rule is on');
   assert.deepEqual(ids(engine(be, { model: 'adamcodd-vit-384' })), ['nsfw_pictures']);
   assert.deepEqual(ids(engine(be, { model: 'owen-xs-224' })), ['nsfw_pictures', 'gore_pictures'], 'Owen has both categories');
   assert.deepEqual(ids(engine(be, { model: 'prompt' })), ['nsfw_pictures'], 'the value of the removed Chrome model is the default model now');
