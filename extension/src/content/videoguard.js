@@ -8,15 +8,20 @@
 // speech is the subject of the subtitle rules.
 // A stretch that is not judged yet is covered too ("hold"), but only for a few seconds, and not at all while the model is
 // missing, so a failure never blacks out a video.
+// Every video on the screen has its own state and its own cover: the opened one, the small player, a preview in a list.
+// Which video a player shows comes from the player itself (players-main.js), so the cover stays while the page around it
+// changes to another place. The pictures over the time bar are covered by seekpreview.js.
 
 import { parseStoryboard, picturesOf, nextSheet, sheetAt, sheetUrl, coverSpans } from '../core/storyboard.js';
 import { listVerdict } from '../core/lists.js';
 import { onNavigating } from '../shared/nav.js';
 import { t } from '../shared/i18n.js';
+import { SeekPreviews } from './seekpreview.js';
 
 const TICK_MS = 200;
 const AHEAD_SECONDS = 150;           // how far ahead of the visible position the preview pictures are judged
 const RETRY_MS = 5000;
+const BOARD_HOLD_SECONDS = 12;       // with preview pictures one judgement settles a long stretch, so it is waited for: loading the model takes a few seconds
 const PLAYER = '#movie_player, .html5-video-player';
 const MIN_SIDE = 160;                // smaller videos (previews, stickers) are left alone
 
@@ -44,6 +49,67 @@ export function mainVideo(root = document) {
   return best;
 }
 
+/** The videos to look after: the main one, and every other one on the screen that plays or was looked after before. */
+export function watchedVideos(met, root = document) {
+  const main = mainVideo(root);
+  const out = main ? [main] : [];
+  for (const v of root.querySelectorAll('video')) {
+    if (v === main || (v.paused && !met.has(v))) continue;
+    const r = (v.closest(PLAYER) || v).getBoundingClientRect();
+    if (r.width >= MIN_SIDE && r.height >= MIN_SIDE / 2 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth) out.push(v);
+  }
+  return out;
+}
+
+const COVER_STYLE = `div { position: absolute; inset: 0; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #cbbfa8; font: 14px/1.4 system-ui, sans-serif; text-align: center; }
+  span { padding: 0 16px; } p { margin: 0; display: flex; gap: 8px; pointer-events: auto; }
+  button { all: unset; cursor: pointer; padding: 5px 12px; border-radius: 5px; background: rgba(255,255,255,.14); color: #fff; font-weight: 600; } button:hover, button:focus-visible { background: rgba(255,255,255,.3); }`;
+
+/** The black cover of one video. The video itself is made black as well (video-hold.css). */
+class Cover {
+  constructor(video) {
+    this.video = video;
+    this.host = document.createElement('div');
+    this.host.dataset.vianneyUi = 'cover';
+    const root = this.host.attachShadow({ mode: 'open' });
+    const style = document.createElement('style');
+    style.textContent = COVER_STYLE;
+    this.box = document.createElement('div');
+    root.append(style, this.box);
+  }
+
+  /** @param {string} key what the cover is for; its text is written again only when that changes */
+  show(key, flagged, write) {
+    this.video.dataset.vianneyDark = '';
+    if (this.key !== key) {
+      this.key = key;
+      this.host.dataset.vianneyCover = flagged ? 'flagged' : 'hold';
+      this.box.replaceChildren();
+      if (write) write(this.box);
+    }
+    this.place();
+  }
+
+  /** Lays the cover over the picture. In YouTube's player it lies under the controls, which stay usable. */
+  place() {
+    const { video, host } = this;
+    const full = document.fullscreenElement;
+    const player = video.closest(PLAYER);
+    const parent = player || (full && full !== video && full.contains(video) ? full : document.body);
+    if (host.parentElement !== parent) parent.append(host);
+    const v = player ? null : video.getBoundingClientRect();
+    // YouTube moves the <video> element out of its frame while it loads, so the cover fills the player instead of following it
+    const area = v ? `left:${v.left}px;top:${v.top}px;width:${v.width}px;height:${v.height}px;` : 'left:0;top:0;width:100%;height:100%;';
+    const css = `position:${v ? 'fixed' : 'absolute'};pointer-events:none;z-index:${v ? 2147483000 : 11};${area}`;
+    if (this.css !== css) { this.css = css; host.style.cssText = css; }
+  }
+
+  remove() {
+    this.host.remove();
+    delete this.video.dataset.vianneyDark;
+  }
+}
+
 export class VideoGuard {
   /** @param {{engine: object, send: Function, log: Function, getSettings: Function}} deps */
   constructor({ engine, send, log, getSettings }) {
@@ -51,29 +117,52 @@ export class VideoGuard {
     this.send = send;
     this.log = log;
     this.getSettings = getSettings;
-    this.details = null;             // {id, title, author, board} of the opened YouTube video
-    this.tracks = new Map();         // what is known about a source (the opened video, or one ad): see track()
-    this.cover = null;
+    this.details = null;             // {id, title, author, channelId, board} of the video in the address bar
+    this.sources = new Map();        // address of a source -> the details of the video that is played from it
+    this.tracks = new Map();         // what is known about a source (a video, or one ad): see track()
+    this.covers = new Map();         // <video> -> Cover
+    this.met = new WeakSet();
+    this.logged = new Set();
+    this.turn = 0;
     this.busy = false;
     this.frameWaits = null;
   }
 
   start() {
+    this.previews = new SeekPreviews({ trackOf: (id) => this.tracks.get(`id:${id}`), wanted: () => this.work() });
     window.addEventListener('message', (e) => {
       if (e.source !== window || !e.data || e.data.source !== 'vianney-main') return;
       if (e.data.type === 'video') this.onDetails(e.data.video);
+      if (e.data.type === 'playing') this.onPlaying(e.data);
       if (e.data.type === 'ahead-frame' && this.frameWaits) this.frameWaits(e.data);
     });
-    onNavigating(() => { this.details = null; this.uncover(); });
+    window.postMessage({ source: 'vianney-iso', type: 'which' }, location.origin);
+    onNavigating(() => { this.details = null; });          // the videos that go on playing keep their details, tracks and covers
     this.timer = setInterval(() => this.tick(), TICK_MS);
     // a new source or a jump: decide at once, before its first picture is drawn
     for (const name of ['loadstart', 'loadedmetadata', 'loadeddata', 'seeking', 'play', 'playing']) document.addEventListener(name, (e) => { if (e.target instanceof HTMLVideoElement) this.tick(); }, true);
+    const follow = () => { for (const c of this.covers.values()) c.place(); };
+    for (const name of ['scroll', 'resize', 'fullscreenchange']) window.addEventListener(name, follow, { capture: true, passive: true });
+  }
+
+  read(v) {
+    const board = parseStoryboard(v.storyboard);
+    return { id: v.id, title: v.title, author: v.author, channelId: v.channelId, board: board && board.id === v.id ? board : null };
   }
 
   onDetails(v) {
     if (!v || (this.details && this.details.id === v.id && this.details.board)) return;
-    const board = parseStoryboard(v.storyboard);
-    this.details = { id: v.id, title: v.title, author: v.author, channelId: v.channelId, board: board && board.id === v.id ? board : null };
+    this.details = this.read(v);
+  }
+
+  /** What a player says about itself (players-main.js). */
+  onPlaying({ src, video }) {
+    const known = this.sources.get(src);
+    if (!video || !src || (known && known.id === video.id && known.board)) return;
+    this.sources.delete(src);
+    this.sources.set(src, this.read(video));
+    while (this.sources.size > 30) this.sources.delete(this.sources.keys().next().value);
+    this.tick();
   }
 
   active() {
@@ -87,43 +176,68 @@ export class VideoGuard {
     if (this.model !== model) this.tracks.clear();
     this.model = model;
     for (const tr of this.tracks.values()) this.plan(tr);
-    if (!this.active()) this.uncover();
+    if (this.previews) this.previews.refresh();
+    if (!this.active()) this.uncoverAll();
   }
 
   /** The state of the source that is playing: scores by second, the stretches to cover, and what the user chose to see. */
   track(video) {
     const player = video.closest(PLAYER);
     const ad = !!player && player.classList.contains('ad-showing');
-    const board = !ad && this.details ? this.details.board : null;
+    const details = ad ? null : this.sources.get(video.currentSrc) || (player && player.id === 'movie_player' ? this.details : null);
+    const opened = details && this.details && this.details.id === details.id ? this.details.board : null;
+    const board = details ? details.board || opened : null;
     const key = board ? `id:${board.id}` : `src:${video.currentSrc}`;
     let tr = this.tracks.get(key);
     if (!tr) {
-      tr = { key, ad, board, step: board ? board.step : 1, sheets: new Map(), scores: new Map(), spans: [], shown: new Set(), heldSince: 0, gaveUp: false, live: false, retryAt: 0 };
-      this.tracks.set(key, tr);
-      while (this.tracks.size > 12) this.tracks.delete(this.tracks.keys().next().value);
-      if (board) window.postMessage({ source: 'vianney-iso', type: 'ahead-off', src: video.currentSrc }, location.origin);   // the copies of this video are not needed
+      tr = { key, ad, board, step: board ? board.step : 1, sheets: new Map(), wanted: new Set(), scores: new Map(), spans: [], shown: new Set(), heldSince: 0, gaveUp: false, live: false, retryAt: 0 };
     }
+    this.tracks.delete(key);
+    this.tracks.set(key, tr);          // the last ones used stay
+    while (this.tracks.size > 20) this.tracks.delete(this.tracks.keys().next().value);
+    if (board && tr.quiet !== video.currentSrc) { tr.quiet = video.currentSrc; window.postMessage({ source: 'vianney-iso', type: 'ahead-off', src: video.currentSrc }, location.origin); }   // the copies of this source are not needed
+    if (details) tr.details = details;
     return tr;
   }
 
   tick() {
     this.takeOver();
-    const video = this.active() ? mainVideo() : null;
-    if (!video || !video.currentSrc || video.ended) { this.uncover(); return; }
-    const tr = this.track(video);
-    if (!tr.ad && this.allowed()) { this.uncover(); return; }
-    this.show(video, tr);
-    if (!this.busy && Date.now() >= tr.retryAt && document.visibilityState === 'visible') {
-      this.busy = true;
-      (tr.board ? this.judgeSheet(video, tr) : this.judgeFrame(video, tr))
-        .catch(() => this.failed(tr))
-        .finally(() => { this.busy = false; });
+    const on = this.active();
+    this.seen = [];
+    const covered = new Set();
+    for (const video of on ? watchedVideos(this.met) : []) {
+      if (!video.currentSrc) continue;
+      this.met.add(video);
+      const tr = this.track(video);
+      if (!tr.ad && this.allowed(tr.details)) continue;
+      this.seen.push({ video, tr });
+      if (this.show(video, tr)) covered.add(video);
     }
+    for (const video of [...this.covers.keys()]) if (!covered.has(video)) this.uncover(video);
+    if (this.previews) this.previews.tick(on);
+    this.work();
   }
 
-  /** Whether the opened video or its channel is on the user's list of allowed ones. */
-  allowed() {
-    const d = this.details;
+  /** Judges the next pictures, one request at a time; the videos on the screen take turns. */
+  work() {
+    if (this.busy || document.visibilityState !== 'visible' || !this.seen) return;
+    const ready = this.seen.filter(({ video, tr }) => Date.now() >= tr.retryAt && (tr.board ? this.sheetFor(video, tr) !== null : !video.ended));
+    if (!ready.length) return;
+    const { video, tr } = ready[this.turn++ % ready.length];
+    this.busy = true;
+    (tr.board ? this.judgeSheet(video, tr) : this.judgeFrame(video, tr))
+      .catch(() => this.failed(tr))
+      .finally(() => { this.busy = false; if (tr.wanted.size) this.work(); });
+  }
+
+  /** The next sheet to judge: one that the time bar needs, or else the next one that will play. */
+  sheetFor(video, tr) {
+    for (const n of tr.wanted) if (!tr.sheets.has(n)) return n; else tr.wanted.delete(n);
+    return nextSheet(tr.board, video.currentTime, AHEAD_SECONDS, (s) => tr.sheets.has(s));
+  }
+
+  /** Whether a video or its channel is on the user's list of allowed ones. */
+  allowed(d = this.details) {
     return !!d && listVerdict(this.getSettings().lists, { id: d.id, channel: d.author, channelId: d.channelId }) === 'allow';
   }
 
@@ -140,13 +254,14 @@ export class VideoGuard {
   }
 
   async judgeSheet(video, tr) {
-    const sheet = nextSheet(tr.board, video.currentTime, AHEAD_SECONDS, (s) => tr.sheets.has(s));
+    const sheet = this.sheetFor(video, tr);
     if (sheet === null) return;
     const ask = { type: 'video-sheet', spec: this.specOf(tr.board), sheet, categories: this.categories() };
     let r = await this.send(ask);
     if (r && r.error === 'need-image') r = await this.send({ ...ask, image: await fetchBase64(sheetUrl(tr.board, sheet)) });
     if (!r || !r.scores) { this.failed(tr); return; }
     tr.sheets.set(sheet, true);
+    tr.wanted.delete(sheet);
     picturesOf(tr.board, sheet).forEach((p, i) => { if (r.scores[i]) tr.scores.set(p.t, r.scores[i]); });
     this.plan(tr);
   }
@@ -195,6 +310,8 @@ export class VideoGuard {
   failed(tr) {
     tr.gaveUp = true;                  // no hold until a judgement succeeds again
     tr.retryAt = Date.now() + RETRY_MS;
+    tr.wanted.clear();
+    if (this.previews) this.previews.refresh();
   }
 
   plan(tr) {
@@ -206,19 +323,20 @@ export class VideoGuard {
     tr.flagged = flagged;
     tr.spans = coverSpans(flagged, tr.step);
     if (tr.scores.size) tr.gaveUp = false;
+    if (this.previews) this.previews.refresh();
     if (flagged.length && flagged.length !== tr.logged) { tr.logged = flagged.length; this.logTrack(tr); }
   }
 
   logTrack(tr) {
-    const d = this.details || { id: location.host + location.pathname, title: document.title, author: '' };
+    const d = tr.details || this.details || { id: location.host + location.pathname, title: document.title, author: '' };
     const ps = {};
     const times = new Map();
     for (const f of tr.flagged) {
       ps[f.ruleId] = Math.max(ps[f.ruleId] || 0, f.p);
       times.set(f.ruleId, [...(times.get(f.ruleId) || []), `${clock(f.t)}${tr.ad ? ' (ad)' : ''}`]);
     }
-    const again = this.logged === d.id;
-    this.logged = d.id;
+    const again = this.logged.has(d.id);
+    this.logged.add(d.id);
     this.log({
       surface: 'video', id: d.id, title: d.title, channel: d.author, ps, flagged: Object.keys(ps), uncertain: [], action: 'cover', via: 'classifier', model: this.engine.mediaModel(),
       hits: [...times].map(([rule, hits]) => ({ rule, hits: hits.slice(0, 12) })), again,
@@ -230,78 +348,56 @@ export class VideoGuard {
     return tr.scores.has(Math.floor(now)) || tr.scores.has(Math.floor(now * 2) / 2);
   }
 
-  /** Covers or uncovers the visible video for the current moment. */
+  /** Covers a video if its current moment asks for it. Returns whether it is covered. */
   show(video, tr) {
     const now = video.currentTime;
     const span = tr.spans.find((s) => now >= s.start - 0.25 && now <= s.end);
     if (span) {
       tr.heldSince = 0;
-      if (tr.shown.has(span.start)) this.uncover(); else this.coverWith(video, tr, span);
-      return;
+      if (tr.shown.has(span.start)) return false;
+      this.coverOf(video).show(`${tr.key}|${span.start}`, true, (box) => this.explain(box, video, tr, span));
+      return true;
     }
     const { hold, holdSeconds } = this.getSettings().media.video;
-    const waiting = hold && !tr.gaveUp && !tr.live && !this.judgedAt(tr, now);
-    if (!waiting) { tr.heldSince = 0; this.uncover(); return; }
+    if (!hold || video.ended || tr.gaveUp || tr.live || this.judgedAt(tr, now)) { tr.heldSince = 0; return false; }
     if (!tr.heldSince) tr.heldSince = Date.now();
-    if (Date.now() - tr.heldSince < holdSeconds * 1000) this.coverWith(video, tr, null); else this.uncover();
+    if (Date.now() - tr.heldSince >= Math.max(holdSeconds, tr.board ? BOARD_HOLD_SECONDS : 0) * 1000) return false;
+    this.coverOf(video).show('hold', false);
+    return true;
   }
 
-  coverWith(video, tr, span) {
-    const full = document.fullscreenElement;
-    const parent = video.closest(PLAYER) || (full && full !== video && full.contains(video) ? full : document.body);
-    const key = span ? `${tr.key}|${span.start}` : 'hold';
-    if (this.cover && this.cover.key === key && this.cover.host.isConnected && this.cover.host.parentElement === parent) { this.place(video, parent); return; }
-    this.uncover();
-    const host = document.createElement('div');
-    host.dataset.vianneyUi = 'cover';
-    host.dataset.vianneyCover = span ? 'flagged' : 'hold';
-    const root = host.attachShadow({ mode: 'open' });
-    const box = document.createElement('div');
-    const style = document.createElement('style');
-    style.textContent = `div { position: absolute; inset: 0; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #cbbfa8; font: 14px/1.4 system-ui, sans-serif; text-align: center; }
-      span { padding: 0 16px; } p { margin: 0; display: flex; gap: 8px; pointer-events: auto; }
-      button { all: unset; cursor: pointer; padding: 5px 12px; border-radius: 5px; background: rgba(255,255,255,.14); color: #fff; font-weight: 600; } button:hover, button:focus-visible { background: rgba(255,255,255,.3); }`;
-    if (span) {
-      const text = document.createElement('span');
-      text.textContent = t(span.reason); // i18n-dynamic: the name of a rule (rules/*.rules)
-      const row = document.createElement('p');
-      const button = (label, act) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.textContent = label;
-        b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); act(); });
-        row.append(b);
-      };
-      button(t('Show'), () => { tr.shown.add(span.start); this.uncover(); });
-      if (!tr.ad) button(t('Skip'), () => { video.currentTime = span.end + 0.05; });
-      box.append(text, row);
-    }
-    root.append(style, box);
-    this.cover = { key, host, own: false };
-    parent.append(host);
-    this.place(video, parent);
+  coverOf(video) {
+    if (!this.covers.has(video)) this.covers.set(video, new Cover(video));
+    return this.covers.get(video);
   }
 
-  /** Lays the cover over the picture. In YouTube's player it lies under the controls, which stay usable. */
-  place(video, parent) {
-    const { host } = this.cover;
-    const inPlayer = parent.matches(PLAYER);
-    const v = inPlayer ? null : video.getBoundingClientRect();
-    // YouTube moves the <video> element out of its frame while it loads, so the cover fills the player instead of following it
-    const area = v ? `left:${v.left}px;top:${v.top}px;width:${v.width}px;height:${v.height}px;` : 'left:0;top:0;width:100%;height:100%;';
-    const css = `position:${v ? 'fixed' : 'absolute'};pointer-events:none;z-index:${v ? 2147483000 : 11};${area}`;
-    if (this.cover.css !== css) { this.cover.css = css; host.style.cssText = css; }
+  /** The words and buttons on the cover of a flagged stretch. */
+  explain(box, video, tr, span) {
+    const text = document.createElement('span');
+    text.textContent = t(span.reason); // i18n-dynamic: the name of a rule (rules/*.rules)
+    const row = document.createElement('p');
+    const button = (label, act) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); act(); });
+      row.append(b);
+    };
+    button(t('Show'), () => { tr.shown.add(span.start); this.uncover(video); });
+    if (!tr.ad) button(t('Skip'), () => { video.currentTime = span.end + 0.05; });
+    box.append(text, row);
   }
 
-  uncover() {
-    if (!this.cover) return;
-    this.cover.host.remove();
-    this.cover = null;
+  uncover(video) {
+    const cover = this.covers.get(video);
+    if (cover) { cover.remove(); this.covers.delete(video); }
   }
+
+  uncoverAll() { for (const video of [...this.covers.keys()]) this.uncover(video); }
 
   snapshot() {
     return {
-      active: this.active(), cover: this.cover ? this.cover.host.dataset.vianneyCover : null,
+      active: this.active(), cover: [...this.covers.values()].map((c) => c.host.dataset.vianneyCover)[0] || null, covers: this.covers.size,
       tracks: [...this.tracks.values()].map((x) => ({ key: x.key.slice(0, 40), ad: x.ad, board: !!x.board, live: x.live, why: x.why, gaveUp: x.gaveUp, sheets: x.sheets.size, scored: [...x.scores.keys()].sort((a, b) => a - b), spans: x.spans, flagged: (x.flagged || []).map((f) => [f.t, f.p]) })),
     };
   }

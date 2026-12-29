@@ -101,13 +101,13 @@ An extra: **Open report**, in the pop-up (Activity) or on the settings page (Act
 - **Rules.** The text rules for list titles, with your switches and sensitivity levels. The word lists decide alone; the on-device model is not asked, because a history has thousands of pages. Allowed and blocked videos count as such, and a site with a Catholic name is spared like a Catholic channel.
 - **Grade.** The share of flagged pages: A below 1%, B 3%, C 6%, D 12%, E 25%, otherwise F (chosen, not measured). A page counts once, however often it was opened, and fewer than 20 pages get no grade.
 - **Privacy.** The `history` permission is optional and asked for on the first report; *Withdraw permission* gives it back. The report is neither stored nor sent. Flagged pages are listed as text, not as links.
-- **Time online.** Below the grade: a calendar of the last 13 weeks (redder means more time; a day can be chosen), the hours of the day by kind of site, the YouTube videos watched, and flags for days of 4 hours or more, nights with 30 minutes or more between 23:00 and 5:00, and sittings as long as the break reminder's time (limits chosen, not measured).
+- **Time online.** Below the grade: a calendar of the last 13 weeks (redder means more time; a day can be chosen), the hours of the day by kind of site, and flags for days of 4 hours or more, days with 2 hours or more of social media and videos, nights with 30 minutes or more between 23:00 and 5:00, and sittings as long as the break reminder's time (limits chosen, not measured).
+  - *Social media and videos* ranks these websites by time, for the whole period and for each day. A day opens to show its websites and the YouTube videos watched that day, longest first.
   - The history API has no visit lengths. A visit lasts until the next one; after a gap of more than 15 minutes (30 for a video) it counts 2 minutes.
   - From this version on, the service worker records how long each YouTube video plays (`watched-<day>` in `chrome.storage.local`, 91 days, not in private windows). *Delete recorded watch times* removes it; clearing the browser's history does not.
-  - Chromium's own `History` file does have lengths (`visits.visit_duration`). The user can choose it in the report; it is read in the page and not stored. A length includes the time a tab was merely open, so it only shortens a visit, except for a video (up to 60 minutes).
   - The kind of a site comes from a list of known hosts and a few words in the name; the rest is "Search and other".
 - **Limits.** The word lists are mostly English and were written for video titles. Safari has no history API, so its build has no report.
-- **Where the code is.** `core/history.js` (what is read from an address, the verdict, the grade), `core/habits.js` (time online), `core/sitecategory.js`, `core/watchlog.js` (recorded playback), `core/historyfile.js` (a small SQLite reader) and `src/history/` (the page). Tests: `tests/history.test.js`, `tests/habits.test.js`.
+- **Where the code is.** `core/history.js` (what is read from an address, the verdict, the grade), `core/habits.js` (time online), `core/sitecategory.js`, `core/watchlog.js` (recorded playback) and `src/history/` (the page). Tests: `tests/history.test.js`, `tests/habits.test.js`.
 
 ## Videos
 
@@ -115,20 +115,35 @@ The pictures of a video are judged before you see them (`content/videoguard.js`)
 
 - **On YouTube** the check reads the small preview pictures that YouTube shows above the seek bar (storyboards). They exist for the whole video, and the check stays up to two and a half minutes ahead. YouTube has one picture every few seconds, so a scene shorter than that can be missed.
 - **In ads, live videos and on other websites** there are no such pictures. A hook in the page (`content/ahead-main.js`) decodes what the player has already loaded, up to 12 seconds ahead of the playback. Where that is impossible (protected video, or a player that streams from a worker) the visible picture is judged twice a second, so a scene is seen for a moment.
-- **Cover.** A flagged scene is covered, the sound goes on, and *Show* and *Skip* are on the cover. A stretch that is not judged yet is covered for at most 4 seconds (both switches and the time: Images, *Advanced*).
+- **Cover.** A flagged scene is covered, the sound goes on, and *Show* and *Skip* are on the cover. A stretch that is not judged yet is covered too: with preview pictures for at most 12 seconds, because loading the model takes a few; otherwise for 4 (both switches and the time: Images, *Advanced*).
+  - Every video on the screen has a cover of its own, and the `<video>` element is made black as well. The player itself says which video it shows (`content/players-main.js`), so the cover stays while YouTube moves the player into the corner or loads another page around it.
+- **Seek bar.** The small picture under the mouse, the large one while you drag, and the strip of the exact search are black in the same stretches, and until they are judged (`content/seekpreview.js`).
 - **Spoken words.** When the player gives no captions, the transcript that YouTube shows on its own page is read instead (`/youtubei/v1/get_panel`), so words can be muted before they are heard.
-- **Limits.** The preview pictures are small (at most 320 by 180), and the model misses scenes. In a documentary with a known scene from 2:13 to 2:27 the cover lies from 2:12.5 to 2:27.5.
+- **Limits.** The preview pictures are small (at most 320 by 180), and the model misses scenes. The browser's own picture-in-picture window cannot be covered, and the seek bar of the mobile site is not covered. In a documentary with a known scene from 2:13 to 2:27 the cover lies from 2:12.5 to 2:27.5.
 
 ## Other websites
 
 Off by default. **Settings, Other websites** asks the browser for access to all websites and then applies the rules there; switching it off gives the access back.
 
 - **What it does.** A page whose title or address is flagged is covered by a warning. Flagged words are masked in the text. Flagged links and headings are blurred, and a click shows them. Flagged pictures are blacked out and flagged scenes in videos covered. Each part has a switch.
+- **Posts, comments and results.** On websites that the filter list knows, each post, comment, message or search result is judged as a whole by all rules, as on YouTube: a flagged title removes the post, a flagged text blurs it, and a click shows it (`content/pieces.js`, `core/pieces.js`).
+  - The list is `extension/rules/websites.txt`. It has lines for Hacker News, Reddit (old and new), X, Discord, Bluesky, Threads, Facebook, Instagram, LinkedIn, Mastodon, Google, Brave Search, DuckDuckGo and Bing.
+  - Checked on the real websites: Hacker News, Bluesky, Threads and Mastodon. The others show an automated browser a login page or a captcha, so their lines come from public filter lists or from knowledge of the pages and may be out of date.
+- **Your own filters.** The pop-up has *Parts of this page: Choose*. Point at a post and click it; all parts like it are outlined, and you say whether to check them as one piece, always hide them, or leave them alone (`content/picker.js`, `core/pickselector.js`). The choice becomes a line of your list (Settings, Other websites, *Advanced*), in the syntax of uBlock Origin with one addition:
+
+  | Line | Meaning |
+  | --- | --- |
+  | `@@\|\|example.com^` | the website and its subdomains are not checked |
+  | `example.com#?#.post` | matching parts are checked as one piece (the addition) |
+  | `example.com##.post` | matching parts are always hidden |
+  | `example.com#@#.post` | matching parts are left alone; also cancels a built-in line |
+
+  Several websites are separated by commas, `~shop.example.com` leaves one out, `google.*` covers every ending, and `!` starts a comment. Network filters and scriptlets are reported as unreadable.
 - **Frames.** A frame counts as part of the website it is shown on, and YouTube videos embedded in other websites are included. The look-ahead was tested in a frame with a local clip. An embedded YouTube video did not start in the test browser, with or without the extension, so that case is untested.
-- **Exceptions.** A list of websites that are not checked, which the pop-up ("Check this website") and Activity ("Do not check …") fill as well. Code, text fields and what you type are never touched. The service worker reads pictures; nothing is sent anywhere.
-- **General, not made for one website.** The check knows headings, links, text and pictures, not the layout of a particular website: it blurs a flagged headline but does not remove the whole post around it, as it does on YouTube. The list "Most used websites" of the report shows where such filters would pay off.
+- **Exceptions.** Websites that are not checked: the settings, the pop-up ("Check …"), the report and Activity ("Do not check …") all write the same `@@||` line. Code, text fields and what you type are never touched. The service worker reads pictures; nothing is sent anywhere.
+- **Everywhere else** the check knows headings, links, text and pictures, not the layout: it blurs a flagged headline but does not remove the whole post around it.
 - **Limits.** The word lists are mostly English. Websites that forbid it (the browser's own pages, the web store) cannot be checked. Safari's build does not have this part.
-- **Where the code is.** `core/sites.js` (what is checked), `content/site-early.js`, `content/site.js` and `site.css` (the page), `shared/sites-switch.js` (the permission). `node tools/make-site-bundle.mjs` joins the modules into `content/site.bundle.js`, which is what the browser loads; a test fails while it is out of date.
+- **Where the code is.** `core/sites.js` (what is checked), `core/sitefilters.js` (the filter lists), `content/site-early.js`, `content/site.js` and `site.css` (the page), `shared/sites-switch.js` (the permission). `node tools/make-site-bundle.mjs` joins the modules into `content/site.bundle.js`, which is what the browser loads; a test fails while it is out of date.
 
 ## Other browsers
 
@@ -216,7 +231,7 @@ A picture model is small (13 to 63 MB), deterministic (a number from 0 to 1, not
 - **Where the code is.**
   - `core/picmodels.js`: the registry.
   - `core/concepts.js`, `ai/concept-vectors.js` and `ai/concepts-runtime.js`: the descriptions of SigLIP 2 and the comparison.
-  - `core/storyboard.js`, `content/videoguard.js` and `content/ahead-main.js`: the pictures of a video.
+  - `core/storyboard.js`, `content/videoguard.js`, `content/seekpreview.js`, `content/players-main.js` and `content/ahead-main.js`: the pictures of a video.
   - `core/picstats.js` and `core/picinfo.js`: the record and its lines.
   - `ai/pic-store.js`: the files in OPFS.
   - `ai/pic-download-worker.js`: the download.
@@ -246,7 +261,7 @@ A picture model is small (13 to 63 MB), deterministic (a number from 0 to 1, not
   - `python3 tools/kev-test-ext.py <folder>` makes a copy of the extension that may talk to `tools/kev-mirror.mjs`.
   - With it, `KEV_FILES=<the pinned files> E2E_EXT_DIR=<folder> python3 tools/e2e.py kev` downloads the real files in a real Chrome, cuts the connection and resumes, refuses a flipped byte, asks a real YouTube title through the content script, the service worker and the offscreen document, and deletes everything.
 - **The thumbnail guard** is tested with a stand-in for the picture classifier, put into the service worker as a second message listener (`FAKE_CLASSIFIER_JS` in `tools/e2e.py`). Real thumbnails go through the page and only the model's score is scripted. The real models are tested by the `pictures*` scenarios, which download the real files and judge real thumbnails in a real Chrome (`python3 tools/e2e.py pictures`, `pictures-ui` or `pictures-page`; `E2E_GPU_FLAG=" "` turns WebGPU on). Unit tests: `tests/picmodels.test.js`, `picstats.test.js`, `picinfo.test.js`, `engine-pictures.test.js`, `pic-worker.test.js` (the service worker against a stub of Chrome and an in-memory OPFS) and `pic-inpage.test.js` (the host in the background page).
-- **Videos, other websites and the automatic setup** have unit tests (`tests/storyboard.test.js`, `videoguard`, `concepts`, `sites`, `auto-setup`). They were also tried by hand-written scripts in a real Chrome: the two reported videos, a local web page with every kind of content, and a simulated first installation without any permission. There is no scenario for them in `tools/e2e.py` yet.
+- **Videos, other websites and the automatic setup** have unit tests (`tests/storyboard.test.js`, `videoguard`, `concepts`, `sites`, `sitefilters`, `pieces`, `auto-setup`). They were also tried by hand-written scripts in a real Chrome: the two reported videos, a local web page with every kind of content, and a simulated first installation without any permission. There is no scenario for them in `tools/e2e.py` yet.
 - **Firefox.** `tools/build.mjs` and its tests, Mozilla's linter (`web-ext lint`, no errors), and `tools/firefox-smoke.py` in Firefox 161: the add-on installs, the content script starts, the settings page and the background page answer, and with `--model` both models download by themselves (checked against their hashes) and the text model answers questions on WebAssembly.
 - **Safari.** The manifest, the script and the workflow are tested as text. The build has not been run on a Mac or an iPhone.
 - **Not verified yet.** Subtitles from a real signed-in session (an anonymous headless browser gets an empty caption body from YouTube, so this needs a normal profile), the Safari build on a device, YouTube itself in Firefox and Safari, a phone that is not an emulation, and any accuracy figure for the picture models beyond the first look.

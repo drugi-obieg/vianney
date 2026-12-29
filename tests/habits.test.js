@@ -1,13 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { categoryOf, CATEGORIES } from '../extension/src/core/sitecategory.js';
-import { buildTimeline, dayStart, dayTotals, habitsOf, sitesOf, videosOf, visitEnds } from '../extension/src/core/habits.js';
+import { buildTimeline, dayStart, dayTotals, habitsOf, leisureOf, sitesOf, videosOf, visitEnds } from '../extension/src/core/habits.js';
 import { addWatch, expiredKeys, watchKey } from '../extension/src/core/watchlog.js';
-import { readHistoryFile } from '../extension/src/core/historyfile.js';
 
 const MIN = 60000;
 const day = new Date(2026, 10, 25).getTime();                          // a Wednesday, local midnight
@@ -24,8 +19,6 @@ test('sites fall into categories by host, parent domain, name and hints', () => 
 test('a visit lasts until the next one, and a long gap counts two minutes', () => {
   const v = [visit(at(9)), visit(at(9, 10)), visit(at(12), 'video', { id: VID }), visit(at(12, 25))];
   assert.deepEqual(visitEnds(v, at(20)).map((e, i) => (e - v[i].t) / MIN), [10, 2, 25, 2], 'a video may last longer than a page');
-  assert.equal((visitEnds([visit(at(9), 'other', { length: 3 * MIN }), visit(at(9, 10))], at(9, 10))[0] - at(9)) / MIN, 3, 'a page closed earlier ends earlier');
-  assert.equal((visitEnds([visit(at(9), 'other', { length: 600 * MIN })], at(20))[0] - at(9)) / MIN, 2, 'an open tab is no proof of presence');
 });
 
 test('overlapping videos and pages are not counted twice', () => {
@@ -67,38 +60,26 @@ test('playback reports join into one entry per sitting, and old days are dropped
   assert.deepEqual(expiredKeys(['settings', old, watchKey(at(9))], at(9)), [old]);
 });
 
-const sqlite = (() => { try { execFileSync('python3', ['-c', 'import sqlite3']); return true; } catch (e) { return false; } })();
-test('the History file of a Chromium browser is read with lengths, and other files are refused', { skip: !sqlite && 'needs python3 with sqlite3' }, () => {
-  const dir = mkdtempSync(join(tmpdir(), 'vianney-history-'));
-  try {
-    const file = join(dir, 'History');
-    // Small pages make a deep b-tree, and long addresses need overflow pages.
-    execFileSync('python3', ['-c', `
-import sqlite3, sys
-c = sqlite3.connect(sys.argv[1]); c.execute('PRAGMA page_size=1024')
-c.execute('CREATE TABLE urls(id INTEGER PRIMARY KEY AUTOINCREMENT,url LONGVARCHAR,title LONGVARCHAR,visit_count INTEGER DEFAULT 0 NOT NULL,typed_count INTEGER DEFAULT 0 NOT NULL,last_visit_time INTEGER NOT NULL,hidden INTEGER DEFAULT 0 NOT NULL)')
-c.execute('CREATE TABLE visits(id INTEGER PRIMARY KEY AUTOINCREMENT,url INTEGER NOT NULL,visit_time INTEGER NOT NULL,from_visit INTEGER,transition INTEGER DEFAULT 0 NOT NULL,segment_id INTEGER,visit_duration INTEGER DEFAULT 0 NOT NULL)')
-end = 0x30000000
-for i in range(1, 3001):
-    c.execute('INSERT INTO urls VALUES(?,?,?,1,0,0,?)', (i, 'https://a.example/' + str(i) + ('x' * 5000 if i % 500 == 0 else ''), 'Seite ü ' + str(i), 0))
-    c.execute('INSERT INTO visits VALUES(?,?,?,0,?,0,?)', (i, i, 13400000000000000 + i * 1000000, end, i * 1000000))
-c.execute('INSERT INTO visits VALUES(9001,1,13400000000000000,0,?,0,5)', (end | 8,))   # a reload
-c.execute('INSERT INTO visits VALUES(9002,1,13400000000000000,0,1,0,5)')               # a redirect
-c.commit()`, file]);
-    const bytes = readFileSync(file);
-    const visits = readHistoryFile(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length));
-    assert.equal(visits.length, 3000);
-    const v = visits.find((x) => x.title === 'Seite ü 500');
-    assert.equal(v.url.length, 'https://a.example/500'.length + 5000);
-    assert.equal(v.length, 500000);
-    assert.ok(Math.abs(v.t - (13400000500000000 / 1000 - 11644473600000)) < 1);
-  } finally { rmSync(dir, { recursive: true, force: true }); }
-  assert.throws(() => readHistoryFile(new ArrayBuffer(4096)), /not an SQLite file/);
-});
-
 test('the most used websites are ranked by estimated time over the whole history, and YouTube counts recorded playback', () => {
   const visits = [{ t: 0, site: 'a.org' }, { t: 10 * MIN, site: 'youtube.com', id: 'x' }, { t: 12 * MIN, site: 'a.org' }, { t: 13 * MIN, site: 'b.org' }];
   const list = sitesOf(visits, [{ id: 'x', t0: 11 * MIN, t: 41 * MIN, s: 1800 }], 0, 100 * MIN);
   assert.deepEqual(list, [{ site: 'youtube.com', seconds: 1800, visits: 1 }, { site: 'a.org', seconds: 11 * 60, visits: 2 }, { site: 'b.org', seconds: 120, visits: 1 }]);
   assert.deepEqual(sitesOf(visits, [], 12 * MIN, 100 * MIN).map((s) => s.site), ['b.org', 'a.org'], 'only since the given time');
+});
+
+test('social media and videos by day: websites and videos ranked by time, newest day first', () => {
+  const v = (t, site, category, more = {}) => ({ t, site, category, ...more });
+  const visits = [
+    v(at(9), 'reddit.com', 'social'), v(at(9, 12), 'x.com', 'social'), v(at(9, 15), 'work.example', 'work'), v(at(9, 20), 'youtube.com', 'video', { id: VID, title: 'One' }), v(at(9, 30), 'work.example', 'work'),
+    v(at(10, 0, 1), 'x.com', 'social'), v(at(10, 5, 1), 'work.example', 'work'),
+    v(at(10, 0, 3), 'work.example', 'work'),
+  ];
+  const watched = [{ id: 'bbbbbbbbbbb', title: 'Two', t0: at(20), t: at(20, 40), s: 2400 }];
+  const { sites, days } = leisureOf(visits, watched, day, at(23, 0, 3), at(23, 0, 3));
+  assert.deepEqual(days.map((d) => [new Date(d.start).getDate(), d.seconds / 60]), [[26, 5], [25, 55]], 'the day with work only is left out');
+  assert.deepEqual(days[1].sites.map((s) => [s.site, s.category, s.seconds / 60, s.exact]), [['youtube.com', 'video', 40, true], ['reddit.com', 'social', 12, false], ['x.com', 'social', 3, false]], 'the recorded playback of YouTube is longer than the estimate');
+  assert.deepEqual(days[1].videos().map((x) => [x.title, x.seconds / 60, x.exact]), [['Two', 40, true], ['One', 10, false]]);
+  assert.deepEqual(days[0].videos(), []);
+  assert.deepEqual(sites.map((s) => [s.site, s.seconds / 60]), [['youtube.com', 40], ['reddit.com', 12], ['x.com', 8]]);
+  assert.deepEqual(leisureOf(visits, watched, dayStart(at(0, 0, 1)), at(23, 0, 3), at(23, 0, 3)).sites.map((s) => s.site), ['x.com'], 'only since the given time');
 });

@@ -1,0 +1,56 @@
+! The posts, comments and results of well-known websites. The syntax is that of uBlock Origin, with one kind of line added:
+!   example.com#?#.post     each part that matches is checked as one piece, like a video or comment on YouTube
+!   example.com##.post      each part that matches is always hidden (as in uBlock Origin)
+!   example.com#@#.post     parts that match are left alone
+!   @@||example.com^        the website is not checked at all
+! Your own list is on the settings page, under Other websites.
+
+! ---- Hacker News
+news.ycombinator.com#?#tr.athing.submission
+news.ycombinator.com#?#tr.athing.comtr
+
+! ---- Reddit: the new pages, then the old ones
+reddit.com#?#shreddit-post
+reddit.com#?#shreddit-comment > [slot="comment"]
+reddit.com#?#[data-testid="search-post-unit"]
+reddit.com#?#.thing.link
+reddit.com#?#.thing.comment > .entry
+reddit.com#?#.search-result
+! posts that Reddit itself marks as "not safe for work"
+reddit.com##shreddit-post[nsfw]
+reddit.com##.thing.link.over18
+
+! ---- X
+x.com,twitter.com#?#article[data-testid="tweet"]
+x.com,twitter.com#?#[data-testid="trend"]
+
+! ---- Discord
+discord.com#?#li[id^="chat-messages-"]
+
+! ---- other social networks
+bsky.app#?#[data-testid^="feedItem-by-"]
+bsky.app#?#[data-testid^="postThreadItem-by-"]
+threads.com,threads.net#?#[data-pressable-container="true"]
+facebook.com#?#[aria-posinset]
+instagram.com#?#main article
+linkedin.com#?#.feed-shared-update-v2
+! Mastodon has many addresses, so its marks apply everywhere
+#?#article[class*="status__root"]
+#?#.status__wrapper
+#?#.detailed-status
+
+! ---- search engines
+google.*#?#.vt6azd:not(.g-blk)
+google.*#?#.Ww4FFb
+google.*#?#.ivg-i
+google.*#?#.sHEJob
+google.*#?#.eejeod
+google.*#?#[data-news-cluster-id]
+google.*#?#.related-question-pair
+search.brave.com#?#.snippet[data-type]
+search.brave.com#?#.discussions-item > .accordion-item
+search.brave.com#?#.enrichment-card-item
+search.brave.com#?#.image-result
+duckduckgo.com#?#li > article
+duckduckgo.com#?#[data-layout="images"] li
+bing.com#?#li.b_algo

@@ -139,18 +139,32 @@
     <!-- ===================================================== Other websites -->
     <section class="pane" id="sites" data-title="Other websites" data-icon="globe" data-color="blue" data-about="Applies the rules outside YouTube." data-i18n-attr="data-title data-about">
       <div class="group">
-        <div class="row"><div class="label"><span data-i18n>Check other websites</span> <span data-help="The browser asks for access to all websites. Only the rules on swearing, blasphemy, lewdness and pictures apply. Everything is checked on this computer." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="sites-enabled"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>Check other websites</span> <span data-help="The browser asks for access to all websites. The rules on swearing, blasphemy, lewdness and pictures apply to the whole page. Everything is checked on this computer." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="sites-enabled"><span class="knob"></span></label></div></div>
       </div>
       <p id="sites-note" class="muted"></p>
       <div class="group">
         <div class="row"><div class="label"><span data-i18n>Page title and address</span> <span data-help="A flagged page is covered by a warning." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="site-pages"><span class="knob"></span></label></div></div>
         <div class="row"><div class="label"><span data-i18n>Words</span> <span data-help="Flagged words are masked in the text." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="site-words"><span class="knob"></span></label></div></div>
+        <div class="row"><div class="label"><span data-i18n>Posts, comments and results</span> <span data-help="On search engines, forums and social networks, each post, comment or search result is checked by all rules, like a video or comment on YouTube." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="site-feeds"><span class="knob"></span></label></div></div>
         <div class="row"><div class="label"><span data-i18n>Links and headings</span> <span data-help="Flagged links and headings are blurred. A click shows them." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="site-links"><span class="knob"></span></label></div></div>
         <div class="row"><div class="label"><span data-i18n>Pictures</span> <span data-help="Flagged pictures are blacked out. Uses the model under Images." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="site-pictures"><span class="knob"></span></label></div></div>
         <div class="row"><div class="label"><span data-i18n>Videos</span> <span data-help="Flagged scenes are covered. Uses the model under Images." data-i18n-attr="data-help"></span></div><div class="control"><label class="switch"><input type="checkbox" id="site-videos"><span class="knob"></span></label></div></div>
       </div>
-      <div class="group-title"><span data-i18n>Websites that are not checked</span> <span data-help="One website per line, for example example.com. Its subdomains are left alone as well." data-i18n-attr="data-help"></span></div>
-      <textarea id="sites-off" rows="4" spellcheck="false" placeholder="example.com"></textarea>
+      <div class="group-title"><span data-i18n>Websites that are not checked</span> <span data-help="Its subdomains are left alone as well." data-i18n-attr="data-help"></span></div>
+      <div class="group" id="sites-off"></div>
+      <details class="advanced" id="sites-advanced">
+        <summary data-i18n>Advanced</summary>
+        <div class="group-title"><span data-i18n>My filters</span> <span data-help="One filter per line, in the syntax of uBlock Origin. To choose a part with the mouse instead, open the website and use the button in the pop-up." data-i18n-attr="data-help"></span></div>
+        <textarea id="sites-filters" rows="6" spellcheck="false" placeholder="example.com#?#.post"></textarea>
+        <p id="sites-errors" class="muted"></p>
+        <div class="group syntax">
+          <div class="row"><code>@@||example.com^</code><span data-i18n>The website is not checked.</span></div>
+          <div class="row"><code>example.com#?#.post</code><span data-i18n>Matching parts are checked as one piece.</span></div>
+          <div class="row"><code>example.com##.post</code><span data-i18n>Matching parts are always hidden.</span></div>
+          <div class="row"><code>example.com#@#.post</code><span data-i18n>Matching parts are left alone.</span></div>
+        </div>
+        <details><summary data-i18n>The built-in list</summary><pre id="sites-builtin"></pre></details>
+      </details>
     </section>
 
     <!-- ===================================================== Images -->

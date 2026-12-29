@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { VideoGuard } from '../extension/src/content/videoguard.js';
+import { darkTimes } from '../extension/src/content/seekpreview.js';
+import { parseStoryboard } from '../extension/src/core/storyboard.js';
 import { parseTranscript } from '../extension/src/core/captions.js';
 
 // The parts of the video guard that need no page. What a viewer sees is checked in a real browser.
@@ -43,4 +45,30 @@ test('the transcript of YouTube gives words with times, when the captions come b
   assert.ok(last.start >= 3723 && last.start < 3725, String(last.start));
   assert.ok(tokens.every((t) => t.slack >= 0.5), 'the times are full seconds, so every word gets a margin');
   assert.deepEqual(parseTranscript({ nothing: 1 }).tokens, []);
+});
+
+test('a picture over the time bar is dark while its stretch is flagged or not judged; after a failure only flagged ones are', () => {
+  const board = parseStoryboard('https://i.ytimg.com/sb/abcdefghijk/storyboard3_L$L/$N.jpg?sqp=x|320#180#104#3#3#5000#M$M#rs$C');
+  const tr = { board, spans: [{ start: 12.5, end: 27.5 }], sheets: new Map([[0, true]]), gaveUp: false };
+  assert.deepEqual(darkTimes(tr, [5, 15, 20, 30, 45]), [false, true, true, false, true], 'second 45 is on sheet 1');
+  assert.deepEqual(darkTimes({ ...tr, gaveUp: true }, [5, 15, 45]), [false, true, false]);
+});
+
+test('a source keeps the video its player named, whatever the address bar says by then', () => {
+  const g = guard();
+  g.tick = () => {};
+  const spec = (id) => `https://i.ytimg.com/sb/${id}/storyboard3_L$L/$N.jpg?sqp=x|320#180#104#3#3#5000#M$M#rs$C`;
+  global.window = global.window || { postMessage() {} };
+  global.location = global.location || { origin: 'https://www.youtube.com' };
+  const player = (id, ad = false) => ({ id, classList: { contains: (c) => ad && c === 'ad-showing' } });
+  const video = (currentSrc, p) => ({ currentSrc, closest: () => p });
+  g.onPlaying({ src: 'blob:1', video: { id: 'aaaaaaaaaaa', title: 'A', author: 'x', storyboard: spec('aaaaaaaaaaa') } });
+  g.onDetails({ id: 'bbbbbbbbbbb', title: 'B', author: 'y', storyboard: spec('bbbbbbbbbbb') });
+  const main = player('movie_player');
+  assert.equal(g.track(video('blob:1', main)).key, 'id:aaaaaaaaaaa', 'the small player still shows A');
+  assert.equal(g.track(video('blob:2', main)).key, 'id:bbbbbbbbbbb', 'not named yet: the opened video');
+  assert.equal(g.track(video('blob:3', player('inline-player'))).key, 'src:blob:3', 'a preview in a list is never taken for the opened video');
+  assert.equal(g.track(video('blob:1', player('movie_player', true))).key, 'src:blob:1', 'an ad is judged by itself');
+  g.details = null;
+  assert.equal(g.track(video('blob:1', main)).key, 'id:aaaaaaaaaaa', 'the page is being left');
 });

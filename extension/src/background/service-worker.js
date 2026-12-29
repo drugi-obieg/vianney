@@ -3,7 +3,7 @@
 // The browser may stop and restart it at any time, so all state is kept in chrome.storage.local.
 
 import { addPlayback, snooze, dismiss, freshState } from '../core/breaktimer.js';
-import { loadSettings, loadPack } from '../shared/config.js';
+import { loadSettings, saveSettings, loadPack } from '../shared/config.js';
 import { pickLanguage, DEFAULT_LANGUAGE } from '../shared/i18n.js';
 import * as kev from '../ai/kev-backend.js';
 import * as pic from '../ai/pic-backend.js';
@@ -12,7 +12,8 @@ import { TARGET } from '../shared/target.js';
 import { metered, startMissing } from '../ai/auto-setup.js';
 import { CATEGORIES, modelSetting, offers, picModel, setupModel } from '../core/picmodels.js';
 import { parseStoryboard, picturesOf } from '../core/storyboard.js';
-import { SITES_PERMISSION, scriptsFor, siteOn, siteRules } from '../core/sites.js';
+import { SITES_PERMISSION, hostOf, scriptsFor, siteOn, siteRules } from '../core/sites.js';
+import { addPart, filtersFor, partLine, removeLine } from '../core/sitefilters.js';
 import { hashText } from '../core/text.js';
 import { statsKey, record as recordStat, mark as markStat, emptyStats } from '../core/picstats.js';
 import { askLayered } from '../core/layered.js';
@@ -270,31 +271,46 @@ async function handleVideoFrame(msg) {
 const PICTURE_MAX_BYTES = 20e6;
 const PICTURE_SIDE = 384;            // a picture is made this small before it is handed to the model
 
+let syncing = Promise.resolve();      // a queue of its own: the activity log must not wait for the browser's registration
+
 /** Tells the browser on which websites to run the checks. Called after every change of the settings or permissions. */
 async function syncSites() {
   if (!chrome.scripting || !chrome.scripting.registerContentScripts) return;
-  return exclusive(async () => {
+  const run = syncing.then(async () => {
     const allowed = await chrome.permissions.contains(SITES_PERMISSION);
     const wanted = allowed ? scriptsFor(await loadSettings()) : [];
     const ids = (await chrome.scripting.getRegisteredContentScripts()).map((s) => s.id);
     if (ids.length) await chrome.scripting.unregisterContentScripts({ ids });
     if (wanted.length) await chrome.scripting.registerContentScripts(wanted);
   });
+  syncing = run.catch(() => {});
+  return run;
 }
 
-let sitePack = null;                 // {rulesText, rules, texts}: read once, while this worker lives
+let sitePacks = null;                // {rulesText, general, all}: read once, while this worker lives
+let siteList = null;                 // rules/websites.txt
 
-/** What the script for other websites needs: the rules that apply there, their word lists and the words of the language. */
+/** The extension's own list of the posts, comments and results of well-known websites. */
+const readSiteList = async () => { siteList = siteList || await (await fetch(chrome.runtime.getURL('rules/websites.txt'))).text(); return siteList; };
+
+/**
+ * What the script for other websites needs: the rules that apply there, their word lists, the filters for the host and the
+ * words of the language. All rules are sent only for a page with posts or results (`msg.all`, or the list names the website).
+ */
 async function handleSitePack(msg) {
   const settings = await loadSettings();
-  if (!sitePack || sitePack.rulesText !== settings.rulesText) {
+  if (!sitePacks || sitePacks.rulesText !== settings.rulesText) {
     const pack = await loadPack(settings);
-    const rules = siteRules(pack.parsed.rules);
-    const used = new Set(rules.flatMap((r) => [...r.lexicon, r.spareChannel, r.spareWords].filter(Boolean)));
-    sitePack = { rulesText: settings.rulesText, rules, texts: Object.fromEntries(Object.entries(pack.texts).filter(([name]) => used.has(name))) };
+    const withLists = (rules) => {
+      const used = new Set(rules.flatMap((r) => [...r.lexicon, r.spareChannel, r.spareWords].filter(Boolean)));
+      return { rules, texts: Object.fromEntries(Object.entries(pack.texts).filter(([name]) => used.has(name))) };
+    };
+    sitePacks = { rulesText: settings.rulesText, general: withLists(siteRules(pack.parsed.rules)), all: withLists(pack.parsed.rules) };
   }
+  const filters = filtersFor([await readSiteList(), settings.sites.filters], hostOf(msg.host) || String(msg.host || ''));
+  const all = !!msg.all || (settings.sites.feeds && filters.named);
   const code = pickLanguage(settings.language, Array.isArray(msg.languages) ? msg.languages : []);
-  return { rules: sitePack.rules, texts: sitePack.texts, catalog: code === DEFAULT_LANGUAGE ? {} : await readCatalog(code) };
+  return { ...(all ? sitePacks.all : sitePacks.general), all, filters, catalog: code === DEFAULT_LANGUAGE ? {} : await readCatalog(code) };
 }
 
 /** Reads a language file as data: a service worker may not import a module at run time. The file is `export default {JSON};`. */
@@ -532,6 +548,17 @@ async function handle(msg, sender) {
 
     case 'site-pack':
       return handleSitePack(msg);
+
+    // a part that was chosen in the page (content/picker.js), or the choice taken back
+    case 'site-part':
+      return exclusive(async () => {
+        const settings = await loadSettings();
+        const { host, kind, selector } = msg;
+        if (!hostOf(host) || !['check', 'hide', 'skip'].includes(kind) || typeof selector !== 'string' || !selector || selector.length > 400 || /[\r\n]/.test(selector)) return { error: 'bad request' };
+        settings.sites.filters = msg.undo ? removeLine(settings.sites.filters, partLine(host, kind, selector)) : addPart(settings.sites.filters, host, kind, selector);
+        await saveSettings(settings);
+        return { ok: true };
+      });
 
     case 'site-picture':
       return handleSitePicture(msg, sender);

@@ -2,3 +2,12 @@
    as soon as it covers flagged scenes by itself. The animation ends the hold if the script never starts. */
 @keyframes vianney-video-reveal { to { visibility: visible; } }
 html[data-vianney-video-hold] #movie_player video { visibility: hidden; animation: vianney-video-reveal 0s linear 4s forwards; }
+
+/* A covered video is black itself too, so nothing shows when the page moves it and the cover follows a moment later. */
+video[data-vianney-dark] { filter: brightness(0) !important; }
+
+/* The preview pictures over the time bar (content/seekpreview.js): black until judged. */
+html[data-vianney-previews] :is(.ytp-tooltip-bg, .ytp-storyboard-framepreview-img, .ytp-fine-scrubbing-thumbnail):not([data-vianney-seek]),
+html[data-vianney-previews] [data-vianney-seek="black"] { filter: brightness(0) !important; }
+html[data-vianney-previews] .ytp-fine-scrubbing-thumbnail[data-vianney-seek="part"] { position: relative; }
+html[data-vianney-previews] [data-vianney-seek="part"]::after { content: ""; position: absolute; inset: 0; background: var(--vianney-seek); pointer-events: none; }

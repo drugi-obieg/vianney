@@ -6,6 +6,7 @@ import { parseLexicon } from '../core/lexicon.js';
 import { DEFAULTS as BREAK_DEFAULTS } from '../core/breaktimer.js';
 import { CLEANUP_DEFAULTS } from '../core/cleanup.js';
 import { DEFAULT_MODEL, modelSetting } from '../core/picmodels.js';
+import { setHost } from '../core/sitefilters.js';
 
 // The shipped rules: the text rules and the experimental picture rules.
 // The second file has no header, so the two files can be joined into one text.
@@ -39,8 +40,9 @@ export const DEFAULT_SETTINGS = {
     video: { enabled: true, hold: true, holdSeconds: 4 },
   },
   // Other websites (core/sites.js). Off until the user switches it on, because the browser must ask for access to them.
-  // off: hosts that are not checked.
-  sites: { enabled: false, pages: true, words: true, links: true, pictures: true, videos: true, off: [] },
+  // feeds: posts, comments and results are judged as one piece, like videos and comments on YouTube.
+  // filters: the user's list, in the syntax of core/sitefilters.js; it also names the websites that are not checked.
+  sites: { enabled: false, pages: true, feeds: true, words: true, links: true, pictures: true, videos: true, filters: '' },
   // Allow and block lists. They always win over a classifier; allow wins over block.
   lists: { allowVideos: [], allowChannels: [], denyVideos: [], denyChannels: [] },
   log: { enabled: true, max: 500 },
@@ -64,6 +66,9 @@ export function mergeSettings(stored) {
   delete merged.ai.backend;
   for (const k of ['votes', 'refusalIsFlag', 'rememberFlagged', 'rememberedAction', 'audio']) delete merged.media[k];
   merged.media.thumbnails.model = modelSetting(merged);
+  // Version 0.8.0 kept the websites that are not checked in a list of their own.
+  if (Array.isArray(merged.sites.off)) for (const host of merged.sites.off) merged.sites.filters = setHost(merged.sites.filters, host, false);
+  delete merged.sites.off;
   return merged;
 }
 

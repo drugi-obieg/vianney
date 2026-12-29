@@ -3,10 +3,11 @@
 //  - Page     The title and the address are judged like a video title. A page whose rule asks for a warning on YouTube is
 //             covered by the same warning here.
 //  - Words    A listed word is masked in the text (▮▮▮), as in the captions of a video.
+//  - Pieces   Posts, comments, messages and search results are judged as a whole (content/pieces.js).
 //  - Links    A link or heading about an impure subject is blurred. The first click shows it, the next one follows it.
 //  - Pictures Judged by the picture model before they are shown; an indecent one turns black, with a "Show" button.
 //  - Videos   content/videoguard.js.
-// Only rules that hold everywhere apply (siteRules in core/sites.js). The word lists decide at once; the text model, if there
+// To pieces, all rules apply; to the rest, only those that hold everywhere (siteRules in core/sites.js). The word lists decide at once; the text model, if there
 // is one, is asked about a limited number of links and headings with a weak cue. Text the user types is never touched, nor is code.
 // The browser runs this file joined with its modules (site.bundle.js, tools/make-site-bundle.mjs). Rules, word lists and
 // the language come from the service worker, so that no file of the extension has to be open to websites.
@@ -16,11 +17,13 @@ import { Engine } from '../core/engine.js';
 import { pageFrom, judgePage } from '../core/history.js';
 import { parseLexicon } from '../core/lexicon.js';
 import { hashText } from '../core/text.js';
-import { hostOf, siteOn } from '../core/sites.js';
+import { hostOf, siteOn, siteRules } from '../core/sites.js';
 import { loadSettings, mergeSettings } from '../shared/config.js';
 import { initLanguage, t } from '../shared/i18n.js';
 import { createOverlay } from './warning.js';
 import { VideoGuard } from './videoguard.js';
+import { PieceGuard } from './pieces.js';
+import { startPicker } from './picker.js';
 
 const SKIP = 'script, style, noscript, textarea, input, select, code, pre, kbd, samp, svg, [contenteditable=""], [contenteditable="true"], [data-vianney-ui]';
 const TOPICS = 'a[href], h1, h2, h3, h4, [role="heading"]';
@@ -39,23 +42,27 @@ function send(msg) {
 
 /** Text: masks words and blurs links and headings. */
 class TextGuard {
-  constructor({ engine, getSettings, found }) {
+  constructor({ engine, getSettings, found, apart }) {
     this.engine = engine;
     this.getSettings = getSettings;
     this.found = found;
+    this.apart = apart;              // whether a link is judged with the piece around it
+    this.skip = SKIP;
     this.nodes = new WeakMap();      // text node -> its text after the check
+    this.before = new WeakMap();     // text node -> its text before words were masked
     this.topics = new WeakMap();     // link or heading -> text that was judged
     this.queue = [];
     this.timer = 0;
     this.asks = ASKS_PER_PAGE;
   }
 
+  original(node) { return this.nodes.get(node) === node.nodeValue && this.before.has(node) ? this.before.get(node) : node.nodeValue; }
+
   add(root) {
-    if (root.nodeType !== 1 && root.nodeType !== 3) return;
-    this.queue.push(root);
-    this.run();                      // the first slice runs now, before the browser draws what was added
+    if (root.nodeType === 1 || root.nodeType === 3) this.queue.push(root);
   }
 
+  /** Works off what was added, one slice now (before the browser draws it), the rest in later turns. */
   run() {
     if (this.running) return;
     this.running = true;
@@ -65,12 +72,12 @@ class TextGuard {
       if (item.walker) {
         const node = item.walker.nextNode();
         if (node) this.check(node); else this.queue.shift();
-      } else if (!item.isConnected || (item.parentElement && item.parentElement.closest(SKIP))) this.queue.shift();
+      } else if (!item.isConnected || (item.parentElement && item.parentElement.closest(this.skip))) this.queue.shift();
       else if (item.nodeType === 3) { this.queue.shift(); if (this.nodes.get(item) === item.nodeValue) continue; this.words(item); const topic = item.parentElement && item.parentElement.closest(TOPICS); if (topic) this.topic(topic); }
       else {
-        const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, (n) => (n.nodeType === 1 && n.matches(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
+        const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, (n) => (n.nodeType === 1 && n.matches(this.skip) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
         this.queue[0] = { walker };
-        if (!item.matches(SKIP)) this.check(item); else this.queue.shift();
+        if (!item.matches(this.skip)) this.check(item); else this.queue.shift();
       }
     }
     this.running = false;
@@ -88,11 +95,11 @@ class TextGuard {
     let out = text;
     if (this.getSettings().sites.words) out = this.engine.maskText(text);
     this.nodes.set(node, out);
-    if (out !== text) { node.nodeValue = out; this.found({}); }
+    if (out !== text) { this.before.set(node, text); node.nodeValue = out; this.found({}); }
   }
 
   topic(el) {
-    if (!this.getSettings().sites.links) return;
+    if (!this.getSettings().sites.links || this.apart(el)) return;
     const text = el.textContent.replace(/\s+/g, ' ').trim();
     if (text.length < 8 || text.length > 300 || this.topics.get(el) === text) return;
     this.topics.set(el, text);
@@ -132,6 +139,7 @@ class PictureGuard {
 
   add(img) {
     if (!this.active()) { this.mark(img, 'ok'); return; }
+    if (this.skip && img.closest(this.skip)) { this.mark(img, 'ok'); return; }
     if (!img.complete || !img.currentSrc) return;                     // its load event brings it back
     if (img.dataset.vianneyPic && img.dataset.vianneyPicSrc === hashText(img.currentSrc)) return;
     delete img.dataset.vianneyPic;                                     // another picture in the same element
@@ -212,10 +220,11 @@ export async function start() {
   const host = location.hostname || (() => { try { return new URL(document.referrer).hostname; } catch (e) { return ''; } })();
   // a frame counts as part of the website it is shown on (Firefox does not name the pages above a frame)
   const above = [...(location.ancestorOrigins || [])];
-  if (![host, ...above].every((h) => siteOn(settings, h))) { showAll(); return; }
+  const checked = () => [host, ...above].every((h) => siteOn(settings, h));
+  if (!checked()) { showAll(); return; }
   const site = hostOf(above[above.length - 1] || host);      // the website in the address bar
   const languages = typeof navigator.languages === 'object' ? [...navigator.languages] : [navigator.language];
-  let pack = await send({ type: 'site-pack', languages });
+  let pack = await send({ type: 'site-pack', languages, host });
   if (!pack || !pack.rules) { showAll(); return; }
   await initLanguage(settings.language, languages, async () => pack.catalog);
   const backend = {
@@ -224,8 +233,8 @@ export async function start() {
     askNoul: (question, body) => send({ type: 'ai-ask', kind: 'noul', question, text: body }),
     askScore: (question, levels, body) => send({ type: 'ai-ask', kind: 'score', question, levels, text: body }),
   };
-  const makeEngine = () => new Engine({ rules: pack.rules, lexicons: Object.fromEntries(Object.entries(pack.texts).map(([name, text]) => [name, parseLexicon(text, name)])), settings, backend });
-  let engine = makeEngine();
+  const makeEngine = (rules) => new Engine({ rules, lexicons: Object.fromEntries(Object.entries(pack.texts).map(([name, text]) => [name, parseLexicon(text, name)])), settings, backend });
+  let engine = makeEngine(siteRules(pack.rules));
 
   // One row in the activity log for each page.
   let seen = { id: '', ps: {}, texts: new Map() };
@@ -249,15 +258,28 @@ export async function start() {
     }, LOG_AFTER_MS);
   };
 
-  const text = new TextGuard({ engine, getSettings: () => settings, found });
+  const pieces = new PieceGuard({
+    getSettings: () => settings, found, original: (node) => text.original(node),
+    // the rules about subjects are only needed, and only sent, when the page has such pieces
+    getEngine: async () => { if (!pack.all) { const more = await send({ type: 'site-pack', languages, host, all: true }); if (more && more.rules) pack = more; } return pack.all ? makeEngine(pack.rules) : null; },
+  });
+  const text = new TextGuard({ engine, getSettings: () => settings, found, apart: (el) => pieces.covers(el) });
   const pictures = new PictureGuard({ engine, getSettings: () => settings, found });
   const videos = new VideoGuard({ engine, send, log: (entry) => send({ type: 'log', entry: { ...entry, channel: site, page: location.pathname } }), getSettings: () => ({ ...settings, media: { ...settings.media, video: { ...settings.media.video, enabled: settings.media.video.enabled && settings.sites.videos } } }) });
   const guards = [text, pictures, videos];
+  const useFilters = () => {
+    pieces.setFilters(checked() ? pack.filters : { check: [], hide: [], skip: [] });           // switched off meanwhile: the posts come back at once
+    text.skip = pieces.skip ? `${SKIP}, ${pieces.skip}` : SKIP;
+    pictures.skip = pieces.skip;
+  };
+  useFilters();
 
   // ---- the page as a whole
   let warned = '';
+  let judged = '';
   const checkPage = () => {
-    if (window.top !== window || !settings.sites.pages) return;
+    if (window.top !== window || !settings.sites.pages || judged === `${location.href} ${document.title}`) return;
+    judged = `${location.href} ${document.title}`;
     const page = pageFrom({ url: location.href, title: document.title });
     if (!page || warned === page.key) return;
     const verdict = judgePage(engine, page, settings.lists);
@@ -286,17 +308,23 @@ export async function start() {
     if (was !== backend.mediaEnabled.image) { document.querySelectorAll('img').forEach((img) => { delete img.dataset.vianneyPicSrc; pictures.add(img); }); videos.settingsChanged(); }
   }
 
-  const scan = (node) => {
+  const collect = (node) => {
     text.add(node);
+    pieces.add(node);
     if (node.nodeType !== 1) return;
     if (node.localName === 'img') pictures.add(node);
     else if (node.getElementsByTagName) for (const img of node.getElementsByTagName('img')) pictures.add(img);
   };
+  const scan = (nodes) => { nodes.forEach(collect); text.run(); pieces.run(); };
   new MutationObserver((records) => {
+    const added = new Set();
+    const nodes = [];
     for (const r of records) {
-      if (r.type === 'characterData') text.add(r.target);
-      else for (const n of r.addedNodes) scan(n);
+      if (r.type === 'characterData') { text.add(r.target); pieces.add(r.target); }
+      // while a page loads, every element is reported by itself; what lies in one that was just added is read with it
+      else for (const n of r.addedNodes) { if (!added.has(n.parentNode)) nodes.push(n); added.add(n); }
     }
+    scan(nodes);
     checkPage();
   }).observe(root, { childList: true, subtree: true, characterData: true });
   document.addEventListener('load', (e) => { if (e.target instanceof HTMLImageElement) pictures.add(e.target); }, true);
@@ -306,18 +334,18 @@ export async function start() {
     if (img) pictures.offer(img);
   }, true);
   document.addEventListener('click', (e) => {
-    const el = e.target.closest && e.target.closest('[data-vianney-site="blur"]');
-    if (!el) return;
+    if (!e.target.closest) return;
+    const el = e.target.closest('[data-vianney-site="blur"]');
+    if (el) el.dataset.vianneySite = 'shown'; else if (!pieces.reveal(e.target)) return;
     e.preventDefault();
     e.stopPropagation();
-    el.dataset.vianneySite = 'shown';
   }, true);
 
   const ai = settings.ai.enabled ? await send({ type: 'ai-status' }) : null;
   backend.enabled = !!ai && ai.availability === 'available';
   await refreshMedia();
   videos.start();
-  scan(root);
+  scan([root]);
   checkPage();
   document.addEventListener('DOMContentLoaded', checkPage);
   setInterval(refreshMedia, 60000);
@@ -327,12 +355,24 @@ export async function start() {
     if (changes.settings) {
       const before = settings;
       settings = mergeSettings(changes.settings.newValue);
-      const next = before.rulesText !== settings.rulesText ? await send({ type: 'site-pack', languages }) : null;
-      if (next && next.rules) { pack = next; engine = makeEngine(); for (const g of guards) g.engine = engine; }
+      const changed = (...keys) => keys.some((k) => JSON.stringify(before[k]) !== JSON.stringify(settings[k]));
+      if (changed('rulesText', 'sites')) {
+        const next = await send({ type: 'site-pack', languages, host, all: !!pack.all });
+        if (next && next.rules) { pack = next; engine = makeEngine(siteRules(pack.rules)); for (const g of guards) g.engine = engine; pieces.engine = null; }
+      }
       engine.setSettings(settings);
+      if (pieces.engine) pieces.engine.setSettings(settings);
+      if (changed('rulesText', 'sites', 'sensitivity', 'actions', 'ruleEnabled')) { judged = ''; useFilters(); pieces.add(document.body); pieces.run(); }
       await refreshMedia();
       videos.settingsChanged();
     }
     if (changes.picEpoch) refreshMedia();
+  });
+
+  // the pop-up asks for the choice of parts ("Choose parts of this page")
+  chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+    if (!msg || msg.type !== 'pick' || window.top !== window) return;
+    startPicker({ save: (part) => send({ type: 'site-part', host, ...part }), take: (part) => send({ type: 'site-part', host, ...part, undo: true }) });
+    reply({ ok: true });
   });
 }

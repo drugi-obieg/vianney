@@ -1,16 +1,14 @@
 // The "Time online" part of the history report: a calendar of the last weeks, the hours of the day by kind of site, the
-// habits that are over a limit, and the YouTube videos watched. The arithmetic is in core/habits.js.
+// habits that are over a limit, and social media and videos day by day. The arithmetic is in core/habits.js.
 
 import { CATEGORIES, categoryOf } from '../core/sitecategory.js';
-import { WEEKS, NIGHT, DAY_LIMIT, buildTimeline, dayStart, dayTotals, habitsOf, sitesOf, videosOf } from '../core/habits.js';
+import { WEEKS, NIGHT, DAY_LIMIT, LEISURE_LIMIT, buildTimeline, dayStart, dayTotals, habitsOf, leisureOf, sitesOf } from '../core/habits.js';
 import { siteOf } from '../core/sites.js';
 import { cleanTitle, youtubeId } from '../core/history.js';
-import { readHistoryFile } from '../core/historyfile.js';
 import { watchKeys } from '../core/watchlog.js';
 import { dayKey, formatDuration } from '../core/breaktimer.js';
 import { tokenize } from '../core/text.js';
 import { censor } from '../core/censor.js';
-import { TARGET } from '../shared/target.js';
 import { t, tn, N_, languageTag } from '../shared/i18n.js';
 
 const CATEGORY_NAME = {
@@ -21,7 +19,9 @@ const categoryName = (c) => t(CATEGORY_NAME[c]); // i18n-dynamic: CATEGORY_NAME 
 const SKIPPED = ['auto_subframe', 'reload'];     // visits that nobody chose: frames, and tabs that reload by themselves
 const BATCH = 200;                               // history.getVisits calls at a time
 const LEVELS = [0, 60, 120, 240, 360];           // minutes above which a day of the calendar gets the next darker red
-const VIDEO_ROWS = 15;
+const SITE_ROWS = 8;
+const DAY_ROWS = 7;
+const VIDEO_ROWS = 10;
 
 const duration = (minutes) => formatDuration(minutes * 60);
 const hourName = (hour) => new Intl.DateTimeFormat(languageTag(), { hour: 'numeric', minute: '2-digit' }).format(new Date(2000, 0, 1, hour));
@@ -31,11 +31,10 @@ const hourName = (hour) => new Intl.DateTimeFormat(languageTag(), { hour: 'numer
  *   engine: supplies the word list of Catholic names, which marks a site as "Faith"
  */
 export function createHabits({ h, box, engine, breakMinutes }) {
-  let data = null;       // {timeline, totals, visits, watched, now, exact}
+  let data = null;       // {timeline, totals, visits, watched, now}
   let range = null;      // {from, days, label}
   let picked = null;     // start of the day chosen in the calendar, or null
-  let videoRows = VIDEO_ROWS;
-  let note = '';
+  let dayRows = DAY_ROWS;
 
   // ---------------------------------------------------------------- data
   const categories = new Map();
@@ -44,7 +43,7 @@ export function createHabits({ h, box, engine, breakMinutes }) {
     return categories.get(host);
   }
 
-  /** Turns {url, title, t, length?} into visits for core/habits.js, sorted by time. */
+  /** Turns {url, title, t} into visits for core/habits.js, sorted by time. */
   function toVisits(raw) {
     const out = [];
     for (const r of raw) {
@@ -52,7 +51,7 @@ export function createHabits({ h, box, engine, breakMinutes }) {
       try { url = new URL(r.url); } catch (e) { continue; }
       if (url.protocol !== 'https:' && url.protocol !== 'http:') continue;
       const id = youtubeId(url);
-      out.push({ t: r.t, length: r.length, category: siteCategory(url.hostname), site: siteOf(url.hostname), id, title: id ? cleanTitle(r.title, true) : '' });
+      out.push({ t: r.t, category: siteCategory(url.hostname), site: siteOf(url.hostname), id, title: id ? cleanTitle(r.title, true) : '' });
     }
     return out.sort((a, b) => a.t - b.t);
   }
@@ -74,16 +73,16 @@ export function createHabits({ h, box, engine, breakMinutes }) {
     return watchKeys(Object.keys(all)).flatMap((k) => all[k]).filter((w) => w.t0 >= start);
   }
 
-  /** Reads everything once; showing another period needs no new reading. `file`: bytes of a History file, or null. */
-  async function load({ file = null, stopped = () => false, progress = () => {} } = {}) {
+  /** Reads everything once; showing another period needs no new reading. */
+  async function load({ stopped = () => false, progress = () => {} } = {}) {
     const now = Date.now();
     const start = dayStart(now, WEEKS * 7);
-    const raw = file ? readHistoryFile(file, start) : await visitsFromBrowser(start, stopped, progress);
+    const raw = await visitsFromBrowser(start, stopped, progress);
     if (!raw || stopped()) return false;
     const visits = toVisits(raw);
     const watched = await readWatched(start);
     const timeline = buildTimeline(visits, watched, start, now);
-    data = { visits, watched, now, timeline, totals: dayTotals(timeline), exact: !!file };
+    data = { visits, watched, now, timeline, totals: dayTotals(timeline) };
     return true;
   }
 
@@ -131,7 +130,7 @@ export function createHabits({ h, box, engine, breakMinutes }) {
       const cell = h('button', {
         type: 'button', class: `day red-${level}`, style: `grid-column: ${col}; grid-row: ${row}`, tabindex: current ? '0' : '-1',
         'aria-pressed': String(start === picked), 'aria-label': `${date.format(start)}: ${duration(minutes)}`, 'data-day': dayKey(start),
-        onclick: () => { picked = picked === start ? null : start; videoRows = VIDEO_ROWS; draw(); const again = box.querySelector(`[data-day="${dayKey(start)}"]`); if (again) again.focus(); },
+        onclick: () => { picked = picked === start ? null : start; dayRows = DAY_ROWS; draw(); const again = box.querySelector(`[data-day="${dayKey(start)}"]`); if (again) again.focus(); },
         onkeydown: (e) => {
           const side = getComputedStyle(grid).direction === 'rtl' ? -7 : 7;
           const step = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -side, ArrowRight: side }[e.key];
@@ -170,7 +169,7 @@ export function createHabits({ h, box, engine, breakMinutes }) {
   }
 
   // ---------------------------------------------------------------- habits over a limit
-  function limits(habits, days) {
+  function limits(habits, days, leisure) {
     const row = (label, value, flagged) => h('div', { class: 'row' + (flagged ? ' over' : '') }, h('div', { class: 'label' }, label),
       h('div', { class: 'control' }, h('span', {}, value), flagged ? h('span', { class: 'pill no' }, t('Flagged')) : null));
     const ofDays = (n) => tn('{count} of {n} day', '{count} of {n} days', days, { count: n });
@@ -178,35 +177,52 @@ export function createHabits({ h, box, engine, breakMinutes }) {
     return h('div', { class: 'group', id: 'limits' },
       row(days > 1 ? t('Time online per day') : t('Time online'), duration(habits.total / days), days === 1 && habits.overDays > 0),
       days > 1 ? row(t('Days with {time} or more', { time: duration(DAY_LIMIT) }), ofDays(habits.overDays), habits.overDays > 0) : null,
+      row(t('Days with {time} or more of social media and videos', { time: duration(LEISURE_LIMIT) }), ofDays(leisure.days.filter((d) => d.seconds >= LEISURE_LIMIT * 60).length), leisure.days.some((d) => d.seconds >= LEISURE_LIMIT * 60)),
       row(t('Late at night ({from} to {to})', night), ofDays(habits.lateNights), habits.lateNights > 0),
       row(t('Longest time without a break'), duration(habits.longest), habits.longest >= breakMinutes()));
   }
 
-  // ---------------------------------------------------------------- videos
-  function videos(from, to) {
-    const list = videosOf(data.visits, data.watched, from, to, data.now).filter((v) => v.seconds >= 30);
-    if (!list.length) return [];
-    return [h('div', { class: 'group-title' }, t('YouTube videos watched')),
-      h('div', { class: 'group', id: 'videos' }, list.slice(0, videoRows).map((v) => h('div', { class: 'row' },
-        h('div', { class: 'label' }, censor(v.title || t('(no title)'))), h('div', { class: 'control' }, `${v.exact ? '' : '≈ '}${duration(Math.max(1, v.seconds / 60))}`)))),
-      list.length > videoRows ? h('div', { class: 'btn-row' }, h('button', { type: 'button', onclick: () => { videoRows += VIDEO_ROWS * 2; draw(); } }, t('Show more'))) : null];
+  // ---------------------------------------------------------------- social media and videos
+  const unit = (n, name) => new Intl.NumberFormat(languageTag(), { style: 'unit', unit: name, unitDisplay: 'short' }).format(n);
+  /** "2 hr 5 min": short, because it stands in a column. */
+  const brief = (seconds) => { const m = Math.max(1, Math.round(seconds / 60)); return [m >= 60 ? unit(Math.floor(m / 60), 'hour') : '', m % 60 || m < 60 ? unit(m % 60, 'minute') : ''].filter(Boolean).join(' '); };
+  const about = (seconds, exact) => `${exact ? '' : '≈ '}${brief(seconds)}`;
+  const usage = (s, most) => h('div', { class: 'usage' }, h('span', { class: 'name' }, s.site), h('i', { class: `bar cat-${s.category}`, style: `width: ${(100 * s.seconds) / most}%` }), h('span', { class: 'n' }, about(s.seconds, s.exact)));
+
+  /** One day, to open: its websites in order of time, then its YouTube videos in order of time. */
+  function dayRow(d, most, open) {
+    const date = new Intl.DateTimeFormat(languageTag(), { weekday: 'short', day: 'numeric', month: 'long' }).format(d.start);
+    const over = d.seconds >= LEISURE_LIMIT * 60;
+    const body = h('div', { class: 'day-body' });
+    const fill = () => {
+      if (body.children.length) return;
+      const videos = d.videos().filter((v) => v.seconds >= 30);
+      const list = h('ol', {});
+      const show = (from) => {
+        for (const v of videos.slice(from, from + VIDEO_ROWS)) list.append(h('li', {}, h('span', {}, censor(v.title || t('(no title)'))), h('span', { class: 'n' }, about(v.seconds, v.exact))));
+        if (videos.length > from + VIDEO_ROWS) { const more = h('button', { type: 'button', class: 'small', onclick: () => { more.remove(); show(from + VIDEO_ROWS); } }, t('Show more')); body.append(more); }
+      };
+      body.append(...d.sites.filter((s) => s.seconds >= 30).map((s) => usage(s, d.sites[0].seconds)), ...(videos.length ? [h('div', { class: 'day-title' }, t('YouTube videos')), list] : []));
+      show(0);
+    };
+    const el = h('details', { class: 'day-row' + (over ? ' over' : '') },
+      h('summary', {}, h('span', { class: 'name' }, date),
+        h('span', { class: 'split', style: `width: ${(100 * d.seconds) / most}%` }, ['social', 'video'].map((c) => [c, d.sites.reduce((sum, s) => sum + (s.category === c ? s.seconds : 0), 0)]).filter(([, n]) => n > 0).map(([c, n]) => h('i', { class: `cat-${c}`, style: `flex: ${n}` }))),
+        h('span', { class: 'n' }, brief(d.seconds))),
+      body);
+    el.addEventListener('toggle', () => { if (el.open) fill(); });
+    if (open) { fill(); el.open = true; }
+    return el;
   }
 
-  // ---------------------------------------------------------------- the user's History file
-  function fileRow() {
-    if (TARGET.name !== 'chrome') return null;      // only Chromium browsers record how long a visit lasted
-    const input = h('input', { type: 'file', id: 'history-file', 'aria-label': t('History file') });
-    input.addEventListener('change', async () => {
-      const file = input.files[0];
-      if (!file) return;
-      try { await load({ file: await file.arrayBuffer() }); note = ''; } catch (e) { note = t('This is not the history file of Chrome, Edge or Brave.'); }
-      draw();
-    });
-    return h('div', { class: 'group' }, h('div', { class: 'row stack' },
-      h('div', { class: 'label' }, t('Better estimates for the past'), h('div', { class: 'sub' }, data.exact
-        ? t('The visit lengths of the chosen file are used until this page is closed.')
-        : t('The browser stores how long each page was open, but not for extensions. Choose the file “History” in the profile folder (chrome://version shows the folder). It is only read, not stored.'))),
-      input, note ? h('div', { class: 'messages' }, h('div', { class: 'err' }, note)) : null));
+  function leisureRows({ sites, days: list }, days) {
+    if (!sites.length) return [];
+    const most = Math.max(...list.map((d) => d.seconds));
+    return [h('div', { class: 'group-title' }, t('Social media and videos')),
+      days > 1 ? h('div', { class: 'group', id: 'leisure-sites' }, sites.slice(0, SITE_ROWS).filter((s) => s.seconds >= 60).map((s) => usage(s, sites[0].seconds))) : null,
+      days > 1 ? h('div', { class: 'group-title' }, t('Day by day')) : null,
+      h('div', { class: 'group', id: 'leisure-days' }, list.slice(0, dayRows).map((d, i) => dayRow(d, most, i === 0))),
+      list.length > dayRows ? h('div', { class: 'btn-row' }, h('button', { type: 'button', onclick: () => { dayRows += 2 * DAY_ROWS; draw(); } }, t('Show more'))) : null];
   }
 
   // ---------------------------------------------------------------- the section
@@ -220,15 +236,15 @@ export function createHabits({ h, box, engine, breakMinutes }) {
     const start = Math.max(from, picked === null && !range.days ? first : 0);
     const days = picked !== null ? 1 : range.days || Math.round((dayStart(data.now) - first) / 86400000) + 1;
     const habits = habitsOf(data.timeline, start, to);
+    const leisure = leisureOf(data.visits, data.watched, start, to, data.now);
     const label = picked === null ? range.label : new Intl.DateTimeFormat(languageTag(), { dateStyle: 'full' }).format(picked);
     box.replaceChildren(...[
       h('h2', {}, t('Time online')),
       h('p', { class: 'muted' }, t('Estimated from the times of your visits. The extension also records on this computer how long YouTube videos play, and keeps that for {n} days. Times marked ≈ are estimates.', { n: WEEKS * 7 })),
       h('div', { class: 'group-title' }, t('Last {n} weeks: choose a day to see it', { n: WEEKS })), calendar(),
       h('div', { class: 'group-title', id: 'range-label' }, label, picked === null ? null : h('button', { type: 'button', class: 'small', onclick: () => { picked = null; draw(); } }, t('Show the whole period'))),
-      ...(habits.total ? [limits(habits, days), h('div', { class: 'group-title' }, days > 1 ? t('Average minutes in each hour of the day') : t('Minutes in each hour of the day')), hoursChart(habits, days), ...videos(start, to)]
+      ...(habits.total ? [limits(habits, days, leisure), h('div', { class: 'group-title' }, days > 1 ? t('Average minutes in each hour of the day') : t('Minutes in each hour of the day')), hoursChart(habits, days), ...leisureRows(leisure, days)]
         : [h('p', { class: 'muted' }, t('No time online in this period.'))]),
-      fileRow(),
       data.watched.length ? h('div', { class: 'btn-row' }, h('button', {
         type: 'button', id: 'forget',
         onclick: async () => { await chrome.storage.local.remove(watchKeys(Object.keys(await chrome.storage.local.get(null)))); data.watched = []; data.timeline = buildTimeline(data.visits, [], data.timeline.start, data.now); data.totals = dayTotals(data.timeline); draw(); },
@@ -241,7 +257,7 @@ export function createHabits({ h, box, engine, breakMinutes }) {
     loaded: () => !!data,
     /** The websites used most in the whole time that was read (core/habits.js). */
     sites: () => sitesOf(data.visits, data.watched, data.timeline.start, data.now),
-    show(next) { range = next; picked = null; videoRows = VIDEO_ROWS; draw(); },
+    show(next) { range = next; picked = null; dayRows = DAY_ROWS; draw(); },
     clear() { data = null; box.replaceChildren(); },
   };
 }

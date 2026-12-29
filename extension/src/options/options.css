@@ -287,3 +287,6 @@ details.advanced > summary { color: var(--muted); }
 
 /* Right-to-left pages (Arabic): the forward and back arrows are mirrored */
 .nav-btn:dir(rtl) [data-icon], .rule-row .chev:dir(rtl), .back-link:dir(rtl) [data-icon] { transform: scaleX(-1); }
+.syntax .row { gap: 14px; } .syntax code { flex: 0 0 190px; font-family: var(--mono); font-size: 12px; } .syntax span { flex: 1; color: var(--muted); }
+#sites-builtin { margin: 8px 0; max-height: 320px; overflow: auto; font: 11px/1.45 var(--mono); white-space: pre-wrap; }
+#sites-errors:not(:empty) { margin: 6px 4px; color: var(--accent); }

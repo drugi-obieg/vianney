@@ -19,7 +19,8 @@ import { icon } from './icons.js';
 import { createPictures } from './pictures.js';
 import { createSetup } from './setup.js';
 import { TARGET } from '../shared/target.js';
-import { setSite, siteOn, SITES_PERMISSION, websiteOf } from '../core/sites.js';
+import { hostOf, setSite, siteOn, SITES_PERMISSION, websiteOf } from '../core/sites.js';
+import { hostsOff, parseFilters } from '../core/sitefilters.js';
 import { switchSites } from '../shared/sites-switch.js';
 import { picModel, modelSetting } from '../core/picmodels.js';
 
@@ -572,7 +573,30 @@ async function renderSites() {
   const allowed = await chrome.permissions.contains(SITES_PERMISSION).catch(() => false);
   $('sites-enabled').checked = settings.sites.enabled && allowed;
   $('sites-note').textContent = settings.sites.enabled && !allowed ? t(NO_ACCESS) : ''; // i18n-dynamic: marked with N_
-  if (document.activeElement !== $('sites-off')) $('sites-off').value = settings.sites.off.join('\n');
+  if (document.activeElement !== $('sites-filters')) $('sites-filters').value = settings.sites.filters;
+  renderFilterErrors();
+  const off = hostsOff(settings.sites.filters);
+  const field = h('input', { type: 'text', placeholder: 'example.com', spellcheck: false, 'aria-label': t('Website') });
+  const add = async () => {
+    const host = hostOf(field.value);
+    if (!host || !(host.includes('.') || host === 'localhost')) return;
+    await update((s) => { s.sites = setSite(s.sites, host, false); });
+    renderSites();
+  };
+  field.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
+  $('sites-off').replaceChildren(
+    ...off.map((host) => h('div', { class: 'row' }, h('div', { class: 'label' }, host), h('div', { class: 'control' }, h('button', { type: 'button', onclick: async () => { await update((s) => { s.sites = setSite(s.sites, host, true); }); renderSites(); } }, t('Remove'))))),
+    h('div', { class: 'row' }, h('div', { class: 'label' }, field), h('div', { class: 'control' }, h('button', { type: 'button', onclick: add }, t('Add')))),
+  );
+}
+
+/** Names the lines of the user's list that cannot be read, and the selectors this browser does not know. */
+function renderFilterErrors() {
+  const { entries, errors } = parseFilters(settings.sites.filters);
+  const probe = document.createDocumentFragment();
+  const wrong = entries.filter((e) => { try { if (e.selector) probe.querySelector(e.selector); return false; } catch (x) { return true; } }).map((e) => e.selector);
+  const all = [...errors.map((e) => e.text), ...wrong];
+  $('sites-errors').textContent = all.length ? t('These lines cannot be read: {lines}', { lines: all.slice(0, 5).join('  ') }) : '';
 }
 
 function bindSites() {
@@ -583,16 +607,17 @@ function bindSites() {
     await renderSites();
     if (on && !allowed) $('sites-note').textContent = t(NO_ACCESS); // i18n-dynamic: marked with N_
   });
-  for (const key of ['pages', 'words', 'links', 'pictures', 'videos']) {
+  for (const key of ['pages', 'feeds', 'words', 'links', 'pictures', 'videos']) {
     const el = $('site-' + key);
     el.checked = settings.sites[key] !== false;
     el.addEventListener('change', () => update((s) => { s.sites[key] = el.checked; }));
   }
-  $('sites-off').addEventListener('change', async () => {
-    const hosts = $('sites-off').value.split(/[\s,]+/).map(hostOf).filter((x) => x.includes('.') || x === 'localhost');
-    await update((s) => { s.sites.off = [...new Set(hosts)].sort(); });
-    $('sites-off').value = settings.sites.off.join('\n');
+  $('sites-filters').addEventListener('change', async () => {
+    await update((s) => { s.sites.filters = $('sites-filters').value.trim(); });
+    $('sites-filters').blur();
+    renderSites();
   });
+  $('sites-advanced').addEventListener('toggle', async () => { if (!$('sites-builtin').textContent) $('sites-builtin').textContent = await (await fetch(chrome.runtime.getURL('rules/websites.txt'))).text(); });
   chrome.permissions.onAdded.addListener(renderSites);
   chrome.permissions.onRemoved.addListener(renderSites);
   renderSites();

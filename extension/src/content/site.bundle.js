@@ -1286,7 +1286,85 @@ function summarize(flagged, total) {
 }
 return { GRADES, LOWEST, MIN_PAGES, gradeOf, youtubeId, cleanTitle, addressWords, pageFrom, pagesFrom, judgePage, summarize };
 })();
+M["core/sitefilters.js"] = (() => {
+const KIND = { '#?#': 'check', '##': 'hide', '#@#': 'skip' };
+const MARK = { check: '#?#', hide: '##', skip: '#@#' };
+const HOST = /^[a-z0-9.-]+$/;
+const cleanHost = (s) => s.trim().toLowerCase().replace(/^www\./, '');
+function readDomains(text) {
+  const domains = [];
+  for (const part of text.split(',')) {
+    const not = part.trim().startsWith('~');
+    const host = cleanHost(part.trim().replace(/^~/, ''));
+    if (!host || !HOST.test(host.replace(/\.\*$/, ''))) return null;
+    domains.push({ host, not });
+  }
+  return domains;
+}
+const parsed = new Map();             // the last lists that were read: a page asks often
+function parseFilters(text) {
+  const source = String(text || '');
+  if (parsed.has(source)) return parsed.get(source);
+  const entries = [];
+  const errors = [];
+  source.split(/\r?\n/).forEach((raw, i) => {
+    const line = raw.trim();
+    if (!line || line.startsWith('!') || /^\[.*\]$/.test(line)) return;
+    const off = /^@@\|\|([^\s^/$]+)\^?(?:\$[\w,~=-]*)?$/.exec(line);
+    const part = /^([^#\s]*)(#@#|#\?#|##)\s*(\S.*)$/.exec(line);
+    const domains = off ? readDomains(off[1]) : part && (part[1] ? readDomains(part[1]) : []);
+    if (!domains || (part && /^\+js\(/.test(part[3]))) errors.push({ line: i + 1, text: line });
+    else if (off) entries.push({ kind: 'off', domains });
+    else entries.push({ kind: KIND[part[2]], domains, selector: part[3] });
+  });
+  const result = { entries, errors };
+  if (parsed.size > 6) parsed.clear();
+  parsed.set(source, result);
+  return result;
+}
+const ENDING = /^[a-z]{2,}(?:\.[a-z]{2})?$/;
+function covers(listed, host) {
+  if (!listed.endsWith('.*')) return host === listed || host.endsWith(`.${listed}`);
+  const name = listed.slice(0, -1);                                   // "google."
+  const at = host.startsWith(name) ? 0 : host.lastIndexOf(`.${name}`) + 1;
+  return (at > 0 || host.startsWith(name)) && ENDING.test(host.slice(at + name.length));
+}
+function applies(domains, host) {
+  if (domains.some((d) => d.not && covers(d.host, host))) return false;
+  const wanted = domains.filter((d) => !d.not);
+  return !wanted.length || wanted.some((d) => covers(d.host, host));
+}
+function filtersFor(lists, host) {
+  const h = cleanHost(host || '');
+  const out = { off: false, check: [], hide: [], skip: [], named: false };
+  for (const list of lists) for (const e of parseFilters(list).entries) {
+    if (!applies(e.domains, h)) continue;
+    if (e.kind === 'off') { out.off = true; continue; }
+    if (!out[e.kind].includes(e.selector)) out[e.kind].push(e.selector);
+    if (e.kind === 'check' && e.domains.some((d) => !d.not)) out.named = true;
+  }
+  for (const kind of ['check', 'hide']) out[kind] = out[kind].filter((s) => !out.skip.includes(s));
+  return out;
+}
+const hostsOff = (text) => parseFilters(text).entries.filter((e) => e.kind === 'off').flatMap((e) => e.domains.filter((d) => !d.not).map((d) => d.host));
+function withLine(text, line) {
+  const before = String(text || '').trimEnd();
+  if (before.split('\n').some((l) => l.trim() === line)) return before;
+  return before ? `${before}\n${line}` : line;
+}
+function setHost(text, host, on) {
+  const h = cleanHost(host || '');
+  if (!h) return text;
+  if (!on) return hostsOff(text).some((o) => covers(o, h)) ? text : withLine(text, `@@||${h}^`);
+  return String(text || '').split('\n').filter((l) => !hostsOff(l).some((o) => covers(o, h))).join('\n');
+}
+const partLine = (host, kind, selector) => `${cleanHost(host)}${MARK[kind]}${selector}`;
+const addPart = (text, host, kind, selector) => withLine(text, partLine(host, kind, selector));
+const removeLine = (text, line) => String(text || '').split('\n').filter((l) => l.trim() !== line).join('\n');
+return { parseFilters, covers, filtersFor, hostsOff, setHost, partLine, addPart, removeLine };
+})();
 M["core/sites.js"] = (() => {
+const { covers, hostsOff, setHost } = M["core/sitefilters.js"];
 const ALL_SITES = Object.freeze(['http://*/*', 'https://*/*']);
 const EXCLUDED = Object.freeze(['https://www.youtube.com/*', 'https://m.youtube.com/*', '*://vianney.cc/*', '*://*.vianney.cc/*']);
 const EMBEDDED = Object.freeze(['https://www.youtube.com/embed/*']);
@@ -1310,26 +1388,23 @@ function siteOf(host) {
   const last = labels.length - 1;
   return labels.slice(labels[last].length === 2 && SECOND.test(labels[last - 1]) ? -3 : -2).join('.');
 }
-const covers = (listed, host) => host === listed || host.endsWith(`.${listed}`);
 const websiteOf = (e) => (e.surface === 'site' || (e.surface === 'video' && !/^[\w-]{11}$/.test(e.id || '')) ? hostOf(e.channel) : '');
 function siteOn(settings, host) {
   const h = hostOf(host);
-  return !!(settings.enabled && settings.sites.enabled && h) && !settings.sites.off.some((o) => covers(o, h));
+  return !!(settings.enabled && settings.sites.enabled && h) && !hostsOff(settings.sites.filters).some((o) => covers(o, h));
 }
 function setSite(sites, host, on) {
-  const h = hostOf(host);
-  if (!h) return sites;
-  return { ...sites, off: on ? sites.off.filter((o) => !covers(o, h)) : [...new Set([...sites.off, h])].sort() };
+  return { ...sites, filters: setHost(sites.filters, hostOf(host), on) };
 }
 function scriptsFor(settings) {
   if (!settings.enabled || !settings.sites.enabled) return [];
-  const excludeMatches = [...EXCLUDED, ...settings.sites.off.filter((h) => /^[a-z0-9.-]+$/.test(h)).flatMap((h) => [`*://${h}/*`, `*://*.${h}/*`])];
+  const excludeMatches = [...EXCLUDED, ...hostsOff(settings.sites.filters).filter((h) => /^[a-z0-9.-]+$/.test(h)).flatMap((h) => [`*://${h}/*`, `*://*.${h}/*`])];
   const places = [['sites', { matches: [...ALL_SITES], excludeMatches }], ['embedded', { matches: [...EMBEDDED] }]];
   const videos = settings.sites.videos && settings.media.enabled;
   return places.flatMap(([id, where]) => {
     const common = { ...where, allFrames: true, runAt: 'document_start', persistAcrossSessions: true };
-    const checks = { id, js: ['src/content/site-early.js', 'src/content/site.bundle.js'], css: ['src/content/site.css'], ...common };
-    return videos ? [checks, { id: `${id}-ahead`, js: ['src/content/ahead-main.js'], world: 'MAIN', ...common }] : [checks];
+    const checks = { id, js: ['src/content/site-early.js', 'src/content/site.bundle.js'], css: ['src/content/site.css', 'src/content/video-hold.css'], ...common };
+    return videos ? [checks, { id: `${id}-ahead`, js: ['src/content/ahead-main.js', ...(id === 'embedded' ? ['src/content/players-main.js'] : [])], world: 'MAIN', ...common }] : [checks];
   });
 }
 return { ALL_SITES, EXCLUDED, EMBEDDED, SITES_PERMISSION, siteRules, hostOf, siteOf, websiteOf, siteOn, setSite, scriptsFor };
@@ -1460,6 +1535,7 @@ const { parseLexicon } = M["core/lexicon.js"];
 const { DEFAULTS: BREAK_DEFAULTS } = M["core/breaktimer.js"];
 const { CLEANUP_DEFAULTS } = M["core/cleanup.js"];
 const { DEFAULT_MODEL, modelSetting } = M["core/picmodels.js"];
+const { setHost } = M["core/sitefilters.js"];
 const DEFAULT_PACKS = ['rules/vianney.en.rules', 'rules/vianney.media.en.rules'];
 const DEFAULT_SETTINGS = {
   enabled: true,
@@ -1478,7 +1554,7 @@ const DEFAULT_SETTINGS = {
     thumbnails: { enabled: true, hold: true, holdSeconds: 6, maxPerPage: 60, nearViewOnly: true, model: DEFAULT_MODEL, chosen: false },
     video: { enabled: true, hold: true, holdSeconds: 4 },
   },
-  sites: { enabled: false, pages: true, words: true, links: true, pictures: true, videos: true, off: [] },
+  sites: { enabled: false, pages: true, feeds: true, words: true, links: true, pictures: true, videos: true, filters: '' },
   lists: { allowVideos: [], allowChannels: [], denyVideos: [], denyChannels: [] },
   log: { enabled: true, max: 500 },
   debug: false,
@@ -1497,6 +1573,8 @@ function mergeSettings(stored) {
   delete merged.ai.backend;
   for (const k of ['votes', 'refusalIsFlag', 'rememberFlagged', 'rememberedAction', 'audio']) delete merged.media[k];
   merged.media.thumbnails.model = modelSetting(merged);
+  if (Array.isArray(merged.sites.off)) for (const host of merged.sites.off) merged.sites.filters = setHost(merged.sites.filters, host, false);
+  delete merged.sites.off;
   return merged;
 }
 async function loadSettings() {
@@ -1583,15 +1661,18 @@ function parseStoryboard(spec) {
   const id = (HOST.exec(base) || [])[1];
   if (!id) return null;
   let best = null;
+  const layouts = [];
   levels.forEach((text, level) => {
     const [w, h, count, cols, rows, ms, name, signature] = text.split('#');
     const n = [w, h, count, cols, rows, ms].map(Number);
+    if (n.slice(0, 5).every((x) => Number.isInteger(x) && x > 0)) layouts[level] = { w: n[0], h: n[1], count: n[2], cols: n[3], rows: n[4], step: n[5] / 1000 || 0 };
     if (!n.every((x) => Number.isInteger(x) && x > 0) || n[2] > MAX_PICTURES || !name || !signature) return;   // level 0 has no times (ms = 0)
     if (!best || n[0] > best.w) best = { id, base, level, w: n[0], h: n[1], count: n[2], cols: n[3], rows: n[4], step: n[5] / 1000, name, signature };
   });
   if (!best) return null;
   best.perSheet = best.cols * best.rows;
   best.sheets = Math.ceil(best.count / best.perSheet);
+  best.levels = layouts.map((l) => ({ ...l, step: l.step || (best.count * best.step) / l.count }));   // level 0: its pictures are spread evenly
   return best;
 }
 function sheetUrl(board, sheet) {
@@ -1612,6 +1693,20 @@ function nextSheet(board, now, ahead, done) {
   for (let s = sheetAt(board, now); s <= last; s++) if (!done(s)) return s;
   return null;
 }
+function tilesOf(board, { image, position, size, width }) {
+  const m = /\/sb\/([\w-]{11})\/storyboard\d*_L(\d+)\/([\w-]+)\.jpg/.exec(image || '');
+  if (!m) return null;
+  const l = board && board.id === m[1] && board.levels[Number(m[2])];
+  if (!l) return { id: m[1] };
+  const sheet = Number((/^M(\d+)$/.exec(m[3]) || [0, 0])[1]);
+  const [x, y] = (/(-?[\d.]+)px\s+(-?[\d.]+)px/.exec(position || '') || [0, 0, 0]).slice(1).map(Number);
+  const w = (parseFloat(size) || l.w * l.cols) / l.cols;             // YouTube scales the sheet
+  const col = Math.round(-x / w);
+  const row = Math.round(-y / ((w * l.h) / l.w));
+  const first = sheet * l.cols * l.rows + row * l.cols + col;
+  const shown = Math.min(l.cols - col, Math.max(1, Math.round(width / w)));
+  return { id: m[1], times: Array.from({ length: shown }, (_, i) => first + i).filter((n) => n < l.count).map((n) => n * l.step) };
+}
 function coverSpans(flagged, step) {
   const reach = step + Math.min(MARGIN, step / 2);
   const out = [];
@@ -1624,7 +1719,7 @@ function coverSpans(flagged, step) {
   }
   return out;
 }
-return { parseStoryboard, sheetUrl, picturesOf, sheetAt, nextSheet, coverSpans };
+return { parseStoryboard, sheetUrl, picturesOf, sheetAt, nextSheet, tilesOf, coverSpans };
 })();
 M["shared/nav.js"] = (() => {
 const NAV_START = ['yt-navigate-start', 'state-navigatestart'];
@@ -1633,14 +1728,65 @@ const onNavigated = (fn) => { for (const name of NAV_END) window.addEventListene
 const onNavigating = (fn) => { for (const name of NAV_START) window.addEventListener(name, fn); };
 return { NAV_START, NAV_END, onNavigated, onNavigating };
 })();
+M["content/seekpreview.js"] = (() => {
+const { sheetAt, tilesOf } = M["core/storyboard.js"];
+const SHOWN = '.ytp-tooltip-bg, .ytp-storyboard-framepreview-img, .ytp-fine-scrubbing-thumbnail';
+function darkTimes(tr, times) {
+  return times.map((time) => tr.spans.some((s) => time >= s.start && time <= s.end) || (!tr.gaveUp && !tr.sheets.has(sheetAt(tr.board, time))));
+}
+class SeekPreviews {
+  constructor({ trackOf, wanted }) {
+    this.trackOf = trackOf;
+    this.wanted = wanted;
+    this.watched = new Set();
+    this.observer = new MutationObserver((records) => { for (const el of new Set(records.map((r) => r.target))) this.update(el); });     // runs before the change is drawn
+  }
+  tick(on) {
+    document.documentElement.toggleAttribute('data-vianney-previews', on);
+    this.on = on;
+    if (!on) return;
+    for (const el of this.watched) if (!el.isConnected) this.watched.delete(el); else if (el.dataset.vianneySeek !== 'ok') this.update(el);      // the strip is moved as a whole
+    for (const el of document.querySelectorAll(SHOWN)) {
+      if (this.watched.has(el)) continue;
+      this.watched.add(el);
+      this.observer.observe(el, { attributes: true, attributeFilter: ['style'] });
+      this.update(el);
+    }
+  }
+  refresh() { if (this.on) for (const el of this.watched) this.update(el); }
+  update(el) {
+    const s = el.style;
+    const width = parseFloat(s.width) || el.offsetWidth;
+    const about = { image: s.backgroundImage, position: s.backgroundPosition, size: s.backgroundSize, width };
+    const named = tilesOf(null, about);
+    const tr = named && this.trackOf(named.id);
+    const times = tr && tr.board ? tilesOf(tr.board, about).times : null;
+    if (!times) { this.mark(el, 'ok'); return; }                                   // another kind of picture, or a video this script knows nothing about
+    const dark = darkTimes(tr, times);
+    const missing = tr.gaveUp ? [] : [...new Set(times.map((time) => sheetAt(tr.board, time)))].filter((n) => !tr.sheets.has(n) && !tr.wanted.has(n));
+    if (missing.length && this.inView(el)) { for (const n of missing) tr.wanted.add(n); this.wanted(); }
+    if (dark.every((d) => d)) this.mark(el, 'black');
+    else if (!dark.includes(true)) this.mark(el, 'ok');
+    else this.mark(el, 'part', `linear-gradient(90deg, ${dark.map((d, i) => `${d ? '#000' : 'transparent'} ${(100 * i) / dark.length}% ${(100 * (i + 1)) / dark.length}%`).join(', ')})`);
+  }
+  inView(el) { const r = el.getBoundingClientRect(); return r.right > 0 && r.left < innerWidth && r.width > 0; }
+  mark(el, state, fill = '') {
+    if (el.dataset.vianneySeek !== state) el.dataset.vianneySeek = state;
+    if (el.style.getPropertyValue('--vianney-seek') !== fill) { if (fill) el.style.setProperty('--vianney-seek', fill); else el.style.removeProperty('--vianney-seek'); }
+  }
+}
+return { darkTimes, SeekPreviews };
+})();
 M["content/videoguard.js"] = (() => {
 const { parseStoryboard, picturesOf, nextSheet, sheetAt, sheetUrl, coverSpans } = M["core/storyboard.js"];
 const { listVerdict } = M["core/lists.js"];
 const { onNavigating } = M["shared/nav.js"];
 const { t } = M["shared/i18n.js"];
+const { SeekPreviews } = M["content/seekpreview.js"];
 const TICK_MS = 200;
 const AHEAD_SECONDS = 150;           // how far ahead of the visible position the preview pictures are judged
 const RETRY_MS = 5000;
+const BOARD_HOLD_SECONDS = 12;       // with preview pictures one judgement settles a long stretch, so it is waited for: loading the model takes a few seconds
 const PLAYER = '#movie_player, .html5-video-player';
 const MIN_SIDE = 160;                // smaller videos (previews, stickers) are left alone
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -1663,32 +1809,102 @@ function mainVideo(root = document) {
   }
   return best;
 }
+function watchedVideos(met, root = document) {
+  const main = mainVideo(root);
+  const out = main ? [main] : [];
+  for (const v of root.querySelectorAll('video')) {
+    if (v === main || (v.paused && !met.has(v))) continue;
+    const r = (v.closest(PLAYER) || v).getBoundingClientRect();
+    if (r.width >= MIN_SIDE && r.height >= MIN_SIDE / 2 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth) out.push(v);
+  }
+  return out;
+}
+const COVER_STYLE = `div { position: absolute; inset: 0; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #cbbfa8; font: 14px/1.4 system-ui, sans-serif; text-align: center; }
+  span { padding: 0 16px; } p { margin: 0; display: flex; gap: 8px; pointer-events: auto; }
+  button { all: unset; cursor: pointer; padding: 5px 12px; border-radius: 5px; background: rgba(255,255,255,.14); color: #fff; font-weight: 600; } button:hover, button:focus-visible { background: rgba(255,255,255,.3); }`;
+class Cover {
+  constructor(video) {
+    this.video = video;
+    this.host = document.createElement('div');
+    this.host.dataset.vianneyUi = 'cover';
+    const root = this.host.attachShadow({ mode: 'open' });
+    const style = document.createElement('style');
+    style.textContent = COVER_STYLE;
+    this.box = document.createElement('div');
+    root.append(style, this.box);
+  }
+  show(key, flagged, write) {
+    this.video.dataset.vianneyDark = '';
+    if (this.key !== key) {
+      this.key = key;
+      this.host.dataset.vianneyCover = flagged ? 'flagged' : 'hold';
+      this.box.replaceChildren();
+      if (write) write(this.box);
+    }
+    this.place();
+  }
+  place() {
+    const { video, host } = this;
+    const full = document.fullscreenElement;
+    const player = video.closest(PLAYER);
+    const parent = player || (full && full !== video && full.contains(video) ? full : document.body);
+    if (host.parentElement !== parent) parent.append(host);
+    const v = player ? null : video.getBoundingClientRect();
+    const area = v ? `left:${v.left}px;top:${v.top}px;width:${v.width}px;height:${v.height}px;` : 'left:0;top:0;width:100%;height:100%;';
+    const css = `position:${v ? 'fixed' : 'absolute'};pointer-events:none;z-index:${v ? 2147483000 : 11};${area}`;
+    if (this.css !== css) { this.css = css; host.style.cssText = css; }
+  }
+  remove() {
+    this.host.remove();
+    delete this.video.dataset.vianneyDark;
+  }
+}
 class VideoGuard {
   constructor({ engine, send, log, getSettings }) {
     this.engine = engine;
     this.send = send;
     this.log = log;
     this.getSettings = getSettings;
-    this.details = null;             // {id, title, author, board} of the opened YouTube video
-    this.tracks = new Map();         // what is known about a source (the opened video, or one ad): see track()
-    this.cover = null;
+    this.details = null;             // {id, title, author, channelId, board} of the video in the address bar
+    this.sources = new Map();        // address of a source -> the details of the video that is played from it
+    this.tracks = new Map();         // what is known about a source (a video, or one ad): see track()
+    this.covers = new Map();         // <video> -> Cover
+    this.met = new WeakSet();
+    this.logged = new Set();
+    this.turn = 0;
     this.busy = false;
     this.frameWaits = null;
   }
   start() {
+    this.previews = new SeekPreviews({ trackOf: (id) => this.tracks.get(`id:${id}`), wanted: () => this.work() });
     window.addEventListener('message', (e) => {
       if (e.source !== window || !e.data || e.data.source !== 'vianney-main') return;
       if (e.data.type === 'video') this.onDetails(e.data.video);
+      if (e.data.type === 'playing') this.onPlaying(e.data);
       if (e.data.type === 'ahead-frame' && this.frameWaits) this.frameWaits(e.data);
     });
-    onNavigating(() => { this.details = null; this.uncover(); });
+    window.postMessage({ source: 'vianney-iso', type: 'which' }, location.origin);
+    onNavigating(() => { this.details = null; });          // the videos that go on playing keep their details, tracks and covers
     this.timer = setInterval(() => this.tick(), TICK_MS);
     for (const name of ['loadstart', 'loadedmetadata', 'loadeddata', 'seeking', 'play', 'playing']) document.addEventListener(name, (e) => { if (e.target instanceof HTMLVideoElement) this.tick(); }, true);
+    const follow = () => { for (const c of this.covers.values()) c.place(); };
+    for (const name of ['scroll', 'resize', 'fullscreenchange']) window.addEventListener(name, follow, { capture: true, passive: true });
+  }
+  read(v) {
+    const board = parseStoryboard(v.storyboard);
+    return { id: v.id, title: v.title, author: v.author, channelId: v.channelId, board: board && board.id === v.id ? board : null };
   }
   onDetails(v) {
     if (!v || (this.details && this.details.id === v.id && this.details.board)) return;
-    const board = parseStoryboard(v.storyboard);
-    this.details = { id: v.id, title: v.title, author: v.author, channelId: v.channelId, board: board && board.id === v.id ? board : null };
+    this.details = this.read(v);
+  }
+  onPlaying({ src, video }) {
+    const known = this.sources.get(src);
+    if (!video || !src || (known && known.id === video.id && known.board)) return;
+    this.sources.delete(src);
+    this.sources.set(src, this.read(video));
+    while (this.sources.size > 30) this.sources.delete(this.sources.keys().next().value);
+    this.tick();
   }
   active() {
     const s = this.getSettings();
@@ -1699,38 +1915,59 @@ class VideoGuard {
     if (this.model !== model) this.tracks.clear();
     this.model = model;
     for (const tr of this.tracks.values()) this.plan(tr);
-    if (!this.active()) this.uncover();
+    if (this.previews) this.previews.refresh();
+    if (!this.active()) this.uncoverAll();
   }
   track(video) {
     const player = video.closest(PLAYER);
     const ad = !!player && player.classList.contains('ad-showing');
-    const board = !ad && this.details ? this.details.board : null;
+    const details = ad ? null : this.sources.get(video.currentSrc) || (player && player.id === 'movie_player' ? this.details : null);
+    const opened = details && this.details && this.details.id === details.id ? this.details.board : null;
+    const board = details ? details.board || opened : null;
     const key = board ? `id:${board.id}` : `src:${video.currentSrc}`;
     let tr = this.tracks.get(key);
     if (!tr) {
-      tr = { key, ad, board, step: board ? board.step : 1, sheets: new Map(), scores: new Map(), spans: [], shown: new Set(), heldSince: 0, gaveUp: false, live: false, retryAt: 0 };
-      this.tracks.set(key, tr);
-      while (this.tracks.size > 12) this.tracks.delete(this.tracks.keys().next().value);
-      if (board) window.postMessage({ source: 'vianney-iso', type: 'ahead-off', src: video.currentSrc }, location.origin);   // the copies of this video are not needed
+      tr = { key, ad, board, step: board ? board.step : 1, sheets: new Map(), wanted: new Set(), scores: new Map(), spans: [], shown: new Set(), heldSince: 0, gaveUp: false, live: false, retryAt: 0 };
     }
+    this.tracks.delete(key);
+    this.tracks.set(key, tr);          // the last ones used stay
+    while (this.tracks.size > 20) this.tracks.delete(this.tracks.keys().next().value);
+    if (board && tr.quiet !== video.currentSrc) { tr.quiet = video.currentSrc; window.postMessage({ source: 'vianney-iso', type: 'ahead-off', src: video.currentSrc }, location.origin); }   // the copies of this source are not needed
+    if (details) tr.details = details;
     return tr;
   }
   tick() {
     this.takeOver();
-    const video = this.active() ? mainVideo() : null;
-    if (!video || !video.currentSrc || video.ended) { this.uncover(); return; }
-    const tr = this.track(video);
-    if (!tr.ad && this.allowed()) { this.uncover(); return; }
-    this.show(video, tr);
-    if (!this.busy && Date.now() >= tr.retryAt && document.visibilityState === 'visible') {
-      this.busy = true;
-      (tr.board ? this.judgeSheet(video, tr) : this.judgeFrame(video, tr))
-        .catch(() => this.failed(tr))
-        .finally(() => { this.busy = false; });
+    const on = this.active();
+    this.seen = [];
+    const covered = new Set();
+    for (const video of on ? watchedVideos(this.met) : []) {
+      if (!video.currentSrc) continue;
+      this.met.add(video);
+      const tr = this.track(video);
+      if (!tr.ad && this.allowed(tr.details)) continue;
+      this.seen.push({ video, tr });
+      if (this.show(video, tr)) covered.add(video);
     }
+    for (const video of [...this.covers.keys()]) if (!covered.has(video)) this.uncover(video);
+    if (this.previews) this.previews.tick(on);
+    this.work();
   }
-  allowed() {
-    const d = this.details;
+  work() {
+    if (this.busy || document.visibilityState !== 'visible' || !this.seen) return;
+    const ready = this.seen.filter(({ video, tr }) => Date.now() >= tr.retryAt && (tr.board ? this.sheetFor(video, tr) !== null : !video.ended));
+    if (!ready.length) return;
+    const { video, tr } = ready[this.turn++ % ready.length];
+    this.busy = true;
+    (tr.board ? this.judgeSheet(video, tr) : this.judgeFrame(video, tr))
+      .catch(() => this.failed(tr))
+      .finally(() => { this.busy = false; if (tr.wanted.size) this.work(); });
+  }
+  sheetFor(video, tr) {
+    for (const n of tr.wanted) if (!tr.sheets.has(n)) return n; else tr.wanted.delete(n);
+    return nextSheet(tr.board, video.currentTime, AHEAD_SECONDS, (s) => tr.sheets.has(s));
+  }
+  allowed(d = this.details) {
     return !!d && listVerdict(this.getSettings().lists, { id: d.id, channel: d.author, channelId: d.channelId }) === 'allow';
   }
   takeOver() {
@@ -1743,13 +1980,14 @@ class VideoGuard {
     return [...new Set(this.engine.pictureRules().map((r) => r.category))];
   }
   async judgeSheet(video, tr) {
-    const sheet = nextSheet(tr.board, video.currentTime, AHEAD_SECONDS, (s) => tr.sheets.has(s));
+    const sheet = this.sheetFor(video, tr);
     if (sheet === null) return;
     const ask = { type: 'video-sheet', spec: this.specOf(tr.board), sheet, categories: this.categories() };
     let r = await this.send(ask);
     if (r && r.error === 'need-image') r = await this.send({ ...ask, image: await fetchBase64(sheetUrl(tr.board, sheet)) });
     if (!r || !r.scores) { this.failed(tr); return; }
     tr.sheets.set(sheet, true);
+    tr.wanted.delete(sheet);
     picturesOf(tr.board, sheet).forEach((p, i) => { if (r.scores[i]) tr.scores.set(p.t, r.scores[i]); });
     this.plan(tr);
   }
@@ -1792,6 +2030,8 @@ class VideoGuard {
   failed(tr) {
     tr.gaveUp = true;                  // no hold until a judgement succeeds again
     tr.retryAt = Date.now() + RETRY_MS;
+    tr.wanted.clear();
+    if (this.previews) this.previews.refresh();
   }
   plan(tr) {
     const flagged = [];
@@ -1802,18 +2042,19 @@ class VideoGuard {
     tr.flagged = flagged;
     tr.spans = coverSpans(flagged, tr.step);
     if (tr.scores.size) tr.gaveUp = false;
+    if (this.previews) this.previews.refresh();
     if (flagged.length && flagged.length !== tr.logged) { tr.logged = flagged.length; this.logTrack(tr); }
   }
   logTrack(tr) {
-    const d = this.details || { id: location.host + location.pathname, title: document.title, author: '' };
+    const d = tr.details || this.details || { id: location.host + location.pathname, title: document.title, author: '' };
     const ps = {};
     const times = new Map();
     for (const f of tr.flagged) {
       ps[f.ruleId] = Math.max(ps[f.ruleId] || 0, f.p);
       times.set(f.ruleId, [...(times.get(f.ruleId) || []), `${clock(f.t)}${tr.ad ? ' (ad)' : ''}`]);
     }
-    const again = this.logged === d.id;
-    this.logged = d.id;
+    const again = this.logged.has(d.id);
+    this.logged.add(d.id);
     this.log({
       surface: 'video', id: d.id, title: d.title, channel: d.author, ps, flagged: Object.keys(ps), uncertain: [], action: 'cover', via: 'classifier', model: this.engine.mediaModel(),
       hits: [...times].map(([rule, hits]) => ({ rule, hits: hits.slice(0, 12) })), again,
@@ -1828,82 +2069,416 @@ class VideoGuard {
     const span = tr.spans.find((s) => now >= s.start - 0.25 && now <= s.end);
     if (span) {
       tr.heldSince = 0;
-      if (tr.shown.has(span.start)) this.uncover(); else this.coverWith(video, tr, span);
-      return;
+      if (tr.shown.has(span.start)) return false;
+      this.coverOf(video).show(`${tr.key}|${span.start}`, true, (box) => this.explain(box, video, tr, span));
+      return true;
     }
     const { hold, holdSeconds } = this.getSettings().media.video;
-    const waiting = hold && !tr.gaveUp && !tr.live && !this.judgedAt(tr, now);
-    if (!waiting) { tr.heldSince = 0; this.uncover(); return; }
+    if (!hold || video.ended || tr.gaveUp || tr.live || this.judgedAt(tr, now)) { tr.heldSince = 0; return false; }
     if (!tr.heldSince) tr.heldSince = Date.now();
-    if (Date.now() - tr.heldSince < holdSeconds * 1000) this.coverWith(video, tr, null); else this.uncover();
+    if (Date.now() - tr.heldSince >= Math.max(holdSeconds, tr.board ? BOARD_HOLD_SECONDS : 0) * 1000) return false;
+    this.coverOf(video).show('hold', false);
+    return true;
   }
-  coverWith(video, tr, span) {
-    const full = document.fullscreenElement;
-    const parent = video.closest(PLAYER) || (full && full !== video && full.contains(video) ? full : document.body);
-    const key = span ? `${tr.key}|${span.start}` : 'hold';
-    if (this.cover && this.cover.key === key && this.cover.host.isConnected && this.cover.host.parentElement === parent) { this.place(video, parent); return; }
-    this.uncover();
-    const host = document.createElement('div');
-    host.dataset.vianneyUi = 'cover';
-    host.dataset.vianneyCover = span ? 'flagged' : 'hold';
-    const root = host.attachShadow({ mode: 'open' });
-    const box = document.createElement('div');
-    const style = document.createElement('style');
-    style.textContent = `div { position: absolute; inset: 0; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #cbbfa8; font: 14px/1.4 system-ui, sans-serif; text-align: center; }
-      span { padding: 0 16px; } p { margin: 0; display: flex; gap: 8px; pointer-events: auto; }
-      button { all: unset; cursor: pointer; padding: 5px 12px; border-radius: 5px; background: rgba(255,255,255,.14); color: #fff; font-weight: 600; } button:hover, button:focus-visible { background: rgba(255,255,255,.3); }`;
-    if (span) {
-      const text = document.createElement('span');
-      text.textContent = t(span.reason); // i18n-dynamic: the name of a rule (rules/*.rules)
-      const row = document.createElement('p');
-      const button = (label, act) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.textContent = label;
-        b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); act(); });
-        row.append(b);
-      };
-      button(t('Show'), () => { tr.shown.add(span.start); this.uncover(); });
-      if (!tr.ad) button(t('Skip'), () => { video.currentTime = span.end + 0.05; });
-      box.append(text, row);
-    }
-    root.append(style, box);
-    this.cover = { key, host, own: false };
-    parent.append(host);
-    this.place(video, parent);
+  coverOf(video) {
+    if (!this.covers.has(video)) this.covers.set(video, new Cover(video));
+    return this.covers.get(video);
   }
-  place(video, parent) {
-    const { host } = this.cover;
-    const inPlayer = parent.matches(PLAYER);
-    const v = inPlayer ? null : video.getBoundingClientRect();
-    const area = v ? `left:${v.left}px;top:${v.top}px;width:${v.width}px;height:${v.height}px;` : 'left:0;top:0;width:100%;height:100%;';
-    const css = `position:${v ? 'fixed' : 'absolute'};pointer-events:none;z-index:${v ? 2147483000 : 11};${area}`;
-    if (this.cover.css !== css) { this.cover.css = css; host.style.cssText = css; }
+  explain(box, video, tr, span) {
+    const text = document.createElement('span');
+    text.textContent = t(span.reason); // i18n-dynamic: the name of a rule (rules/*.rules)
+    const row = document.createElement('p');
+    const button = (label, act) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); act(); });
+      row.append(b);
+    };
+    button(t('Show'), () => { tr.shown.add(span.start); this.uncover(video); });
+    if (!tr.ad) button(t('Skip'), () => { video.currentTime = span.end + 0.05; });
+    box.append(text, row);
   }
-  uncover() {
-    if (!this.cover) return;
-    this.cover.host.remove();
-    this.cover = null;
+  uncover(video) {
+    const cover = this.covers.get(video);
+    if (cover) { cover.remove(); this.covers.delete(video); }
   }
+  uncoverAll() { for (const video of [...this.covers.keys()]) this.uncover(video); }
   snapshot() {
     return {
-      active: this.active(), cover: this.cover ? this.cover.host.dataset.vianneyCover : null,
+      active: this.active(), cover: [...this.covers.values()].map((c) => c.host.dataset.vianneyCover)[0] || null, covers: this.covers.size,
       tracks: [...this.tracks.values()].map((x) => ({ key: x.key.slice(0, 40), ad: x.ad, board: !!x.board, live: x.live, why: x.why, gaveUp: x.gaveUp, sheets: x.sheets.size, scored: [...x.scores.keys()].sort((a, b) => a - b), spans: x.spans, flagged: (x.flagged || []).map((f) => [f.t, f.p]) })),
     };
   }
 }
-return { mainVideo, VideoGuard };
+return { mainVideo, watchedVideos, VideoGuard };
+})();
+M["shared/queue.js"] = (() => {
+class JobQueue {
+  constructor(atOnce, run) {
+    this.atOnce = atOnce;
+    this.run = run;
+    this.jobs = [];
+    this.workers = 0;
+  }
+  push(job) {
+    this.jobs.push(job);
+    if (this.workers < this.atOnce) this.work();
+  }
+  clear() { this.jobs = []; }
+  async work() {
+    this.workers++;
+    while (this.jobs.length) {
+      try { await this.run(this.jobs.shift()); } catch (e) { console.warn('[vianney] a check failed', e); }
+    }
+    this.workers--;
+  }
+}
+return { JobQueue };
+})();
+M["core/pieces.js"] = (() => {
+const SHORT_TITLE = 25;              // a heading this short is often only a name or a time
+const SHORT_BODY = 300;              // a text this short is a subject by itself, like a title
+const MAX_BODY = 6000;
+const LOOK = { hide: 'hide', blank: 'hide', dim: 'dim', label: 'dim', blur: 'blur' };
+const RANK = { hide: 3, blur: 2, dim: 1 };
+function questionsOf({ title, body, name }, mask = (s) => s) {
+  const text = mask(body).slice(0, MAX_BODY);
+  const out = [];
+  const real = title.length >= SHORT_TITLE || (title && body.length > SHORT_BODY);
+  if (real) out.push({ surface: 'feed-card', item: { title, channel: name } });
+  else if (body.length <= SHORT_BODY && (title || body)) out.push({ surface: 'feed-card', item: { title: `${title} ${text}`.trim(), channel: name }, asComment: !!body });
+  if (text.trim().length > 2) out.push({ surface: 'comment', item: { text } });
+  return out;
+}
+function lookOf(engine, question, verdict) {
+  if (!verdict || !verdict.top) return null;
+  const action = question.asComment ? (rule(engine, verdict).where.includes('comment') ? engine.actionFor(rule(engine, verdict), 'comment') : 'blur') : verdict.action;
+  return { look: LOOK[action] || 'blur', top: verdict.top };
+}
+const rule = (engine, verdict) => engine.rules.find((r) => r.id === verdict.top.ruleId) || { where: [] };
+const strongest = (looks) => looks.filter(Boolean).reduce((best, l) => (!best || RANK[l.look] > RANK[best.look] ? l : best), null);
+return { MAX_BODY, questionsOf, lookOf, strongest };
+})();
+M["content/pieces.js"] = (() => {
+const { JobQueue } = M["shared/queue.js"];
+const { questionsOf, lookOf, strongest } = M["core/pieces.js"];
+const { t } = M["shared/i18n.js"];
+const TITLE = 'h1, h2, h3, h4, [role="heading"], [slot="title"], a.title, .title > a, .titleline > a, .snippet-title, [data-testid="result-title-a"]';
+const NO_TITLE = '[aria-labelledby*="message-username"], .visually-hidden, .sr-only';      // the name over a chat message; headings for screen readers only
+const NAME = '[data-testid="User-Name"], .hnuser, a.author, a.subreddit, [slot="authorName"], [data-testid="subreddit-name"], a[href^="/r/"], a[href^="/@"], a[href^="/profile/"], cite';
+const NOT_TEXT = 'script, style, noscript, textarea, input, select, svg, [data-vianney-ui]';
+const SLICE_MS = 12;
+const ASKS_PER_PAGE = 300;           // pieces per page that the text model is asked about
+const AT_ONCE = 2;
+const NEAR = '800px 0px';            // the model is asked about a piece when it comes this near to the screen
+const clean = (s) => s.replace(/\s+/g, ' ').trim();
+function joined(selectors) {
+  const probe = document.createDocumentFragment();
+  return selectors.filter((s) => { try { probe.querySelector(s); return true; } catch (e) { return false; } }).join(', ');
+}
+function readPiece(el, selector, original) {
+  const parts = [];
+  let heading = [...el.querySelectorAll(TITLE)].find((h) => !h.matches(NO_TITLE) && h.closest(selector) === el && clean(h.textContent)) || null;
+  if (el.getAttribute('post-title')) heading = null;                                    // Reddit writes the title into the element itself
+  const titleParts = [];
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, (n) => (n.nodeType === 1 && (n.matches(NOT_TEXT) || n.matches(selector)) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (n.nodeType !== 3) continue;
+    (heading && heading.contains(n) ? titleParts : parts).push(original(n));
+  }
+  const names = [...el.querySelectorAll(NAME)].filter((n) => n.closest(selector) === el).slice(0, 3).map((n) => clean(n.textContent).slice(0, 80));
+  return { title: clean(el.getAttribute('post-title') || titleParts.join('')).slice(0, 400), body: clean(parts.join(' ')), name: [...new Set(names)].filter(Boolean).join(' ') };
+}
+class PieceGuard {
+  constructor({ getSettings, found, original, getEngine }) {
+    this.getSettings = getSettings;
+    this.found = found;
+    this.original = original;
+    this.getEngine = getEngine;
+    this.engine = null;
+    this.near = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        this.near.unobserve(e.target);
+        const job = this.seen.get(e.target);
+        if (job && job.open && this.asks > 0) { this.asks--; this.queue.push(job); }
+      }
+    }, { rootMargin: NEAR });
+    this.setFilters({ check: [], hide: [], skip: [] });
+  }
+  setFilters({ check, hide, skip }) {
+    this.reset();
+    this.check = this.getSettings().sites.feeds ? joined(check) : '';
+    this.hide = joined(hide);
+    this.skip = joined(skip);
+  }
+  reset() {
+    for (const el of document.querySelectorAll('[data-vianney-post]')) this.look(el, null);
+    this.seen = new WeakMap();       // piece -> its last job
+    this.todo = new Set();
+    this.asks = ASKS_PER_PAGE;
+    if (this.queue) this.queue.clear();
+    this.near.disconnect();
+    this.queue = new JobQueue(AT_ONCE, (job) => this.ask(job));
+  }
+  covers(el) { return !!this.check && !!el.closest(this.check); }
+  add(node) {
+    const el = node.nodeType === 1 ? node : node.parentElement;
+    if (!el || (!this.check && !this.hide)) return;
+    if (this.hide && node.nodeType === 1) for (const x of this.within(el, this.hide)) this.look(x, 'hide');
+    if (!this.check) return;
+    const around = el.closest(this.check);
+    if (around) this.todo.add(around);
+    if (node.nodeType === 1) for (const x of this.within(el, this.check)) this.todo.add(x);
+  }
+  within(el, selector) { return [...(el.matches(selector) ? [el] : []), ...el.querySelectorAll(selector)]; }
+  run() {
+    if (!this.todo.size) return;
+    if (!this.engine) {
+      if (!this.asked) { this.asked = true; this.getEngine().then((engine) => { this.asked = false; this.engine = engine; if (engine) this.run(); }); }
+      return;
+    }
+    const end = performance.now() + SLICE_MS;
+    for (const el of this.todo) {
+      if (performance.now() > end) break;
+      this.todo.delete(el);
+      if (el.isConnected) this.judge(el);
+    }
+    if (this.todo.size && !this.timer) this.timer = setTimeout(() => { this.timer = 0; this.run(); }, 8);
+  }
+  judge(el) {
+    if ((this.skip && el.closest(this.skip)) || (this.hide && el.closest(this.hide))) return;
+    const piece = readPiece(el, this.check, this.original);
+    const key = `${piece.title}\n${piece.name}\n${piece.body}`;
+    const last = this.seen.get(el);
+    if (last && last.key === key) return;
+    const mask = this.getSettings().sites.words ? (text) => this.engine.maskText(text, '') : undefined;
+    const job = { el, key, piece, questions: questionsOf(piece, mask) };
+    this.seen.set(el, job);
+    if (el.dataset.vianneyPost === 'shown' && last && last.piece.title === piece.title && piece.body.startsWith(last.piece.body.slice(0, 200))) return;     // only the time or the number of likes changed
+    const verdicts = job.questions.map((q) => this.engine.evaluateQuick(q.item, q.surface));
+    this.apply(job, verdicts);
+    job.open = verdicts.some((v) => v.undecided);
+    if (job.open) { this.near.unobserve(el); this.near.observe(el); }           // tells at once whether it is near
+  }
+  async ask(job) {
+    if (this.seen.get(job.el) !== job || !job.el.isConnected) return;
+    const verdicts = [];
+    for (const q of job.questions) verdicts.push(await this.engine.evaluate(q.item, q.surface));
+    if (this.seen.get(job.el) === job && job.el.dataset.vianneyPost !== 'shown') this.apply(job, verdicts);
+  }
+  apply(job, verdicts) {
+    const worst = strongest(verdicts.map((v, i) => lookOf(this.engine, job.questions[i], v)));
+    this.look(job.el, worst && worst.look, worst && worst.top);
+    if (!worst) return;
+    const { top } = worst;
+    this.found({ ruleId: top.ruleId, p: top.p, text: job.piece.title || job.piece.body });
+  }
+  look(el, look, top) {
+    if (!look) { delete el.dataset.vianneyPost; if (el.dataset.vianneyTitle) { delete el.dataset.vianneyTitle; el.removeAttribute('title'); } return; }
+    el.dataset.vianneyPost = look;
+    if (top && look !== 'hide' && !el.title) { el.title = t('{rule}. Click to show.', { rule: t(top.title) }); el.dataset.vianneyTitle = '1'; } // i18n-dynamic: the inner t() translates a rule name
+  }
+  reveal(target) {
+    const el = target.closest('[data-vianney-post="blur"], [data-vianney-post="dim"]');
+    if (!el) return false;
+    this.look(el, null);
+    el.dataset.vianneyPost = 'shown';
+    return true;
+  }
+}
+return { joined, readPiece, PieceGuard };
+})();
+M["core/pickselector.js"] = (() => {
+const MARKS = ['data-testid', 'data-test-id', 'data-test', 'data-qa', 'data-type', 'data-component-type', 'data-layout', 'itemprop', 'role'];
+const LEVELS = 24;
+const quote = (value) => `"${value.replace(/["\\]/g, '\\$&')}"`;
+const name = (s) => (globalThis.CSS && CSS.escape ? CSS.escape(s) : s.replace(/[^\w-]/g, '\\$&'));
+const madeUp = (c) => /^(?:css|sc|jsx?|jss|emotion|styled)-/.test(c) || /^[a-z]{1,3}\d[a-z\d]{4,}$/.test(c) || (/\d/.test(c) && /[a-z]/i.test(c) && !/^[a-z]+(?:[-_][a-z]+)*[-_]?\d{1,2}$/i.test(c)) || (/[a-z][A-Z]/.test(c) && c.length <= 7) || /^[^aeiouAEIOU]{5,}$/.test(c);
+function candidates(el) {
+  const tag = el.localName;
+  const out = [];
+  if (tag.includes('-')) out.push(tag);
+  for (const attr of MARKS) {
+    const v = el.getAttribute(attr);
+    if (!v || v.length > 80 || (attr === 'role' && !/^(?:article|listitem|row|option)$/.test(v))) continue;
+    out.push(`${attr === 'role' ? tag : ''}[${attr}=${quote(v)}]`);
+    const stem = /^(.{3,}?[-_:])[^-_:]*[\d.@][^]*$/.exec(v) || /^(.{6,}[-_:])[^-_:]+$/.exec(v);
+    if (stem) out.push(`[${attr}^=${quote(stem[1])}]`);
+  }
+  if (el.getAttribute('aria-posinset')) out.push(`${tag}[aria-posinset]`);
+  const id = /^(\D{3,}?[-_:]?)\d[\w-]*$/.exec(el.id || '');
+  if (id) out.push(`${tag}[id^=${quote(id[1])}]`);
+  const classes = [...el.classList].filter((c) => c.length < 60);
+  const lasting = classes.filter((c) => !madeUp(c));
+  for (let i = 0; i < lasting.length && i < 6; i++) for (let k = i + 1; k < lasting.length && k < 6; k++) out.push(`${tag}.${name(lasting[i])}.${name(lasting[k])}`);
+  for (const c of lasting.slice(0, 8)) out.push(`${tag}.${name(c)}`);
+  const parent = el.parentElement;
+  const under = parent && (parent.id && !/\d/.test(parent.id) ? `#${name(parent.id)}` : [...parent.classList].filter((c) => !madeUp(c)).map((c) => `${parent.localName}.${name(c)}`)[0]);
+  if (under) out.push(`${under} > ${tag}`);
+  if (/^(?:article|li|tr)$/.test(tag)) out.push(tag);
+  for (const c of classes.filter(madeUp).slice(0, 4)) out.push(`${tag}.${name(c)}`);
+  return [...new Set(out)];
+}
+function path(el) {
+  if (el.id && !/\d{3}/.test(el.id)) return `#${name(el.id)}`;
+  const parent = el.parentElement;
+  if (!parent || parent.localName === 'html') return el.localName;
+  const same = [...parent.children].filter((x) => x.localName === el.localName);
+  return `${path(parent)} > ${el.localName}${same.length > 1 ? `:nth-of-type(${same.indexOf(el) + 1})` : ''}`;
+}
+function selectorFor(el, root = el.ownerDocument) {
+  let best = null;
+  for (const selector of candidates(el)) {
+    let found;
+    try { found = [...root.querySelectorAll(selector)]; } catch (e) { continue; }
+    if (!found.includes(el)) continue;
+    if (!/^\[data-|^[a-z]+-[\w-]+$/.test(selector) && found.some((x) => x !== el && (x.contains(el) || el.contains(x)))) continue;
+    if (found.length >= 3) return { selector, count: found.length };
+    if (!best || found.length > best.count) best = { selector, count: found.length };
+  }
+  return best || { selector: path(el), count: 1 };
+}
+function neighbors(el, found) {
+  let mine = el;
+  let theirs = found;
+  for (let depth = 1; depth <= 6; depth++) {
+    mine = mine.parentElement;
+    if (!mine || mine.localName === 'html') return { count: 0 };
+    theirs = theirs.map((x) => x && x.parentElement);
+    const count = theirs.filter((x) => x === mine).length;
+    if (count >= 3) return { count, list: mine };
+  }
+  return { count: 0 };
+}
+function levelsAt(el) {
+  const levels = [];
+  for (let x = el; x && x.parentElement && x.localName !== 'body' && levels.length < LEVELS; x = x.parentElement) {
+    const level = { el: x, ...selectorFor(x) };
+    const last = levels[levels.length - 1];
+    if (last && x.children.length === 1 && last.count === level.count && last.count > 1) levels[levels.length - 1] = level;     // a frame around the same thing
+    else levels.push(level);
+  }
+  let start = Math.max(0, levels.findIndex((l) => l.count >= 3));
+  const inList = levels.map((l) => {
+    if (l.count < 3) return 0;
+    const { count, list } = neighbors(l.el, [...l.el.ownerDocument.querySelectorAll(l.selector)]);
+    const [w, h] = [l.el.offsetWidth, l.el.offsetHeight];
+    return w >= 160 && h >= 12 && list && h <= 0.7 * list.offsetHeight ? count : 0;
+  });
+  const enough = 0.4 * Math.max(...inList);
+  if (enough) start = inList.findLastIndex((n) => n >= enough);
+  return { levels, start };
+}
+return { madeUp, candidates, selectorFor, levelsAt };
+})();
+M["content/picker.js"] = (() => {
+const { levelsAt } = M["core/pickselector.js"];
+const { t, direction } = M["shared/i18n.js"];
+const STYLE = `
+  .frames div { position: fixed; box-sizing: border-box; pointer-events: none; border: 1px solid #b3424f; background: rgba(179,66,79,.10); border-radius: 3px; }
+  .frames div.own { border-width: 2px; background: rgba(179,66,79,.24); }
+  .bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: min(760px, calc(100vw - 24px)); padding: 12px 14px;
+         display: flex; flex-direction: column; gap: 9px; border-radius: 10px; background: #14110d; color: #efe7d6; font: 14px/1.4 system-ui, sans-serif; box-shadow: 0 6px 30px rgba(0,0,0,.45); }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .grow { flex: 1 1 auto; }
+  code { font: 11px/1.3 ui-monospace, monospace; color: #a89a83; overflow-wrap: anywhere; max-height: 2.6em; overflow: hidden; }
+  button { all: unset; cursor: pointer; box-sizing: border-box; padding: 6px 12px; border-radius: 6px; background: rgba(255,255,255,.12); font-weight: 600; }
+  button:hover, button:focus-visible { background: rgba(255,255,255,.26); } button.main { background: #7a1f2b; } button.main:hover, button.main:focus-visible { background: #96303d; }
+  button:disabled { opacity: .35; cursor: default; }`;
+const MAX_FRAMES = 150;
+const DONE_MS = 7000;
+const BLOCKED = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'dblclick', 'auxclick', 'contextmenu'];
+let close = null;                    // ends the choice that is open
+function startPicker({ save, take }) {
+  if (close) close();
+  const host = document.createElement('div');
+  host.dataset.vianneyUi = 'pick';
+  host.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483600;';
+  const root = host.attachShadow({ mode: 'open' });
+  const make = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
+  const frames = make('div', { className: 'frames' });
+  const bar = make('div', { className: 'bar', dir: direction() });
+  bar.style.pointerEvents = 'auto';
+  root.append(make('style', { textContent: STYLE }), frames, bar);
+  document.documentElement.append(host);
+  let levels = [];
+  let at = 0;
+  let fixed = false;                 // a part was clicked
+  let over = null;
+  const button = (label, act, main = false) => { const b = make('button', { type: 'button', textContent: label, className: main ? 'main' : '' }); b.addEventListener('click', act); return b; };
+  const draw = () => {
+    frames.replaceChildren();
+    const level = levels[at];
+    if (!level) return;
+    let all = [];
+    try { all = [...document.querySelectorAll(level.selector)]; } catch (e) { /* not possible: the selector was just used */ }
+    for (const el of [level.el, ...all.filter((x) => x !== level.el)]) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || r.bottom < 0 || r.top > innerHeight || frames.children.length >= MAX_FRAMES) continue;
+      const f = make('div', { className: el === level.el ? 'own' : '' });
+      f.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;`;
+      frames.append(f);
+    }
+  };
+  const write = () => {
+    const level = levels[at];
+    if (!fixed || !level) { bar.replaceChildren(make('div', { className: 'row' }, make('span', { className: 'grow', textContent: t('Point at a post, a comment or a result and click it.') }), button(t('Cancel'), end))); return; }
+    const step = (by) => { at += by; draw(); write(); };
+    const smaller = button(t('Smaller'), () => step(-1)); smaller.disabled = at === 0;
+    const larger = button(t('Larger'), () => step(1)); larger.disabled = at === levels.length - 1;
+    bar.replaceChildren(
+      make('div', { className: 'row' }, make('span', { className: 'grow', textContent: level.count > 1 ? t('Similar parts on this page: {n}', { n: level.count }) : t('Only this part') }), smaller, larger),
+      make('code', { textContent: level.selector }),
+      make('div', { className: 'row' }, button(t('Check as one piece'), () => keep('check'), true), button(t('Always hide'), () => keep('hide')), button(t('Leave alone'), () => keep('skip')), make('span', { className: 'grow' }), button(t('Cancel'), end)),
+    );
+  };
+  const keep = async (kind) => {
+    const part = { kind, selector: levels[at].selector };
+    stop();
+    frames.replaceChildren();
+    const r = await save(part);
+    bar.replaceChildren(make('div', { className: 'row' }, make('span', { className: 'grow', textContent: r && r.ok ? t('Saved. The list is in the settings under Other websites.') : t('This could not be saved.') }),
+      ...(r && r.ok ? [button(t('Undo'), () => { take(part); end(); })] : []), button(t('Close'), end)));
+    setTimeout(end, DONE_MS);
+  };
+  const ours = (e) => e.composedPath().includes(host);
+  const swallow = (e) => { if (ours(e)) return; e.preventDefault(); e.stopImmediatePropagation(); };
+  const move = (e) => {
+    if (fixed || ours(e) || e.target === over || !e.target.localName) return;
+    over = e.target;
+    ({ levels, start: at } = levelsAt(over));
+    draw();
+  };
+  const click = (e) => {
+    if (ours(e)) return;
+    swallow(e);
+    if (e.target !== over) { fixed = false; move(e); }                       // a tap, or another part after the first click
+    fixed = levels.length > 0;
+    write();
+  };
+  const key = (e) => { if (e.key === 'Escape') { swallow(e); e.preventDefault(); end(); } };
+  const on = [['pointermove', move], ['click', click], ['keydown', key], ['scroll', draw], ['resize', draw], ...BLOCKED.map((n) => [n, swallow])];
+  for (const [n, fn] of on) window.addEventListener(n, fn, { capture: true, passive: false });
+  function stop() { for (const [n, fn] of on) window.removeEventListener(n, fn, { capture: true }); }
+  function end() { stop(); host.remove(); if (close === end) close = null; }
+  close = end;
+  write();
+}
+return { startPicker };
 })();
 M["content/site.js"] = (() => {
 const { Engine } = M["core/engine.js"];
 const { pageFrom, judgePage } = M["core/history.js"];
 const { parseLexicon } = M["core/lexicon.js"];
 const { hashText } = M["core/text.js"];
-const { hostOf, siteOn } = M["core/sites.js"];
+const { hostOf, siteOn, siteRules } = M["core/sites.js"];
 const { loadSettings, mergeSettings } = M["shared/config.js"];
 const { initLanguage, t } = M["shared/i18n.js"];
 const { createOverlay } = M["content/warning.js"];
 const { VideoGuard } = M["content/videoguard.js"];
+const { PieceGuard } = M["content/pieces.js"];
+const { startPicker } = M["content/picker.js"];
 const SKIP = 'script, style, noscript, textarea, input, select, code, pre, kbd, samp, svg, [contenteditable=""], [contenteditable="true"], [data-vianney-ui]';
 const TOPICS = 'a[href], h1, h2, h3, h4, [role="heading"]';
 const SLICE_MS = 8;                  // work per turn, so that a long page stays smooth
@@ -1918,20 +2493,22 @@ function send(msg) {
   });
 }
 class TextGuard {
-  constructor({ engine, getSettings, found }) {
+  constructor({ engine, getSettings, found, apart }) {
     this.engine = engine;
     this.getSettings = getSettings;
     this.found = found;
+    this.apart = apart;              // whether a link is judged with the piece around it
+    this.skip = SKIP;
     this.nodes = new WeakMap();      // text node -> its text after the check
+    this.before = new WeakMap();     // text node -> its text before words were masked
     this.topics = new WeakMap();     // link or heading -> text that was judged
     this.queue = [];
     this.timer = 0;
     this.asks = ASKS_PER_PAGE;
   }
+  original(node) { return this.nodes.get(node) === node.nodeValue && this.before.has(node) ? this.before.get(node) : node.nodeValue; }
   add(root) {
-    if (root.nodeType !== 1 && root.nodeType !== 3) return;
-    this.queue.push(root);
-    this.run();                      // the first slice runs now, before the browser draws what was added
+    if (root.nodeType === 1 || root.nodeType === 3) this.queue.push(root);
   }
   run() {
     if (this.running) return;
@@ -1942,12 +2519,12 @@ class TextGuard {
       if (item.walker) {
         const node = item.walker.nextNode();
         if (node) this.check(node); else this.queue.shift();
-      } else if (!item.isConnected || (item.parentElement && item.parentElement.closest(SKIP))) this.queue.shift();
+      } else if (!item.isConnected || (item.parentElement && item.parentElement.closest(this.skip))) this.queue.shift();
       else if (item.nodeType === 3) { this.queue.shift(); if (this.nodes.get(item) === item.nodeValue) continue; this.words(item); const topic = item.parentElement && item.parentElement.closest(TOPICS); if (topic) this.topic(topic); }
       else {
-        const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, (n) => (n.nodeType === 1 && n.matches(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
+        const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, (n) => (n.nodeType === 1 && n.matches(this.skip) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
         this.queue[0] = { walker };
-        if (!item.matches(SKIP)) this.check(item); else this.queue.shift();
+        if (!item.matches(this.skip)) this.check(item); else this.queue.shift();
       }
     }
     this.running = false;
@@ -1963,10 +2540,10 @@ class TextGuard {
     let out = text;
     if (this.getSettings().sites.words) out = this.engine.maskText(text);
     this.nodes.set(node, out);
-    if (out !== text) { node.nodeValue = out; this.found({}); }
+    if (out !== text) { this.before.set(node, text); node.nodeValue = out; this.found({}); }
   }
   topic(el) {
-    if (!this.getSettings().sites.links) return;
+    if (!this.getSettings().sites.links || this.apart(el)) return;
     const text = el.textContent.replace(/\s+/g, ' ').trim();
     if (text.length < 8 || text.length > 300 || this.topics.get(el) === text) return;
     this.topics.set(el, text);
@@ -2000,6 +2577,7 @@ class PictureGuard {
   active() { return this.getSettings().sites.pictures && this.engine.mediaUsable() && this.engine.pictureRules().length > 0; }
   add(img) {
     if (!this.active()) { this.mark(img, 'ok'); return; }
+    if (this.skip && img.closest(this.skip)) { this.mark(img, 'ok'); return; }
     if (!img.complete || !img.currentSrc) return;                     // its load event brings it back
     if (img.dataset.vianneyPic && img.dataset.vianneyPicSrc === hashText(img.currentSrc)) return;
     delete img.dataset.vianneyPic;                                     // another picture in the same element
@@ -2070,10 +2648,11 @@ async function start() {
   let settings = await loadSettings();
   const host = location.hostname || (() => { try { return new URL(document.referrer).hostname; } catch (e) { return ''; } })();
   const above = [...(location.ancestorOrigins || [])];
-  if (![host, ...above].every((h) => siteOn(settings, h))) { showAll(); return; }
+  const checked = () => [host, ...above].every((h) => siteOn(settings, h));
+  if (!checked()) { showAll(); return; }
   const site = hostOf(above[above.length - 1] || host);      // the website in the address bar
   const languages = typeof navigator.languages === 'object' ? [...navigator.languages] : [navigator.language];
-  let pack = await send({ type: 'site-pack', languages });
+  let pack = await send({ type: 'site-pack', languages, host });
   if (!pack || !pack.rules) { showAll(); return; }
   await initLanguage(settings.language, languages, async () => pack.catalog);
   const backend = {
@@ -2082,8 +2661,8 @@ async function start() {
     askNoul: (question, body) => send({ type: 'ai-ask', kind: 'noul', question, text: body }),
     askScore: (question, levels, body) => send({ type: 'ai-ask', kind: 'score', question, levels, text: body }),
   };
-  const makeEngine = () => new Engine({ rules: pack.rules, lexicons: Object.fromEntries(Object.entries(pack.texts).map(([name, text]) => [name, parseLexicon(text, name)])), settings, backend });
-  let engine = makeEngine();
+  const makeEngine = (rules) => new Engine({ rules, lexicons: Object.fromEntries(Object.entries(pack.texts).map(([name, text]) => [name, parseLexicon(text, name)])), settings, backend });
+  let engine = makeEngine(siteRules(pack.rules));
   let seen = { id: '', ps: {}, texts: new Map() };
   let logTimer = 0;
   let logged = '';
@@ -2104,13 +2683,25 @@ async function start() {
       } });
     }, LOG_AFTER_MS);
   };
-  const text = new TextGuard({ engine, getSettings: () => settings, found });
+  const pieces = new PieceGuard({
+    getSettings: () => settings, found, original: (node) => text.original(node),
+    getEngine: async () => { if (!pack.all) { const more = await send({ type: 'site-pack', languages, host, all: true }); if (more && more.rules) pack = more; } return pack.all ? makeEngine(pack.rules) : null; },
+  });
+  const text = new TextGuard({ engine, getSettings: () => settings, found, apart: (el) => pieces.covers(el) });
   const pictures = new PictureGuard({ engine, getSettings: () => settings, found });
   const videos = new VideoGuard({ engine, send, log: (entry) => send({ type: 'log', entry: { ...entry, channel: site, page: location.pathname } }), getSettings: () => ({ ...settings, media: { ...settings.media, video: { ...settings.media.video, enabled: settings.media.video.enabled && settings.sites.videos } } }) });
   const guards = [text, pictures, videos];
+  const useFilters = () => {
+    pieces.setFilters(checked() ? pack.filters : { check: [], hide: [], skip: [] });           // switched off meanwhile: the posts come back at once
+    text.skip = pieces.skip ? `${SKIP}, ${pieces.skip}` : SKIP;
+    pictures.skip = pieces.skip;
+  };
+  useFilters();
   let warned = '';
+  let judged = '';
   const checkPage = () => {
-    if (window.top !== window || !settings.sites.pages) return;
+    if (window.top !== window || !settings.sites.pages || judged === `${location.href} ${document.title}`) return;
+    judged = `${location.href} ${document.title}`;
     const page = pageFrom({ url: location.href, title: document.title });
     if (!page || warned === page.key) return;
     const verdict = judgePage(engine, page, settings.lists);
@@ -2136,17 +2727,22 @@ async function start() {
     root.toggleAttribute('data-vianney-pics', pictures.active());
     if (was !== backend.mediaEnabled.image) { document.querySelectorAll('img').forEach((img) => { delete img.dataset.vianneyPicSrc; pictures.add(img); }); videos.settingsChanged(); }
   }
-  const scan = (node) => {
+  const collect = (node) => {
     text.add(node);
+    pieces.add(node);
     if (node.nodeType !== 1) return;
     if (node.localName === 'img') pictures.add(node);
     else if (node.getElementsByTagName) for (const img of node.getElementsByTagName('img')) pictures.add(img);
   };
+  const scan = (nodes) => { nodes.forEach(collect); text.run(); pieces.run(); };
   new MutationObserver((records) => {
+    const added = new Set();
+    const nodes = [];
     for (const r of records) {
-      if (r.type === 'characterData') text.add(r.target);
-      else for (const n of r.addedNodes) scan(n);
+      if (r.type === 'characterData') { text.add(r.target); pieces.add(r.target); }
+      else for (const n of r.addedNodes) { if (!added.has(n.parentNode)) nodes.push(n); added.add(n); }
     }
+    scan(nodes);
     checkPage();
   }).observe(root, { childList: true, subtree: true, characterData: true });
   document.addEventListener('load', (e) => { if (e.target instanceof HTMLImageElement) pictures.add(e.target); }, true);
@@ -2156,17 +2752,17 @@ async function start() {
     if (img) pictures.offer(img);
   }, true);
   document.addEventListener('click', (e) => {
-    const el = e.target.closest && e.target.closest('[data-vianney-site="blur"]');
-    if (!el) return;
+    if (!e.target.closest) return;
+    const el = e.target.closest('[data-vianney-site="blur"]');
+    if (el) el.dataset.vianneySite = 'shown'; else if (!pieces.reveal(e.target)) return;
     e.preventDefault();
     e.stopPropagation();
-    el.dataset.vianneySite = 'shown';
   }, true);
   const ai = settings.ai.enabled ? await send({ type: 'ai-status' }) : null;
   backend.enabled = !!ai && ai.availability === 'available';
   await refreshMedia();
   videos.start();
-  scan(root);
+  scan([root]);
   checkPage();
   document.addEventListener('DOMContentLoaded', checkPage);
   setInterval(refreshMedia, 60000);
@@ -2175,13 +2771,23 @@ async function start() {
     if (changes.settings) {
       const before = settings;
       settings = mergeSettings(changes.settings.newValue);
-      const next = before.rulesText !== settings.rulesText ? await send({ type: 'site-pack', languages }) : null;
-      if (next && next.rules) { pack = next; engine = makeEngine(); for (const g of guards) g.engine = engine; }
+      const changed = (...keys) => keys.some((k) => JSON.stringify(before[k]) !== JSON.stringify(settings[k]));
+      if (changed('rulesText', 'sites')) {
+        const next = await send({ type: 'site-pack', languages, host, all: !!pack.all });
+        if (next && next.rules) { pack = next; engine = makeEngine(siteRules(pack.rules)); for (const g of guards) g.engine = engine; pieces.engine = null; }
+      }
       engine.setSettings(settings);
+      if (pieces.engine) pieces.engine.setSettings(settings);
+      if (changed('rulesText', 'sites', 'sensitivity', 'actions', 'ruleEnabled')) { judged = ''; useFilters(); pieces.add(document.body); pieces.run(); }
       await refreshMedia();
       videos.settingsChanged();
     }
     if (changes.picEpoch) refreshMedia();
+  });
+  chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+    if (!msg || msg.type !== 'pick' || window.top !== window) return;
+    startPicker({ save: (part) => send({ type: 'site-part', host, ...part }), take: (part) => send({ type: 'site-part', host, ...part, undo: true }) });
+    reply({ ok: true });
   });
 }
 return { start };

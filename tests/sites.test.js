@@ -35,16 +35,18 @@ test('off until switched on; a website that is switched off takes its subdomains
   assert.equal(siteOn(mergeSettings({}), 'example.com'), false);
   assert.equal(siteOn(on(), 'example.com'), true);
   assert.equal(siteOn({ ...on(), enabled: false }, 'example.com'), false, 'the main switch');
-  const s = on({ off: ['example.com'] });
+  const s = on({ filters: '@@||example.com^' });
   assert.equal(siteOn(s, 'news.example.com'), false);
   assert.equal(siteOn(s, 'notexample.com'), true);
-  assert.deepEqual(setSite({ off: ['b.org'] }, 'https://www.a.org/x', false).off, ['a.org', 'b.org']);
-  assert.deepEqual(setSite({ off: ['a.org', 'b.org'] }, 'news.a.org', true).off, ['b.org'], 'switching a subdomain on lifts what covers it');
+  assert.equal(setSite({ filters: '@@||b.org^' }, 'https://www.a.org/x', false).filters, '@@||b.org^\n@@||a.org^');
+  assert.equal(setSite({ filters: '@@||a.org^\n@@||b.org^' }, 'news.a.org', true).filters, '@@||b.org^', 'switching a subdomain on lifts what covers it');
+  assert.equal(on({ off: ['old.example', 'b.org'] }).sites.filters, '@@||old.example^\n@@||b.org^', 'the list of version 0.8.0 is taken over');
+  assert.equal('off' in on({ off: [] }).sites, false);
 });
 
 test('the scripts to register: none when off, never on YouTube, not on websites that are switched off', () => {
   assert.deepEqual(scriptsFor(mergeSettings({})), []);
-  const scripts = scriptsFor(on({ off: ['example.com'] }));
+  const scripts = scriptsFor(on({ filters: '@@||example.com^' }));
   assert.deepEqual(scripts.map((s) => s.id), ['sites', 'sites-ahead', 'embedded', 'embedded-ahead']);
   for (const s of scripts) {
     if (s.id.startsWith('embedded')) assert.deepEqual(s.matches, ['https://www.youtube.com/embed/*'], 'a YouTube video in another website');

@@ -10,21 +10,27 @@ const HOST = /^https:\/\/i\.ytimg\.com\/sb\/([\w-]{11})\//;
 const MAX_PICTURES = 5000;
 const MARGIN = 2.5;                  // seconds
 
-/** Reads the specification. Returns the level with the largest pictures, or null when there is none (live videos, ads). */
+/**
+ * Reads the specification. Returns the level with the largest pictures, or null when there is none (live videos, ads).
+ * `levels` tells how the pictures of every level are laid out (tilesOf).
+ */
 export function parseStoryboard(spec) {
   const [base, ...levels] = String(spec || '').split('|');
   const id = (HOST.exec(base) || [])[1];
   if (!id) return null;
   let best = null;
+  const layouts = [];
   levels.forEach((text, level) => {
     const [w, h, count, cols, rows, ms, name, signature] = text.split('#');
     const n = [w, h, count, cols, rows, ms].map(Number);
+    if (n.slice(0, 5).every((x) => Number.isInteger(x) && x > 0)) layouts[level] = { w: n[0], h: n[1], count: n[2], cols: n[3], rows: n[4], step: n[5] / 1000 || 0 };
     if (!n.every((x) => Number.isInteger(x) && x > 0) || n[2] > MAX_PICTURES || !name || !signature) return;   // level 0 has no times (ms = 0)
     if (!best || n[0] > best.w) best = { id, base, level, w: n[0], h: n[1], count: n[2], cols: n[3], rows: n[4], step: n[5] / 1000, name, signature };
   });
   if (!best) return null;
   best.perSheet = best.cols * best.rows;
   best.sheets = Math.ceil(best.count / best.perSheet);
+  best.levels = layouts.map((l) => ({ ...l, step: l.step || (best.count * best.step) / l.count }));   // level 0: its pictures are spread evenly
   return best;
 }
 
@@ -54,6 +60,27 @@ export function nextSheet(board, now, ahead, done) {
   const last = sheetAt(board, now + ahead);
   for (let s = sheetAt(board, now); s <= last; s++) if (!done(s)) return s;
   return null;
+}
+
+/**
+ * Which moments an element of YouTube's seek bar shows. Such an element has a sheet as its background, moved so that one
+ * picture, or a row of them, lies in its frame.
+ * @param {{image: string, position: string, size: string, width: number}} style the background and the width of the element
+ * @returns {{id: string, times?: number[]}|null} null: no preview pictures; without `times`: they belong to another video
+ */
+export function tilesOf(board, { image, position, size, width }) {
+  const m = /\/sb\/([\w-]{11})\/storyboard\d*_L(\d+)\/([\w-]+)\.jpg/.exec(image || '');
+  if (!m) return null;
+  const l = board && board.id === m[1] && board.levels[Number(m[2])];
+  if (!l) return { id: m[1] };
+  const sheet = Number((/^M(\d+)$/.exec(m[3]) || [0, 0])[1]);
+  const [x, y] = (/(-?[\d.]+)px\s+(-?[\d.]+)px/.exec(position || '') || [0, 0, 0]).slice(1).map(Number);
+  const w = (parseFloat(size) || l.w * l.cols) / l.cols;             // YouTube scales the sheet
+  const col = Math.round(-x / w);
+  const row = Math.round(-y / ((w * l.h) / l.w));
+  const first = sheet * l.cols * l.rows + row * l.cols + col;
+  const shown = Math.min(l.cols - col, Math.max(1, Math.round(width / w)));
+  return { id: m[1], times: Array.from({ length: shown }, (_, i) => first + i).filter((n) => n < l.count).map((n) => n * l.step) };
 }
 
 /**

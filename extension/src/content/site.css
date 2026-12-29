@@ -4,3 +4,12 @@
 html[data-vianney-pics] img:not([data-vianney-pic]) { visibility: hidden; animation: vianney-site-reveal 0s linear 4s forwards; }
 img[data-vianney-pic="black"] { filter: brightness(0) !important; }
 [data-vianney-site="blur"] { filter: blur(7px) saturate(.5) !important; cursor: help !important; }
+
+/* Posts, comments and results (content/pieces.js) */
+[data-vianney-post="hide"] { display: none !important; }
+[data-vianney-post="blur"] { filter: blur(7px) saturate(.5) !important; cursor: help !important; }
+[data-vianney-post="dim"] { opacity: .25 !important; cursor: help !important; }
+/* Hacker News: a story has a second row with its points, and an empty one below */
+tr.athing[data-vianney-post="hide"] + tr:not(.athing), tr.athing[data-vianney-post="hide"] + tr:not(.athing) + tr.spacer { display: none !important; }
+tr.athing[data-vianney-post="blur"] + tr:not(.athing) { filter: blur(5px); }
+tr.athing[data-vianney-post="dim"] + tr:not(.athing) { opacity: .25; }

@@ -66,7 +66,7 @@ async function readSite() {
   const allowed = await chrome.permissions.contains(SITES_PERMISSION).catch(() => false);
   const [tab] = allowed ? await chrome.tabs.query({ active: true, currentWindow: true }).catch(() => []) : [];
   const host = tab && /^https?:/.test(tab.url || '') ? hostOf(tab.url) : '';
-  return { allowed, host: /(?:^|\.)youtube\.com$/.test(host) ? '' : host };
+  return { allowed, tab: tab && tab.id, host: /(?:^|\.)youtube\.com$/.test(host) ? '' : host };
 }
 
 function siteRows() {
@@ -75,7 +75,16 @@ function siteRows() {
   if (!site.host) return [switchRow(t('Check other websites'), ['sites', 'enabled'])];
   const input = h('input', { type: 'checkbox', checked: siteOn({ ...settings, enabled: true }, site.host) });
   input.addEventListener('change', async () => { settings = mergeSettings(settings); settings.sites = setSite(settings.sites, site.host, input.checked); await saveSettings(settings); });
-  return [h('div', { class: 'row' }, h('span', { class: 'label' }, t('Check {site}', { site: site.host })), h('label', { class: 'switch' }, input, h('span', { class: 'knob' })))];
+  const rows = [h('div', { class: 'row' }, h('span', { class: 'label' }, t('Check {site}', { site: site.host })), h('label', { class: 'switch' }, input, h('span', { class: 'knob' })))];
+  if (input.checked) {
+    // the script in the page takes over; it is not there in a page that was open before the website was switched on
+    const pick = h('button', { class: 'pill', type: 'button', onclick: async () => {
+      const r = await chrome.tabs.sendMessage(site.tab, { type: 'pick' }, { frameId: 0 }).catch(() => null);
+      if (r && r.ok) window.close(); else pick.replaceWith(h('span', { class: 'value' }, t('Reload the page first.')));
+    } }, t('Choose'));
+    rows.push(h('div', { class: 'row' }, h('span', { class: 'label' }, t('Parts of this page')), pick));
+  }
+  return rows;
 }
 
 const group = (title, rows) => [h('div', { class: 'group-title' }, title), h('div', { class: 'group' }, rows)];

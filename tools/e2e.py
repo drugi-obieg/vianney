@@ -3364,6 +3364,7 @@ def scenario_i18n(env):
         o.__exit__(None, None, None)
     # The language is chosen on the settings page: it is stored and the page is redrawn in it.
     env.reset()
+    env.settings(language='auto')
     o = Session().__enter__()
     o.call('Emulation.setDeviceMetricsOverride', {'width': 1100, 'height': 900, 'deviceScaleFactor': 1, 'mobile': False})
     try:

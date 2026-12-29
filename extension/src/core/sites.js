@@ -1,6 +1,8 @@
 // Other websites: which ones are checked, by which rules, and which scripts the browser is told to run there.
 // Pure functions; the service worker registers the scripts, content/site.js does the checking.
 
+import { covers, hostsOff, setHost } from './sitefilters.js';
+
 /** Everywhere but YouTube, which has scripts of its own in the manifest, and the extension's site. */
 export const ALL_SITES = Object.freeze(['http://*/*', 'https://*/*']);
 export const EXCLUDED = Object.freeze(['https://www.youtube.com/*', 'https://m.youtube.com/*', '*://vianney.cc/*', '*://*.vianney.cc/*']);
@@ -36,33 +38,29 @@ export function siteOf(host) {
   return labels.slice(labels[last].length === 2 && SECOND.test(labels[last - 1]) ? -3 : -2).join('.');
 }
 
-const covers = (listed, host) => host === listed || host.endsWith(`.${listed}`);
-
 /** The website a row of the activity log is about, or '' for a row about YouTube. */
 export const websiteOf = (e) => (e.surface === 'site' || (e.surface === 'video' && !/^[\w-]{11}$/.test(e.id || '')) ? hostOf(e.channel) : '');
 
-/** Whether a website is checked: the feature is on and neither the host nor a domain above it is switched off. */
+/** Whether a website is checked: the feature is on and the user's list (core/sitefilters.js) does not switch it off. */
 export function siteOn(settings, host) {
   const h = hostOf(host);
-  return !!(settings.enabled && settings.sites.enabled && h) && !settings.sites.off.some((o) => covers(o, h));
+  return !!(settings.enabled && settings.sites.enabled && h) && !hostsOff(settings.sites.filters).some((o) => covers(o, h));
 }
 
 /** The settings with one website switched on or off. */
 export function setSite(sites, host, on) {
-  const h = hostOf(host);
-  if (!h) return sites;
-  return { ...sites, off: on ? sites.off.filter((o) => !covers(o, h)) : [...new Set([...sites.off, h])].sort() };
+  return { ...sites, filters: setHost(sites.filters, hostOf(host), on) };
 }
 
 /** The scripts to register for the current settings; an empty list when no website is to be checked. */
 export function scriptsFor(settings) {
   if (!settings.enabled || !settings.sites.enabled) return [];
-  const excludeMatches = [...EXCLUDED, ...settings.sites.off.filter((h) => /^[a-z0-9.-]+$/.test(h)).flatMap((h) => [`*://${h}/*`, `*://*.${h}/*`])];
+  const excludeMatches = [...EXCLUDED, ...hostsOff(settings.sites.filters).filter((h) => /^[a-z0-9.-]+$/.test(h)).flatMap((h) => [`*://${h}/*`, `*://*.${h}/*`])];
   const places = [['sites', { matches: [...ALL_SITES], excludeMatches }], ['embedded', { matches: [...EMBEDDED] }]];
   const videos = settings.sites.videos && settings.media.enabled;
   return places.flatMap(([id, where]) => {
     const common = { ...where, allFrames: true, runAt: 'document_start', persistAcrossSessions: true };
-    const checks = { id, js: ['src/content/site-early.js', 'src/content/site.bundle.js'], css: ['src/content/site.css'], ...common };
-    return videos ? [checks, { id: `${id}-ahead`, js: ['src/content/ahead-main.js'], world: 'MAIN', ...common }] : [checks];
+    const checks = { id, js: ['src/content/site-early.js', 'src/content/site.bundle.js'], css: ['src/content/site.css', 'src/content/video-hold.css'], ...common };
+    return videos ? [checks, { id: `${id}-ahead`, js: ['src/content/ahead-main.js', ...(id === 'embedded' ? ['src/content/players-main.js'] : [])], world: 'MAIN', ...common }] : [checks];
   });
 }
